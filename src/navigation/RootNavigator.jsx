@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import Loading from '../components/Loading/Loading';
 import { authRoutes } from './AuthNavigator';
 import { appRoutes } from './AppNavigator';
+import ConsultorProvider from '../contexts/ConsultorProvider';
 
 export function ProtectedRoute({ children }) {
   const { autenticado, loading } = useAuth();
@@ -32,27 +33,30 @@ function RouteScreen({ Screen }) {
 }
 
 export default function RootNavigator() {
+  const { usuario } = useAuth();
   return (
     <BrowserRouter>
-      <Routes>
-        {authRoutes.map(({ path, Screen }) => (
-          <Route
-            key={path}
-            path={path}
-            element={<PublicRoute><Screen /></PublicRoute>}
-          />
-        ))}
+      <ConsultorProvider key={usuario?.id ?? 'visitante'}>
+        <Routes>
+          {authRoutes.map(({ path, Screen }) => (
+            <Route
+              key={path}
+              path={path}
+              element={<PublicRoute><Screen /></PublicRoute>}
+            />
+          ))}
 
-        {appRoutes.map(({ path, Screen }) => (
-          <Route
-            key={path}
-            path={path}
-            element={<ProtectedRoute><RouteScreen Screen={Screen} /></ProtectedRoute>}
-          />
-        ))}
+          {appRoutes.map(({ path, Screen }) => (
+            <Route
+              key={path}
+              path={path}
+              element={<ProtectedRoute><RouteScreen Screen={Screen} /></ProtectedRoute>}
+            />
+          ))}
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </ConsultorProvider>
     </BrowserRouter>
   );
 }

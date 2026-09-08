@@ -1,10 +1,19 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useConsultor } from '../../contexts/ConsultorContext';
+import ConsultorIcon from '../ConsultorIA/ConsultorIcon';
+import ConsultorModal from '../ConsultorIA/ConsultorModal';
 import BottomNav from '../BottomNav/BottomNav';
 import SideMenu from '../SideMenu/SideMenu';
 import './AppLayout.css';
 
 export default function AppLayout({ titulo, children, mostrarBottomNav = true, acaoFlutuante }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [consultorOpen, setConsultorOpen] = useState(false);
+  const { pathname } = useLocation();
+  const { rascunho, setRascunho, mensagens, enviando, enviarMensagem, reiniciar } = useConsultor();
+  const mostrarConsultor = pathname !== '/frequencia' && !pathname.startsWith('/frequencia/');
+  const temFlutuante = acaoFlutuante || mostrarConsultor;
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
 
   useEffect(() => {
@@ -17,7 +26,7 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
   }, []);
 
   return (
-    <div className={`app-layout ${isDesktop ? 'app-layout--desktop' : ''} ${acaoFlutuante ? 'app-layout--with-fab' : ''} ${!mostrarBottomNav ? 'app-layout--without-nav' : ''}`}>
+    <div className={`app-layout ${isDesktop ? 'app-layout--desktop' : ''} ${temFlutuante ? 'app-layout--with-fab' : ''} ${acaoFlutuante && mostrarConsultor ? 'app-layout--two-fabs' : ''} ${!mostrarBottomNav ? 'app-layout--without-nav' : ''}`}>
       {/* Sidebar permanente no desktop */}
       {isDesktop && mostrarBottomNav && (
         <SideMenu permanente open />
@@ -46,15 +55,23 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
         </main>
 
         {/* FAB */}
-        {acaoFlutuante && (
+        {temFlutuante && (
           <div className="app-layout__fab">
             {acaoFlutuante}
+            {mostrarConsultor && (
+              <button type="button" className="consultor-fab" aria-label="Abrir consultor de Pilates" aria-haspopup="dialog" aria-expanded={consultorOpen} onClick={() => setConsultorOpen(true)}>
+                <ConsultorIcon nome="auto_awesome" />
+                <span className="consultor-fab__texto">Consultor IA</span>
+                <span className="consultor-fab__selo" aria-hidden="true">IA</span>
+              </button>
+            )}
           </div>
         )}
       </div>
 
       {/* Bottom Nav mobile */}
       {mostrarBottomNav && <BottomNav />}
+      {mostrarConsultor && <ConsultorModal aberto={consultorOpen} onFechar={() => setConsultorOpen(false)} rascunho={rascunho} onRascunhoChange={setRascunho} mensagens={mensagens} enviando={enviando} onEnviar={enviarMensagem} onReiniciar={reiniciar} demonstracao />}
     </div>
   );
 }
