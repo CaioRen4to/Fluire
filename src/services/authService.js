@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '../constants/storageKeys';
-import api, { extrairErro, setSession, clearSession, getUserId } from './api';
+import api, { extrairErro, setSession, clearSession } from './api';
 
 // --- Login ---
 export async function login(email, senha) {
@@ -19,7 +19,7 @@ export async function login(email, senha) {
 
     return usuario;
   } catch (error) {
-    throw new Error(extrairErro(error, 'Email ou senha incorretos'));
+    throw new Error(extrairErro(error, 'Email ou senha incorretos'), { cause: error });
   }
 }
 
@@ -35,7 +35,7 @@ export async function cadastrar(nome, email, senha) {
     // Auto-login após cadastro
     return await login(email, senha);
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao criar conta'));
+    throw new Error(extrairErro(error, 'Erro ao criar conta'), { cause: error });
   }
 }
 
@@ -46,7 +46,7 @@ export async function recuperarSenha(email) {
       email: email.trim(),
     });
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao recuperar senha'));
+    throw new Error(extrairErro(error, 'Erro ao recuperar senha'), { cause: error });
   }
 }
 
@@ -59,7 +59,7 @@ export async function validarCodigoAlterarSenha(email, codigo, novaSenha) {
       nova_senha: novaSenha,
     });
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao alterar senha'));
+    throw new Error(extrairErro(error, 'Erro ao alterar senha'), { cause: error });
   }
 }
 

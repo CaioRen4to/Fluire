@@ -228,3 +228,5 @@
   font-size: 18px;
   color: var(--color-sucesso);
 }
+
+.freq-toast { max-width: calc(100vw - 32px); white-space: normal; animation: fadeIn 0.3s ease; } .freq-aula-info-item { min-width: 0; }

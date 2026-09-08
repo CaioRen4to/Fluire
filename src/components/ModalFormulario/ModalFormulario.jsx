@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useId } from 'react';
+import { createPortal } from 'react-dom';
+import useOverlay from '../../hooks/useOverlay';
 import './ModalFormulario.css';
 
 /**
@@ -11,22 +13,20 @@ import './ModalFormulario.css';
  *  - children: conteúdo rolável do formulário (sem o botão de submit)
  *  - rodape: ReactNode — botão de submit ou ações fixas no rodapé (SEMPRE visíveis)
  */
-export default function ModalFormulario({ titulo, aberto, onFechar, children, rodape }) {
-  useEffect(() => {
-    if (aberto) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
-    return () => { document.body.style.overflow = ''; };
-  }, [aberto]);
+export default function ModalFormulario({ titulo, aberto, onFechar, children, rodape, ocupado = false }) {
+  const titleId = useId();
+  const fechar = () => { if (!ocupado) onFechar(); };
+  const ref = useOverlay(aberto, fechar);
 
   if (!aberto) return null;
 
-  return (
-    <div className="modal-overlay" onClick={onFechar}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+  return createPortal(
+    <div className="modal-overlay" onClick={fechar}>
+      <div ref={ref} className="modal-content" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={ocupado} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2 className="modal-titulo">{titulo}</h2>
-          <button className="modal-fechar" onClick={onFechar}>
-            <span className="material-icons">close</span>
+          <h2 id={titleId} className="modal-titulo">{titulo}</h2>
+          <button type="button" className="modal-fechar" aria-label="Fechar janela" onClick={fechar} disabled={ocupado}>
+            <span aria-hidden="true" className="material-icons">close</span>
           </button>
         </div>
 
@@ -42,6 +42,6 @@ export default function ModalFormulario({ titulo, aberto, onFechar, children, ro
           </div>
         )}
       </div>
-    </div>
+    </div>, document.body
   );
 }

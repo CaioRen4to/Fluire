@@ -1,16 +1,45 @@
-# React + Vite
+﻿# Fluirê
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação React web/PWA com Vite. O frontend consome a API Flask; esta revisão mantém os endpoints e os formatos das requisições existentes.
 
-Currently, two official plugins are available:
+## Desenvolvimento
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm install
+npm run dev
+```
 
-## React Compiler
+Abra http://localhost:5173. As alterações aparecem automaticamente durante o desenvolvimento. `VITE_API_URL` configura a API; sem essa variável, o endereço utilizado é `http://127.0.0.1:5000`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Validação do frontend
 
-## Expanding the ESLint configuration
+```sh
+npm run lint
+npm run build
+npm test
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Os testes Playwright usam o Microsoft Edge instalado (`channel: msedge`) e iniciam o Vite se necessário. Todas as chamadas da aplicação à API são interceptadas, inclusive gravações; nenhum dado real é alterado. As fontes e os ícones do Google precisam de acesso à rede para a validação visual.
+
+A cobertura inclui cadastro pelo rodapé externo do formulário, ação única de cadastro, bloqueio de envios repetidos, preservação de campos após falha, carregamento e nova tentativa, filtros, navegação nos detalhes, transição do menu entre celular e desktop, foco/Escape, confirmação de exclusão, marcações de frequência e acesso ao último aluno da lista.
+
+As telas são verificadas com textos longos em 320, 375, 390, 599, 600, 601, 768, 899, 900, 901 e 1440 px. Os modais também são verificados em telas baixas e paisagem. Isso é validação em navegador; teclado virtual e áreas seguras de aparelhos físicos ainda precisam de conferência em Android/iOS.
+
+### Comparação visual opcional
+
+Com a versão anterior servida na porta 5174 e a versão atual na 5173, execute no PowerShell:
+
+```powershell
+$env:CAPTURE_VISUAL = '1'
+npm test -- --grep 'capturas para'
+Remove-Item Env:CAPTURE_VISUAL
+```
+
+As capturas de Alunos, detalhes da aula, dashboard e modal ficam em `artifacts/`, ignorado pelo Git. `test-results/` contém capturas e traces de testes que falharem; esses arquivos servem para diagnóstico, não como evidência de aprovação.
+
+## Próxima etapa: integração com Flask/Supabase
+
+- Confirmar a identidade e a data dos registros de frequência. O fluxo existente usa um registro por aluno/aula e realiza várias gravações independentes; falhas parciais e repetição após erro precisam ser conciliadas com o contrato do backend.
+- Confirmar respostas de criação de aula, IDs e sincronização de associações. O frontend agora informa falhas em vez de confirmar silenciosamente uma gravação incompleta; uma criação com ID conhecido é reaproveitada na nova tentativa.
+- Revisar fontes dos indicadores e do histórico: atualmente são calculados a partir de listagens e alguns carregamentos secundários ainda usam listas vazias como fallback. Diferenciar dados indisponíveis de valores zero depende da revisão desses fluxos.
+- Validar login, recuperação de senha e exclusão de conta com o servidor real. Os testes desta etapa comprovam a interface com respostas simuladas, sem afirmar compatibilidade dos endpoints.

@@ -1,6 +1,8 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
+  height: var(--visual-viewport-height, 100dvh);
+  top: var(--visual-viewport-top, 0px);
   background: rgba(48, 44, 29, 0.42);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -9,8 +11,7 @@
   align-items: flex-end;
   justify-content: center;
   padding: 0;
-  /* No mobile, respeita a bottom nav (72px) para o botão não ficar escondido */
-  padding-bottom: 72px;
+  padding-top: max(var(--sp-md), env(safe-area-inset-top, 0px));
   animation: fadeIn 0.2s ease;
 }
 
@@ -24,12 +25,10 @@
 /* ===== Modal Content (Bottom-Sheet no mobile, centered no desktop) ===== */
 .modal-content {
   background: var(--gradient-card);
-  /* No mobile: modal flutua acima da bottom nav — cantos arredondados em cima */
   border-radius: var(--radius-xxl) var(--radius-xxl) var(--radius-xl) var(--radius-xl);
   width: 100%;
   max-width: 500px;
-  /* Ocupa o espaço disponível (tela - bottom nav já descontada pelo overlay) */
-  max-height: calc(100dvh - 72px);
+  max-height: 100%;
   /* Flex column: header + body rolável + footer fixo */
   display: flex;
   flex-direction: column;
@@ -57,7 +56,7 @@
   .modal-content {
     border-radius: var(--radius-xxl);
     padding-top: 0;
-    max-height: 90dvh;
+    max-height: 100%;
   }
   .modal-content::before {
     display: none;
@@ -82,8 +81,8 @@
 }
 
 .modal-fechar {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,6 +104,7 @@
 /* ===== Body — ÚNICA região que rola ===== */
 .modal-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: var(--sp-lg);

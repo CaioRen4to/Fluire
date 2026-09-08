@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import AuthLayout from '../../components/AuthLayout/AuthLayout';
@@ -13,9 +13,12 @@ export default function RecuperarSenhaScreen() {
   const [toastExit, setToastExit] = useState(false);
   const { recuperarSenha, erro, limparErro } = useAuth();
   const navigate = useNavigate();
+  const timeoutRefs = useRef([]);
+  useEffect(() => () => timeoutRefs.current.forEach(clearTimeout), []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoading) return;
     if (!email.trim() || showToast) return;
     limparErro();
     setIsLoading(true);
@@ -24,13 +27,13 @@ export default function RecuperarSenhaScreen() {
       if (ok) {
         setShowToast(true);
         // Inicia a animação de saída um pouco antes de redirecionar
-        setTimeout(() => {
+        timeoutRefs.current.push(setTimeout(() => {
           setToastExit(true);
-        }, 3200);
+        }, 3200));
         // Redireciona após ~3.6 segundos (dentro do intervalo de 3 a 4s)
-        setTimeout(() => {
+        timeoutRefs.current.push(setTimeout(() => {
           navigate('/validar-codigo', { state: { email } });
-        }, 3600);
+        }, 3600));
       }
     } finally {
       setIsLoading(false);
@@ -41,7 +44,7 @@ export default function RecuperarSenhaScreen() {
     <>
       {showToast && (
         <div className={`toast-sucesso ${toastExit ? 'toast-sucesso--hide' : ''}`} role="status" aria-live="polite">
-          <span className="material-icons toast-sucesso__icone">check_circle</span>
+          <span aria-hidden="true" className="material-icons toast-sucesso__icone">check_circle</span>
           <span className="toast-sucesso__texto">E-mail enviado com sucesso!</span>
         </div>
       )}
@@ -50,9 +53,9 @@ export default function RecuperarSenhaScreen() {
         titulo="Recuperar senha"
         subtitulo="Digite seu e-mail para receber o código"
         rodape={
-          <span className="auth-layout__link" onClick={() => navigate(-1)}>
+          <button type="button" className="auth-layout__link" onClick={() => navigate('/login')}>
             Lembrou sua senha? <span className="auth-layout__link-bold">Voltar ao login</span>
-          </span>
+          </button>
         }
       >
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
@@ -65,7 +68,7 @@ export default function RecuperarSenhaScreen() {
             keyboardType="email"
             disabled={showToast}
           />
-          {erro && <p style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
+          {erro && <p role="alert" style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
           <BotaoPrimario texto="Enviar código" tipo="submit" carregando={isLoading} disabled={showToast} />
         </form>
       </AuthLayout>

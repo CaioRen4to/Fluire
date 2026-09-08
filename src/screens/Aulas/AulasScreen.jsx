@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import CardAula from '../../components/CardAula/CardAula';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
@@ -10,9 +11,9 @@ import * as aulasService from '../../services/aulasService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as alunosService from '../../services/alunosService';
 import * as usuariosService from '../../services/usuariosService';
-import { getUserId } from '../../services/api';
 import { diaSemanaAtual } from '../../utils';
 import './AulasScreen.css';
+import '../Alunos/AlunosScreen.css';
 
 const DIAS = [
   { dia: 'Seg', nome: 'segunda-feira' }, { dia: 'Ter', nome: 'terça-feira' },
@@ -34,10 +35,10 @@ export default function AulasScreen() {
   const [alunos, setAlunos] = useState([]);
   const [alunosSelecionados, setAlunosSelecionados] = useState([]);
   const [salvando, setSalvando] = useState(false);
+  const [erroFormulario, setErroFormulario] = useState('');
   const navigate = useNavigate();
 
-  const carregar = async () => {
-    setEstado('carregando');
+  const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const [aulasData, assocData, usersData, alunosData] = await Promise.all([
         aulasService.listar(),
@@ -45,6 +46,7 @@ export default function AulasScreen() {
         usuariosService.listar().catch(() => []),
         alunosService.listar().catch(() => [])
       ]);
+      if (!isCurrent()) return;
       
       setProfessores(usersData);
       setAlunos(alunosData);
@@ -68,22 +70,27 @@ export default function AulasScreen() {
       setAulas(mappedAulas);
       setEstado(mappedAulas.length === 0 ? 'vazio' : 'sucesso');
     } catch (e) {
+      if (!isCurrent()) return;
       setErro(e.message);
       setEstado('erro');
     }
-  };
+  }, []);
 
-  useEffect(() => { carregar(); }, []);
+  const recarregar = () => { setEstado('carregando'); carregar(); };
+  useInitialLoad(carregar);
 
   const filtradas = aulas
-    .filter((a) => a.diaSemana.toLowerCase().trim() === diaSelecionado.toLowerCase().trim())
-    .filter((a) => !busca.trim() || a.nome.toLowerCase().includes(busca.toLowerCase()) || (a.professorNome || '').toLowerCase().includes(busca.toLowerCase()));
+    .filter((a) => (a.diaSemana || '').toLowerCase().trim() === diaSelecionado.toLowerCase().trim())
+    .filter((a) => !busca.trim() || a.nome.toLowerCase().includes(busca.trim().toLowerCase()) || (a.professorNome || '').toLowerCase().includes(busca.trim().toLowerCase()));
+
+  const diaVazio = ['vazio', 'sucesso'].includes(estado) && !busca.trim() && filtradas.length === 0;
 
   const hoje = new Date();
   const inicioSemana = new Date(hoje);
   inicioSemana.setDate(hoje.getDate() - (hoje.getDay() === 0 ? 6 : hoje.getDay() - 1));
 
   const openModal = (aula = null) => {
+    setErroFormulario('');
     if (aula) {
       setEditAula(aula);
       setForm({
@@ -112,6 +119,8 @@ export default function AulasScreen() {
 
   const handleSalvar = async (e) => {
     e.preventDefault();
+    if (salvando) return;
+    setErroFormulario('');
     setSalvando(true);
     try {
       const aulaData = {
@@ -123,19 +132,20 @@ export default function AulasScreen() {
         await aulasService.atualizar({ ...aulaData, id: editAula.id });
         // Sync aluno associations
         const aulaId = parseInt(editAula.id);
-        const existentes = await aulaAlunoService.obterAlunosDeUmaAula(aulaId).catch(() => []);
+        const existentes = await aulaAlunoService.obterAlunosDeUmaAula(aulaId);
         const idsExistentes = new Set(existentes.map((e) => (e.aluno_id || e.id)?.toString()).filter(Boolean));
         const novos = new Set(alunosSelecionados);
-        for (const idExist of idsExistentes) { if (!novos.has(idExist)) await aulaAlunoService.remover(aulaId, parseInt(idExist)).catch(() => {}); }
-        for (const idNovo of novos) { if (!idsExistentes.has(idNovo)) await aulaAlunoService.associar(aulaId, parseInt(idNovo)).catch(() => {}); }
+        for (const idExist of idsExistentes) { if (!novos.has(idExist)) await aulaAlunoService.remover(aulaId, parseInt(idExist)); }
+        for (const idNovo of novos) { if (!idsExistentes.has(idNovo)) await aulaAlunoService.associar(aulaId, parseInt(idNovo)); }
       } else {
         const criada = await aulasService.criar(aulaData);
         const aulaId = parseInt(criada.id);
-        if (aulaId) { for (const aId of alunosSelecionados) { await aulaAlunoService.associar(aulaId, parseInt(aId)).catch(() => {}); } }
+        if (aulaId) setEditAula(criada);
+        if (aulaId) { for (const aId of alunosSelecionados) { await aulaAlunoService.associar(aulaId, parseInt(aId)); } }
       }
       setModalOpen(false);
       carregar();
-    } catch {}
+    } catch (e) { setErroFormulario(e.message || 'Não foi possível salvar. Tente novamente.'); }
     setSalvando(false);
   };
 
@@ -152,22 +162,22 @@ export default function AulasScreen() {
           data.setDate(inicioSemana.getDate() + i);
           const sel = diaSelecionado === d.nome;
           return (
-            <div key={d.nome} className={`aulas-dia ${sel ? 'aulas-dia--sel' : ''}`} onClick={() => setDiaSelecionado(d.nome)}>
+            <button type="button" aria-label={d.nome} aria-pressed={sel} key={d.nome} className={`aulas-dia ${sel ? 'aulas-dia--sel' : ''}`} onClick={() => setDiaSelecionado(d.nome)}>
               <span className="aulas-dia__sigla">{d.dia}</span>
               <span className="aulas-dia__num">{data.getDate()}</span>
-            </div>
+            </button>
           );
         })}
       </div>
       <div className="alunos-search" style={{ marginBottom: 'var(--sp-lg)' }}>
-        <span className="material-icons alunos-search-icon">search</span>
-        <input className="alunos-search-input" placeholder="Buscar aula ou professor" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <span aria-hidden="true" className="material-icons alunos-search-icon">search</span>
+        <input aria-label="Buscar aula ou professor" className="alunos-search-input" placeholder="Buscar aula ou professor" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
       <div style={{ flex: 1, overflowY: 'auto' }}>
         {estado === 'carregando' && <EstadoCarregando mensagem="Carregando aulas..." />}
-        {estado === 'erro' && <EstadoErro mensagem={erro} onTentarNovamente={carregar} />}
-        {estado === 'vazio' && <EstadoVazio titulo="Nenhuma aula neste dia" subtitulo="Crie uma nova aula" icone="event_busy" onAcao={() => openModal()} textoAcao="Nova aula" />}
-        {estado === 'sucesso' && filtradas.length === 0 && <EstadoVazio titulo="Sem aulas para este dia" subtitulo="Selecione outro dia ou crie uma aula" icone="event_note" />}
+        {estado === 'erro' && <EstadoErro mensagem={erro} onTentarNovamente={recarregar} />}
+        {diaVazio && <EstadoVazio titulo="Nenhuma aula neste dia" subtitulo="Crie uma nova aula" icone="event_busy" onAcao={() => openModal()} textoAcao="Nova aula" />}
+        {['vazio', 'sucesso'].includes(estado) && !diaVazio && filtradas.length === 0 && <EstadoVazio titulo="Nenhum resultado" subtitulo="Tente outro termo de busca ou selecione outro dia" icone="event_note" />}
         {estado === 'sucesso' && filtradas.length > 0 && (
           <div className="aulas-list">
             {filtradas.map((aula, i) => (
@@ -181,17 +191,20 @@ export default function AulasScreen() {
           </div>
         )}
       </div>
-      <div style={{ paddingTop: 'var(--sp-md)' }}>
+      {!diaVazio && <div style={{ paddingTop: 'var(--sp-md)' }}>
         <BotaoPrimario texto="Nova aula" icone="add" onClick={() => openModal()} />
-      </div>
+      </div>}
 
       <ModalFormulario
         titulo={editAula ? 'Editar Aula' : 'Nova Aula'}
         aberto={modalOpen}
+        ocupado={salvando}
         onFechar={() => setModalOpen(false)}
         rodape={<BotaoPrimario texto="Salvar" tipo="submit" form="form-nova-aula" carregando={salvando} />}
       >
         <form id="form-nova-aula" onSubmit={handleSalvar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+          <fieldset disabled={salvando} className="form-fields">
+          {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <InputPadrao label="Nome da aula" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} icone="event_note" />
           <InputPadrao label="Horário início" hint="08:00" value={form.horarioInicio} onChange={(e) => setForm({ ...form, horarioInicio: e.target.value })} icone="schedule" />
           <InputPadrao label="Horário fim" hint="09:00" value={form.horarioFim} onChange={(e) => setForm({ ...form, horarioFim: e.target.value })} icone="schedule" />
@@ -217,7 +230,7 @@ export default function AulasScreen() {
           <div className="input-padrao">
             <label className="input-padrao__label">Professor Responsável</label>
             <div className="select-wrapper">
-              <span className="material-icons select-wrapper__icon">person</span>
+              <span aria-hidden="true" className="material-icons select-wrapper__icon">person</span>
               <select
                 className="select-wrapper__select"
                 value={form.usuarioId}
@@ -230,7 +243,7 @@ export default function AulasScreen() {
                   </option>
                 ))}
               </select>
-              <span className="material-icons select-wrapper__arrow">expand_more</span>
+              <span aria-hidden="true" className="material-icons select-wrapper__arrow">expand_more</span>
             </div>
           </div>
 
@@ -255,7 +268,7 @@ export default function AulasScreen() {
                     >
                       <span className="aulas-aluno-chip__avatar">{(a.nome || '?')[0].toUpperCase()}</span>
                       <span className="aulas-aluno-chip__nome">{a.nome}</span>
-                      {sel && <span className="material-icons aulas-aluno-chip__check">check</span>}
+                      {sel && <span aria-hidden="true" className="material-icons aulas-aluno-chip__check">check</span>}
                     </button>
                   );
                 })}
@@ -263,6 +276,7 @@ export default function AulasScreen() {
             </div>
           )}
 
+          </fieldset>
         </form>
       </ModalFormulario>
     </AppLayout>

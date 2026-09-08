@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Loading from '../components/Loading/Loading';
 import { authRoutes } from './AuthNavigator';
@@ -26,6 +26,11 @@ export function PublicRoute({ children }) {
   return children;
 }
 
+function RouteScreen({ Screen }) {
+  const location = useLocation();
+  return <Screen key={location.pathname} />;
+}
+
 export default function RootNavigator() {
   return (
     <BrowserRouter>
@@ -42,7 +47,7 @@ export default function RootNavigator() {
           <Route
             key={path}
             path={path}
-            element={<ProtectedRoute><Screen /></ProtectedRoute>}
+            element={<ProtectedRoute><RouteScreen Screen={Screen} /></ProtectedRoute>}
           />
         ))}
 

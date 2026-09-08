@@ -28,7 +28,7 @@ export async function registrar({ aulaId, alunoId, presente, dataPresenca }) {
     }
     return { aulaId, alunoId, presente, dataPresenca };
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao registrar frequência'));
+    throw new Error(extrairErro(error, 'Erro ao registrar frequência'), { cause: error });
   }
 }
 

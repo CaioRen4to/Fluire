@@ -213,42 +213,6 @@
 }
 
 /* ===== Modal de Confirmação de Exclusão ===== */
-.perfil-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(48, 44, 29, 0.5);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  z-index: 400;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 72px;
-  animation: fadeIn 0.2s ease;
-}
-
-.perfil-modal-sheet {
-  background: var(--gradient-card);
-  border-radius: var(--radius-xxl) var(--radius-xxl) var(--radius-xl) var(--radius-xl);
-  width: 100%;
-  max-width: 480px;
-  padding: var(--sp-xl) var(--sp-xl) var(--sp-xxl);
-  box-shadow: 0 -8px 40px rgba(232, 122, 122, 0.15), 0 -2px 12px rgba(48, 44, 29, 0.1);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-md);
-  position: relative;
-}
-
-.perfil-modal-handle {
-  width: 36px;
-  height: 4px;
-  background: rgba(138, 131, 108, 0.3);
-  border-radius: 2px;
-  margin-bottom: var(--sp-sm);
-}
-
 .perfil-modal-alert-icon {
   width: 72px;
   height: 72px;
@@ -266,13 +230,6 @@
   color: var(--color-erro);
 }
 
-.perfil-modal-titulo {
-  font-size: var(--fs-title-lg);
-  font-weight: var(--fw-bold);
-  color: var(--color-text-primary);
-  text-align: center;
-  letter-spacing: -0.3px;
-}
 
 .perfil-modal-desc {
   font-size: var(--fs-body-sm);
@@ -422,3 +379,8 @@
   to { transform: rotate(360deg); }
 }
 
+
+.perfil-row > div { min-width: 0; } .perfil-card > * { max-width: 100%; }
+
+.perfil-modal-alert-icon { align-self: center; flex-shrink: 0; }
+@media (max-width: 374px) { .perfil-modal-actions { flex-wrap: wrap; } .perfil-modal-actions button { padding: 12px; } }

@@ -46,7 +46,7 @@ export async function buscarPorId(id) {
     return parseAula(response.data);
   } catch (error) {
     if (error.response?.status === 404) return null;
-    throw new Error(extrairErro(error, 'Erro ao buscar aula'));
+    throw new Error(extrairErro(error, 'Erro ao buscar aula'), { cause: error });
   }
 }
 
@@ -68,7 +68,7 @@ export async function criar(aula) {
     const response = await api.post('/aulas', payload);
     return { ...aula, id: response.data?.id?.toString() || aula.id };
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao criar aula'));
+    throw new Error(extrairErro(error, 'Erro ao criar aula'), { cause: error });
   }
 }
 
@@ -91,7 +91,7 @@ export async function atualizar(aula) {
     await api.put(`/aulas/${id}`, payload);
     return aula;
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao atualizar aula'));
+    throw new Error(extrairErro(error, 'Erro ao atualizar aula'), { cause: error });
   }
 }
 
@@ -99,6 +99,6 @@ export async function remover(id) {
   try {
     await api.delete(`/aulas/${id}`);
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao remover aula'));
+    throw new Error(extrairErro(error, 'Erro ao remover aula'), { cause: error });
   }
 }

@@ -332,3 +332,13 @@
   font-weight: var(--fw-bold);
   color: var(--color-text-primary);
 }
+
+.dash-chart-bars { height: 128px; }
+.dash-chart-header, .dash-section-header { gap: var(--sp-sm); flex-wrap: wrap; }
+.dash-stat-card { min-width: 0; gap: var(--sp-sm); }
+@media (min-width: 900px) and (max-width: 1199px) { .dash-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 374px) {
+  .dash-chart-card { padding: var(--sp-md); }
+  .dash-class-card { flex-wrap: wrap; }
+  .dash-class-right { margin-left: auto; }
+}

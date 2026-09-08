@@ -167,3 +167,8 @@
     display: none;
   }
 }
+
+.side-menu { max-width: calc(100vw - 24px); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.side-menu--permanente { position: sticky; top: 0; height: 100dvh; }
+.side-menu__logout { width: auto; flex-shrink: 0; }
+.side-menu__header .modal-fechar { margin-left: auto; flex-shrink: 0; }

@@ -1,9 +1,12 @@
 import './BotaoPrimario.css';
 
-export default function BotaoPrimario({ texto, onClick, carregando = false, icone, disabled = false, tipo = 'button', cor }) {
+export default function BotaoPrimario({ texto, onClick, carregando = false, icone, disabled = false, tipo = 'button', cor, form }) {
   return (
     <button
       type={tipo}
+      form={form}
+      aria-busy={carregando}
+      aria-label={carregando ? texto : undefined}
       className={`botao-primario ${cor === 'erro' ? 'botao-primario--erro' : ''}`}
       onClick={onClick}
       disabled={carregando || disabled}
@@ -12,7 +15,7 @@ export default function BotaoPrimario({ texto, onClick, carregando = false, icon
         <span className="botao-primario__spinner" />
       ) : (
         <>
-          {icone && <span className="material-icons-outlined botao-primario__icone">{icone}</span>}
+          {icone && <span aria-hidden="true" className="material-icons-outlined botao-primario__icone">{icone}</span>}
           {texto}
         </>
       )}
@@ -41,7 +44,7 @@ export function BotaoOutline({ texto, onClick, icone, disabled = false }) {
       onClick={onClick}
       disabled={disabled}
     >
-      {icone && <span className="material-icons-outlined botao-outline__icone">{icone}</span>}
+      {icone && <span aria-hidden="true" className="material-icons-outlined botao-outline__icone">{icone}</span>}
       {texto}
     </button>
   );

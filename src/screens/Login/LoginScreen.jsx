@@ -15,6 +15,7 @@ export default function LoginScreen() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoading) return;
     limparErro();
     setIsLoading(true);
     try {
@@ -24,7 +25,7 @@ export default function LoginScreen() {
         return;
       }
       setIsLoading(false);
-    } catch (error) {
+    } catch {
       setIsLoading(false);
     }
   };
@@ -35,20 +36,20 @@ export default function LoginScreen() {
         titulo="Bem-vindo ao Fluirê"
         subtitulo="Entre para continuar"
         rodape={
-          <span className="auth-layout__link" onClick={() => navigate('/cadastro')}>
+          <button type="button" className="auth-layout__link" onClick={() => navigate('/cadastro')}>
             Não tem conta? <span className="auth-layout__link-bold">Cadastre-se</span>
-          </span>
+          </button>
         }
       >
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
           <InputPadrao label="E-mail" hint="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" />
           <InputPadrao label="Senha" hint="••••••••" value={senha} onChange={(e) => setSenha(e.target.value)} icone="lock" obscureText />
           <div style={{ textAlign: 'right' }}>
-            <span className="auth-layout__link" onClick={() => navigate('/recuperar-senha')} style={{ fontSize: 13, color: '#999', fontWeight: 500, cursor: 'pointer' }}>
+            <button type="button" className="auth-layout__link" onClick={() => navigate('/recuperar-senha')} style={{ fontSize: 13, color: '#999', fontWeight: 500, cursor: 'pointer' }}>
               Esqueceu a senha?
-            </span>
+            </button>
           </div>
-          {erro && <p style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
+          {erro && <p role="alert" style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
           <BotaoPrimario texto="Entrar" tipo="submit" carregando={isLoading} />
         </form>
       </AuthLayout>

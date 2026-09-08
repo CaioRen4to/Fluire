@@ -87,3 +87,5 @@
   flex-direction: column;
   gap: var(--sp-md);
 }
+
+.alunos-search-input { min-width: 0; }

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
 import BotaoPrimario, { BotaoTexto, BotaoOutline } from '../../components/BotaoPrimario/BotaoPrimario';
@@ -10,6 +11,7 @@ import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as alunosService from '../../services/alunosService';
 import * as usuariosService from '../../services/usuariosService';
 import './DetalheAulaScreen.css';
+import '../Aulas/AulasScreen.css';
 
 const DIAS = [
   { dia: 'Seg', nome: 'segunda-feira' }, { dia: 'Ter', nome: 'terça-feira' },
@@ -33,24 +35,21 @@ export default function DetalheAulaScreen() {
   const [form, setForm] = useState({ nome: '', horarioInicio: '', horarioFim: '', diaSemana: 'segunda-feira', frequencia: 'Semanal', usuarioId: '' });
   const [professores, setProfessores] = useState([]);
   const [salvando, setSalvando] = useState(false);
+  const [erroFormulario, setErroFormulario] = useState('');
 
-  const carregar = async () => {
-    if (isNaN(idNumerico)) {
-      setErro('Identificador de aula inválido.');
-      setEstado('erro');
-      return;
-    }
-    setEstado('carregando');
-    setErro(null);
+  const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       let data = null;
+      if (isNaN(idNumerico)) throw new Error('Identificador de aula inválido.');
       try {
         // Chamada direta ao endpoint GET /aulas/:id do backend
         data = await aulasService.buscarPorId(idNumerico);
+        if (!isCurrent()) return;
       } catch (err) {
         // Fallback defensivo: se falhar (ex: 405 do servidor não reiniciado), busca todas e filtra
         console.warn('Falha na busca direta da aula. Usando fallback por listagem:', err);
         const todasAulas = await aulasService.listar();
+        if (!isCurrent()) return;
         data = todasAulas.find((a) => parseInt(a?.id, 10) === idNumerico);
       }
 
@@ -69,6 +68,7 @@ export default function DetalheAulaScreen() {
       let users = [];
       try {
         users = await usuariosService.listar().catch(() => []);
+        if (!isCurrent()) return;
         setProfessores(users);
       } catch (err) {
         console.error('Falha ao buscar professores:', err);
@@ -81,6 +81,7 @@ export default function DetalheAulaScreen() {
 
       try {
         const al = await aulaAlunoService.obterAlunosDeUmaAula(idNumerico);
+        if (!isCurrent()) return;
         setAlunosDaAula(Array.isArray(al) ? al : []);
         setAlunosSelecionados(Array.isArray(al) ? al.map((a) => (a.aluno_id || a.id).toString()) : []);
       } catch (err) {
@@ -89,32 +90,35 @@ export default function DetalheAulaScreen() {
 
       try {
         const todosAlunos = await alunosService.listar();
+        if (!isCurrent()) return;
         setAlunos(Array.isArray(todosAlunos) ? todosAlunos : []);
       } catch (err) {
         console.error('Falha silenciosa ao buscar alunos gerais:', err);
       }
 
-      setEstado('sucesso');
+      if (isCurrent()) setEstado('sucesso');
     } catch (e) {
+      if (!isCurrent()) return;
       setErro(e.message || 'Erro ao processar requisição dos detalhes da aula');
       setEstado('erro');
     }
-  };
+  }, [idNumerico]);
 
-  useEffect(() => {
-    carregar();
-  }, [id]);
+  const recarregar = () => { setEstado('carregando'); carregar(); };
+  useInitialLoad(carregar);
 
   const handleExcluir = async () => {
-    if (isNaN(idNumerico)) return;
+    if (salvando || isNaN(idNumerico)) return;
     if (!window.confirm('Tem certeza que deseja excluir esta aula?')) return;
+    setSalvando(true);
+    setErroFormulario('');
     try {
       await aulasService.remover(idNumerico);
       navigate('/aulas', { replace: true });
     } catch (err) {
       console.error('Erro ao excluir aula:', err);
-      alert('Não foi possível excluir a aula.');
-    }
+      setErroFormulario(err.message || 'Não foi possível excluir a aula.');
+    } finally { setSalvando(false); }
   };
 
   const openEdit = () => {
@@ -133,6 +137,8 @@ export default function DetalheAulaScreen() {
 
   const handleEditar = async (e) => {
     e.preventDefault();
+    if (salvando) return;
+    setErroFormulario('');
     setSalvando(true);
     try {
       const aulaData = {
@@ -145,21 +151,21 @@ export default function DetalheAulaScreen() {
       await aulasService.atualizar(aulaData);
 
       // 2. Sincronização de alunos
-      const existentes = await aulaAlunoService.obterAlunosDeUmaAula(idNumerico).catch(() => []);
+      const existentes = await aulaAlunoService.obterAlunosDeUmaAula(idNumerico);
       const idsExistentes = new Set(existentes.map((x) => (x.aluno_id || x.id)?.toString()).filter(Boolean));
       const novos = new Set(alunosSelecionados);
 
       // Remove associações antigas que foram desmarcadas
       for (const idExist of idsExistentes) {
         if (!novos.has(idExist)) {
-          await aulaAlunoService.remover(idNumerico, parseInt(idExist, 10)).catch(() => {});
+          await aulaAlunoService.remover(idNumerico, parseInt(idExist, 10));
         }
       }
 
       // Adiciona novas associações marcadas
       for (const idNovo of novos) {
         if (!idsExistentes.has(idNovo)) {
-          await aulaAlunoService.associar(idNumerico, parseInt(idNovo, 10)).catch(() => {});
+          await aulaAlunoService.associar(idNumerico, parseInt(idNovo, 10));
         }
       }
 
@@ -167,7 +173,7 @@ export default function DetalheAulaScreen() {
       await carregar();
     } catch (err) {
       console.error('Erro ao editar aula:', err);
-      alert('Não foi possível atualizar os dados da aula.');
+      setErroFormulario(err.message || 'Não foi possível atualizar os dados da aula.');
     } finally {
       setSalvando(false);
     }
@@ -191,17 +197,17 @@ export default function DetalheAulaScreen() {
   if (estado === 'erro' || !aula) {
     return (
       <AppLayout titulo="Detalhes da Aula">
-        <EstadoErro mensagem={erro || 'Nenhuma informação da aula pôde ser exibida.'} onTentarNovamente={carregar} />
+        <EstadoErro mensagem={erro || 'Nenhuma informação da aula pôde ser exibida.'} onTentarNovamente={recarregar} />
       </AppLayout>
     );
   }
 
   return (
     <AppLayout titulo="Detalhes da Aula">
-      <div className="detalhe-aula fade-slide-up">
+      <div className="detalhe-aula__container fade-slide-up">
         <div className="detalhe-aula__card">
           <div className="detalhe-aula__icon">
-            <span className="material-icons">event_note</span>
+            <span aria-hidden="true" className="material-icons">event_note</span>
           </div>
           <h2>{aula?.nome}</h2>
           <span className="detalhe-aula__sub">{aula?.diaSemana}</span>
@@ -209,21 +215,21 @@ export default function DetalheAulaScreen() {
         <div className="detalhe-aula__info">
           <h3>Informações</h3>
           <div className="detalhe-aula__row">
-            <span className="material-icons-outlined">schedule</span>
+            <span aria-hidden="true" className="material-icons-outlined">schedule</span>
             <div>
               <small>Horário</small>
               <span>{aula?.horarioInicio} - {aula?.horarioFim}</span>
             </div>
           </div>
           <div className="detalhe-aula__row">
-            <span className="material-icons-outlined">repeat</span>
+            <span aria-hidden="true" className="material-icons-outlined">repeat</span>
             <div>
               <small>Frequência</small>
               <span>{aula?.frequencia}</span>
             </div>
           </div>
           <div className="detalhe-aula__row">
-            <span className="material-icons-outlined">person</span>
+            <span aria-hidden="true" className="material-icons-outlined">person</span>
             <div>
               <small>Professor</small>
               <span>{aula?.professorNome || `Professor #${aula?.usuarioId}`}</span>
@@ -240,7 +246,7 @@ export default function DetalheAulaScreen() {
                 onClick={() => navigate(`/alunos/${a.id || a.aluno_id}`)}
                 style={{ cursor: 'pointer' }}
               >
-                <span className="material-icons-outlined">person</span>
+                <span aria-hidden="true" className="material-icons-outlined">person</span>
                 <div>
                   <span>{a.nome || `Aluno #${a.aluno_id || a.id}`}</span>
                 </div>
@@ -255,21 +261,26 @@ export default function DetalheAulaScreen() {
             onClick={() => navigate(`/frequencia/${idNumerico}`)}
           />
           <BotaoOutline
+            disabled={salvando}
             texto="Editar"
             icone="edit"
             onClick={openEdit}
           />
-          <BotaoTexto texto="Excluir aula" cor="erro" onClick={handleExcluir} />
+          {!editOpen && erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
+          <BotaoTexto disabled={salvando} texto="Excluir aula" cor="erro" onClick={handleExcluir} />
         </div>
       </div>
 
       <ModalFormulario
         titulo="Editar Aula"
         aberto={editOpen}
+        ocupado={salvando}
         onFechar={() => setEditOpen(false)}
         rodape={<BotaoPrimario texto="Salvar" tipo="submit" form="form-editar-aula" carregando={salvando} />}
       >
         <form id="form-editar-aula" onSubmit={handleEditar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+          <fieldset disabled={salvando} className="form-fields">
+          {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <InputPadrao
             label="Nome da aula"
             value={form.nome}
@@ -312,7 +323,7 @@ export default function DetalheAulaScreen() {
           <div className="input-padrao">
             <label className="input-padrao__label">Professor Responsável</label>
             <div className="select-wrapper">
-              <span className="material-icons select-wrapper__icon">person</span>
+              <span aria-hidden="true" className="material-icons select-wrapper__icon">person</span>
               <select
                 className="select-wrapper__select"
                 value={form.usuarioId}
@@ -325,7 +336,7 @@ export default function DetalheAulaScreen() {
                   </option>
                 ))}
               </select>
-              <span className="material-icons select-wrapper__arrow">expand_more</span>
+              <span aria-hidden="true" className="material-icons select-wrapper__arrow">expand_more</span>
             </div>
           </div>
 
@@ -357,7 +368,7 @@ export default function DetalheAulaScreen() {
                     >
                       <span className="aulas-aluno-chip__avatar">{(a.nome || '?')[0].toUpperCase()}</span>
                       <span className="aulas-aluno-chip__nome">{a.nome}</span>
-                      {sel && <span className="material-icons aulas-aluno-chip__check">check</span>}
+                      {sel && <span aria-hidden="true" className="material-icons aulas-aluno-chip__check">check</span>}
                     </button>
                   );
                 })}
@@ -365,6 +376,7 @@ export default function DetalheAulaScreen() {
             </div>
           )}
 
+          </fieldset>
         </form>
       </ModalFormulario>
     </AppLayout>

@@ -11,7 +11,7 @@
 .auth-layout__card {
   width: 100%;
   max-width: 420px;
-  min-width: 280px;
+  min-width: 0;
   padding: var(--sp-xxxl) var(--sp-xxl);
   background: var(--gradient-card);
   border-radius: var(--radius-xxl);
@@ -97,3 +97,7 @@
     font-size: var(--fs-headline);
   }
 }
+
+.auth-layout { padding-top: max(var(--sp-lg), env(safe-area-inset-top, 0px)); padding-bottom: max(var(--sp-lg), env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 374px) { .auth-layout { padding-left: var(--sp-md); padding-right: var(--sp-md); } }
+@media (max-height: 500px) { .auth-layout { align-items: flex-start; } }

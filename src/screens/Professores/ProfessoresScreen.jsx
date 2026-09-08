@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
 import * as usuariosService from '../../services/usuariosService';
@@ -15,17 +16,19 @@ export default function ProfessoresScreen() {
   const [expanded, setExpanded] = useState(null);
   const navigate = useNavigate();
 
-  const carregar = async () => {
-    setEstado('carregando');
+  const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const [profs, aulasData] = await Promise.all([usuariosService.listar(), aulasService.listar()]);
+      if (!isCurrent()) return;
       setProfessores(profs);
       setAulas(aulasData);
       setEstado(profs.length === 0 ? 'vazio' : 'sucesso');
-    } catch (e) { setErro(e.message); setEstado('erro'); }
-  };
+    } catch (e) {
+      if (!isCurrent()) return; setErro(e.message); setEstado('erro'); }
+  }, []);
 
-  useEffect(() => { carregar(); }, []);
+  const recarregar = () => { setEstado('carregando'); carregar(); };
+  useInitialLoad(carregar);
 
   const aulasDoProf = (profId) => aulas.filter((a) => a.usuarioId === profId);
   const aulasHojeDoProf = (profId) => {
@@ -34,7 +37,7 @@ export default function ProfessoresScreen() {
   };
 
   if (estado === 'carregando') return <AppLayout titulo="Professores"><EstadoCarregando mensagem="Carregando professores..." /></AppLayout>;
-  if (estado === 'erro') return <AppLayout titulo="Professores"><EstadoErro mensagem={erro} onTentarNovamente={carregar} /></AppLayout>;
+  if (estado === 'erro') return <AppLayout titulo="Professores"><EstadoErro mensagem={erro} onTentarNovamente={recarregar} /></AppLayout>;
   if (estado === 'vazio') return <AppLayout titulo="Professores"><EstadoVazio titulo="Nenhum professor" subtitulo="Cadastre professores no sistema" icone="school" /></AppLayout>;
 
   return (
@@ -64,7 +67,7 @@ export default function ProfessoresScreen() {
                   ) : (
                     aulasDoProf(prof.id).map((a) => (
                       <div key={a.id} className="prof-aula-item" onClick={() => navigate(`/aulas/${a.id}`)}>
-                        <span className="material-icons-outlined" style={{ fontSize: 18, color: 'var(--color-primary)' }}>event_note</span>
+                        <span aria-hidden="true" className="material-icons-outlined" style={{ fontSize: 18, color: 'var(--color-primary)' }}>event_note</span>
                         <span>{a.nome}</span>
                         <span className="prof-aula-dia">{a.diaSemana} • {a.horarioInicio}</span>
                       </div>

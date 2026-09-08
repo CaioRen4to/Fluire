@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
 import * as dashboardService from '../../services/dashboardService';
@@ -7,7 +8,7 @@ import * as aulasService from '../../services/aulasService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
 import { mesAnoAtual } from '../../utils/formatDate';
 import { normalizarDia, isHorarioEmAndamento } from '../../utils/formatters';
-import { DIAS_SEMANA, DIAS_SIGLAS, DIAS_NOMES } from '../../constants/diasSemana';
+import { DIAS_SEMANA, DIAS_NOMES } from '../../constants/diasSemana';
 import './DashboardScreen.css';
 
 export default function DashboardScreen() {
@@ -18,14 +19,14 @@ export default function DashboardScreen() {
   const [selectedDay, setSelectedDay] = useState(new Date().getDay() === 0 ? 6 : new Date().getDay() - 1);
   const navigate = useNavigate();
 
-  const carregar = async () => {
-    setEstado('carregando');
+  const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const [dashData, aulasData, assocData] = await Promise.all([
         dashboardService.buscarDashboard(),
         aulasService.listar(),
         aulaAlunoService.listar().catch(() => []),
       ]);
+      if (!isCurrent()) return;
       const mapAssoc = {};
       for (const a of assocData) {
         const key = a.aulaId.toString();
@@ -37,12 +38,14 @@ export default function DashboardScreen() {
       setAulas(aulasComAlunos);
       setEstado('sucesso');
     } catch (e) {
+      if (!isCurrent()) return;
       setErro(e.message);
       setEstado('erro');
     }
-  };
+  }, []);
 
-  useEffect(() => { carregar(); }, []);
+  const recarregar = () => { setEstado('carregando'); carregar(); };
+  useInitialLoad(carregar);
 
   const diaSemanaHoje = () => { const dow = new Date().getDay(); return DIAS_SEMANA[dow === 0 ? 7 : dow]; };
   const aulasHoje = aulas.filter((a) => normalizarDia(a.diaSemana) === normalizarDia(diaSemanaHoje()));
@@ -86,8 +89,8 @@ export default function DashboardScreen() {
   };
 
   if (estado === 'carregando') return <AppLayout titulo="Dashboard"><EstadoCarregando mensagem="Carregando dashboard..." /></AppLayout>;
-  if (estado === 'erro') return <AppLayout titulo="Dashboard"><EstadoErro mensagem={erro} onTentarNovamente={carregar} /></AppLayout>;
-  if (!dashboard) return <AppLayout titulo="Dashboard"><EstadoVazio titulo="Nenhum dado encontrado." subtitulo="Tente recarregar." icone="dashboard" onAcao={carregar} textoAcao="Recarregar" /></AppLayout>;
+  if (estado === 'erro') return <AppLayout titulo="Dashboard"><EstadoErro mensagem={erro} onTentarNovamente={recarregar} /></AppLayout>;
+  if (!dashboard) return <AppLayout titulo="Dashboard"><EstadoVazio titulo="Nenhum dado encontrado." subtitulo="Tente recarregar." icone="dashboard" onAcao={recarregar} textoAcao="Recarregar" /></AppLayout>;
 
   return (
     <AppLayout titulo="Dashboard">
@@ -96,19 +99,19 @@ export default function DashboardScreen() {
         <div className="dash-cards">
           <div className="dash-stat-card">
             <div className="dash-stat-info"><span className="dash-stat-label">Total de Alunos</span><span className="dash-stat-value">{dashboard.totalAlunos}</span></div>
-            <div className="dash-stat-icon" style={{ background: 'rgba(236,163,29,0.12)' }}><span className="material-icons" style={{ color: 'var(--color-primary)' }}>people_outline</span></div>
+            <div className="dash-stat-icon" style={{ background: 'rgba(236,163,29,0.12)' }}><span aria-hidden="true" className="material-icons" style={{ color: 'var(--color-primary)' }}>people_outline</span></div>
           </div>
           <div className="dash-stat-card">
             <div className="dash-stat-info"><span className="dash-stat-label">Aulas Hoje</span><span className="dash-stat-value">{aulasHojeCount}</span></div>
-            <div className="dash-stat-icon" style={{ background: 'rgba(109,184,154,0.12)' }}><span className="material-icons" style={{ color: 'var(--color-sucesso)' }}>calendar_today</span></div>
+            <div className="dash-stat-icon" style={{ background: 'rgba(109,184,154,0.12)' }}><span aria-hidden="true" className="material-icons" style={{ color: 'var(--color-sucesso)' }}>calendar_today</span></div>
           </div>
           <div className="dash-stat-card">
             <div className="dash-stat-info"><span className="dash-stat-label">Em Andamento</span><span className="dash-stat-value">{emAndamento}</span></div>
-            <div className="dash-stat-icon" style={{ background: 'rgba(232,197,122,0.12)' }}><span className="material-icons" style={{ color: 'var(--color-alerta)' }}>play_arrow</span></div>
+            <div className="dash-stat-icon" style={{ background: 'rgba(232,197,122,0.12)' }}><span aria-hidden="true" className="material-icons" style={{ color: 'var(--color-alerta)' }}>play_arrow</span></div>
           </div>
           <div className="dash-stat-card">
             <div className="dash-stat-info"><span className="dash-stat-label">Freq. Média</span><span className="dash-stat-value">{dashboard.frequenciaMedia}%</span></div>
-            <div className="dash-stat-icon" style={{ background: 'rgba(236,163,29,0.12)' }}><span className="material-icons" style={{ color: 'var(--color-primary)' }}>trending_up</span></div>
+            <div className="dash-stat-icon" style={{ background: 'rgba(236,163,29,0.12)' }}><span aria-hidden="true" className="material-icons" style={{ color: 'var(--color-primary)' }}>trending_up</span></div>
           </div>
         </div>
 
@@ -138,8 +141,8 @@ export default function DashboardScreen() {
         ) : (
           todayClassesReal.map((item) => (
             <div key={item.id} className="dash-class-card" onClick={() => navigate(`/aulas/${item.id}`)}>
-              <div className="dash-class-icon" style={{ background: `${statusColor(item.status)}1F` }}>
-                <span className="material-icons" style={{ color: statusColor(item.status) }}>access_time</span>
+              <div className="dash-class-icon" style={{ background: `color-mix(in srgb, ${statusColor(item.status)} 12%, transparent)` }}>
+                <span aria-hidden="true" className="material-icons" style={{ color: statusColor(item.status) }}>access_time</span>
               </div>
               <div className="dash-class-info">
                 <span className="dash-class-name">{item.title}</span>
@@ -157,15 +160,15 @@ export default function DashboardScreen() {
         <span className="dash-section-title" style={{ marginTop: 'var(--sp-lg)' }}>Ações Rápidas</span>
         <div className="dash-quick-actions">
           <div className="dash-quick-card" onClick={() => navigate('/frequencia')}>
-            <div className="dash-quick-icon"><span className="material-icons">analytics</span></div>
+            <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">analytics</span></div>
             <span className="dash-quick-label">Frequência</span>
           </div>
           <div className="dash-quick-card" onClick={() => navigate('/alunos')}>
-            <div className="dash-quick-icon"><span className="material-icons">groups</span></div>
+            <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">groups</span></div>
             <span className="dash-quick-label">Alunos</span>
           </div>
           <div className="dash-quick-card" onClick={() => navigate('/aulas')}>
-            <div className="dash-quick-icon"><span className="material-icons">event_note</span></div>
+            <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">event_note</span></div>
             <span className="dash-quick-label">Aulas</span>
           </div>
         </div>

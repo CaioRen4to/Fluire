@@ -12,7 +12,7 @@ export function EstadoCarregando({ mensagem = 'Carregando...' }) {
 export function EstadoErro({ mensagem = 'Ocorreu um erro', onTentarNovamente }) {
   return (
     <div className="estado-visual estado-erro fade-slide-up">
-      <span className="material-icons estado-icone" style={{ color: 'var(--color-erro)' }}>error_outline</span>
+      <span aria-hidden="true" className="material-icons estado-icone" style={{ color: 'var(--color-erro)' }}>error_outline</span>
       <p className="estado-msg">{mensagem}</p>
       {onTentarNovamente && (
         <button className="estado-btn" onClick={onTentarNovamente}>
@@ -26,7 +26,7 @@ export function EstadoErro({ mensagem = 'Ocorreu um erro', onTentarNovamente }) 
 export function EstadoVazio({ titulo, subtitulo, icone = 'inbox', onAcao, textoAcao }) {
   return (
     <div className="estado-visual estado-vazio fade-slide-up">
-      <span className="material-icons estado-icone">{icone}</span>
+      <span aria-hidden="true" className="material-icons estado-icone">{icone}</span>
       <p className="estado-titulo">{titulo}</p>
       {subtitulo && <p className="estado-subtitulo">{subtitulo}</p>}
       {onAcao && textoAcao && (

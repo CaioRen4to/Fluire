@@ -13,12 +13,12 @@ export default function BottomNav() {
   const location = useLocation();
 
   return (
-    <nav className="bottom-nav">
+    <nav className="bottom-nav" aria-label="Navegação principal">
       {ITEMS.map((item) => {
-        const active = location.pathname === item.path;
+        const active = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
         return (
           <NavLink key={item.path} to={item.path} className={`bottom-nav__item ${active ? 'bottom-nav__item--active' : ''}`}>
-            <span className="material-icons">{active ? item.iconActive : item.icon}</span>
+            <span aria-hidden="true" className="material-icons">{active ? item.iconActive : item.icon}</span>
             <span className="bottom-nav__label">{item.label}</span>
           </NavLink>
         );

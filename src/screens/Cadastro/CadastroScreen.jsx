@@ -11,14 +11,17 @@ export default function CadastroScreen() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [erroLocal, setErroLocal] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { cadastrar, erro, limparErro } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoading) return;
     limparErro();
-    if (senha !== confirm) return;
+    setErroLocal('');
+    if (senha !== confirm) { setErroLocal('As senhas não coincidem.'); return; }
     setIsLoading(true);
     try {
       const ok = await cadastrar(nome, email, senha);
@@ -37,9 +40,9 @@ export default function CadastroScreen() {
         titulo="Criar sua conta"
         subtitulo="Preencha os dados para começar"
         rodape={
-          <span className="auth-layout__link" onClick={() => navigate('/login', { replace: true })}>
+          <button type="button" className="auth-layout__link" onClick={() => navigate('/login', { replace: true })}>
             Já tem conta? <span className="auth-layout__link-bold">Entrar</span>
-          </span>
+          </button>
         }
       >
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
@@ -47,7 +50,8 @@ export default function CadastroScreen() {
           <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" />
           <InputPadrao label="Senha" value={senha} onChange={(e) => setSenha(e.target.value)} icone="lock" obscureText />
           <InputPadrao label="Confirmar senha" value={confirm} onChange={(e) => setConfirm(e.target.value)} icone="lock" obscureText />
-          {erro && <p style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
+          {erroLocal && <p className="form-error" role="alert">{erroLocal}</p>}
+          {erro && <p role="alert" style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
           <BotaoPrimario texto="Criar conta" tipo="submit" carregando={isLoading} />
         </form>
       </AuthLayout>

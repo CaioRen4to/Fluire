@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import './InputPadrao.css';
 
 export default function InputPadrao({
@@ -10,22 +10,25 @@ export default function InputPadrao({
   type = 'text',
   obscureText = false,
   keyboardType,
-  validator,
   required = false,
   disabled = false,
   name,
+  ...inputProps
 }) {
+  const id = useId();
   const [showPassword, setShowPassword] = useState(false);
   const inputType = obscureText ? (showPassword ? 'text' : 'password') : (keyboardType === 'email' ? 'email' : type);
 
   return (
     <div className="input-padrao">
-      {label && <label className="input-padrao__label">{label}</label>}
+      {label && <label htmlFor={id} className="input-padrao__label">{label}</label>}
       <div className="input-padrao__wrapper">
         {icone && (
-          <span className="input-padrao__icon material-icons-outlined">{icone}</span>
+          <span aria-hidden="true" className="input-padrao__icon material-icons-outlined">{icone}</span>
         )}
         <input
+          {...inputProps}
+          id={id}
           className="input-padrao__field"
           type={inputType}
           placeholder={hint}
@@ -41,9 +44,11 @@ export default function InputPadrao({
             type="button"
             className="input-padrao__toggle"
             onClick={() => setShowPassword(!showPassword)}
-            tabIndex={-1}
+            aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+            aria-pressed={showPassword}
+            disabled={disabled}
           >
-            <span className="material-icons-outlined">
+            <span aria-hidden="true" className="material-icons-outlined">
               {showPassword ? 'visibility_off' : 'visibility'}
             </span>
           </button>

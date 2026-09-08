@@ -1,4 +1,3 @@
-import api from './api';
 import * as alunosService from './alunosService';
 import * as aulasService from './aulasService';
 import * as frequenciaService from './frequenciaService';

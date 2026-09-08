@@ -111,3 +111,10 @@
 .card-aula__btn .material-icons-outlined {
   font-size: 18px;
 }
+
+.card-aula__professor { overflow-wrap: anywhere; }
+.card-aula__btn { min-width: 0; flex-wrap: wrap; }
+@media (max-width: 374px) {
+  .card-aula__top { padding: var(--sp-md); gap: var(--sp-sm); flex-wrap: wrap; }
+  .card-aula__right { margin-left: auto; }
+}

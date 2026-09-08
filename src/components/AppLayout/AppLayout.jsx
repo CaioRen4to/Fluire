@@ -8,13 +8,16 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
 
   useEffect(() => {
-    const handler = () => setIsDesktop(window.innerWidth >= 900);
+    const handler = () => {
+      setIsDesktop(window.innerWidth >= 900);
+      if (window.innerWidth >= 900) setMenuOpen(false);
+    };
     window.addEventListener('resize', handler);
     return () => window.removeEventListener('resize', handler);
   }, []);
 
   return (
-    <div className={`app-layout ${isDesktop ? 'app-layout--desktop' : ''}`}>
+    <div className={`app-layout ${isDesktop ? 'app-layout--desktop' : ''} ${acaoFlutuante ? 'app-layout--with-fab' : ''} ${!mostrarBottomNav ? 'app-layout--without-nav' : ''}`}>
       {/* Sidebar permanente no desktop */}
       {isDesktop && mostrarBottomNav && (
         <SideMenu permanente open />
@@ -29,8 +32,8 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
         {/* Header */}
         <header className="app-layout__header">
           {!isDesktop && mostrarBottomNav && (
-            <button className="app-layout__menu-btn" onClick={() => setMenuOpen(true)}>
-              <span className="material-icons">menu</span>
+            <button type="button" aria-label="Abrir menu" aria-expanded={menuOpen} className="app-layout__menu-btn" onClick={() => setMenuOpen(true)}>
+              <span aria-hidden="true" className="material-icons">menu</span>
             </button>
           )}
           <h1 className="app-layout__title">{titulo}</h1>

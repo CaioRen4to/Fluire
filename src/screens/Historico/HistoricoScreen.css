@@ -160,3 +160,5 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.hist-header { flex-wrap: wrap; gap: var(--sp-xs); }

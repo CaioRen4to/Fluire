@@ -1,21 +1,14 @@
-import { createContext, useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import * as authService from '../services/authService';
 import { isAuthenticated } from '../services/api';
 
-export const AuthContext = createContext(null);
+import { AuthContext } from './AuthState';
 
 export function AuthProvider({ children }) {
-  const [usuario, setUsuario] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [usuario, setUsuario] = useState(() => isAuthenticated() ? authService.carregarUsuarioSalvo() : null);
+  const loading = false;
   const [erro, setErro] = useState(null);
 
-  useEffect(() => {
-    const saved = authService.carregarUsuarioSalvo();
-    if (saved && isAuthenticated()) {
-      setUsuario(saved);
-    }
-    setLoading(false);
-  }, []);
 
   const login = useCallback(async (email, senha) => {
     setErro(null);

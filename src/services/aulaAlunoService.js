@@ -24,7 +24,7 @@ export async function associar(aulaId, alunoId) {
     });
     return response.data;
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao associar aluno à aula'));
+    throw new Error(extrairErro(error, 'Erro ao associar aluno à aula'), { cause: error });
   }
 }
 
@@ -34,7 +34,7 @@ export async function remover(aulaId, alunoId) {
       data: { aula_id: aulaId, aluno_id: alunoId },
     });
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao remover associação'));
+    throw new Error(extrairErro(error, 'Erro ao remover associação'), { cause: error });
   }
 }
 

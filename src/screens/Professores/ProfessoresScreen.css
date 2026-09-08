@@ -124,3 +124,5 @@
   color: var(--color-text-secondary);
   text-transform: capitalize;
 }
+
+.prof-aula-item { flex-wrap: wrap; } .prof-aula-item > span { min-width: 0; }

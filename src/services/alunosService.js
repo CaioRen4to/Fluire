@@ -13,7 +13,7 @@ export async function buscarPorId(id) {
     return response.data;
   } catch (error) {
     if (error.response?.status === 404) return null;
-    throw new Error(extrairErro(error, 'Erro ao carregar aluno'));
+    throw new Error(extrairErro(error, 'Erro ao carregar aluno'), { cause: error });
   }
 }
 
@@ -31,7 +31,7 @@ export async function criar(aluno) {
     const data = response.data;
     return { ...aluno, id: data?.id?.toString() || aluno.id };
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao criar aluno'));
+    throw new Error(extrairErro(error, 'Erro ao criar aluno'), { cause: error });
   }
 }
 
@@ -55,7 +55,7 @@ export async function atualizar(aluno) {
     const response = await api.put(`/alunos/${id}`, body);
     return response.data && response.data.id ? response.data : aluno;
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao atualizar aluno'));
+    throw new Error(extrairErro(error, 'Erro ao atualizar aluno'), { cause: error });
   }
 }
 
@@ -63,7 +63,7 @@ export async function remover(id) {
   try {
     await api.delete(`/alunos/${id}`);
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao remover aluno'));
+    throw new Error(extrairErro(error, 'Erro ao remover aluno'), { cause: error });
   }
 }
 
@@ -75,6 +75,6 @@ export async function buscarPorNome(nome) {
     return data;
   } catch (error) {
     if (error.response?.status === 404) return [];
-    throw new Error(extrairErro(error, 'Erro ao buscar alunos'));
+    throw new Error(extrairErro(error, 'Erro ao buscar alunos'), { cause: error });
   }
 }

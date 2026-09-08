@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import useOverlay from '../../hooks/useOverlay';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import logoFluire from '../../assets/images/logo-fluire.png';
@@ -17,6 +19,8 @@ export default function SideMenu({ open, onClose, permanente = false }) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const ref = useOverlay(open && !permanente, onClose);
+
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
@@ -26,20 +30,23 @@ export default function SideMenu({ open, onClose, permanente = false }) {
     if (!permanente && onClose) onClose();
   };
 
-  return (
+  if (!open && !permanente) return null;
+
+  const content = (
     <>
       {!permanente && open && <div className="side-menu-overlay" onClick={onClose} />}
-      <aside className={`side-menu ${permanente ? 'side-menu--permanente' : ''} ${open ? 'side-menu--open' : ''}`}>
+      <aside ref={ref} role={permanente ? undefined : "dialog"} aria-modal={permanente ? undefined : true} aria-label="Menu principal" tabIndex={-1} className={`side-menu ${permanente ? 'side-menu--permanente' : ''} ${open ? 'side-menu--open' : ''}`}>
         <div className="side-menu__header">
           <div className="side-menu__logo">
             <img src={logoFluire} alt="Fluirê" className="side-menu__logo-img" />
           </div>
           <span className="side-menu__title">Fluirê</span>
+          {!permanente && <button type="button" className="modal-fechar" aria-label="Fechar menu" onClick={onClose}><span aria-hidden="true" className="material-icons">close</span></button>}
         </div>
         <div className="side-menu__divider" />
         <nav className="side-menu__nav">
           {ITEMS.map((item) => {
-            const active = location.pathname === item.path;
+            const active = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
             return (
               <NavLink
                 key={item.path}
@@ -47,7 +54,7 @@ export default function SideMenu({ open, onClose, permanente = false }) {
                 className={`side-menu__item ${active ? 'side-menu__item--active' : ''}`}
                 onClick={handleNav}
               >
-                <span className="material-icons-outlined">{item.icon}</span>
+                <span aria-hidden="true" className="material-icons-outlined">{item.icon}</span>
                 <span>{item.label}</span>
               </NavLink>
             );
@@ -56,10 +63,11 @@ export default function SideMenu({ open, onClose, permanente = false }) {
         <div className="side-menu__spacer" />
         <div className="side-menu__divider" />
         <button className="side-menu__item side-menu__logout" onClick={handleLogout}>
-          <span className="material-icons">logout</span>
+          <span aria-hidden="true" className="material-icons">logout</span>
           <span>Sair</span>
         </button>
       </aside>
     </>
   );
+  return permanente ? content : createPortal(content, document.body);
 }

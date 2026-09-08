@@ -29,7 +29,7 @@ export async function buscarPorNome(nome) {
     return null;
   } catch (error) {
     if (error.response?.status === 404) return null;
-    throw new Error(extrairErro(error, 'Erro ao buscar usuário'));
+    throw new Error(extrairErro(error, 'Erro ao buscar usuário'), { cause: error });
   }
 }
 
@@ -44,7 +44,7 @@ export async function atualizar(usuario) {
     });
     return usuario;
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao atualizar usuário'));
+    throw new Error(extrairErro(error, 'Erro ao atualizar usuário'), { cause: error });
   }
 }
 
@@ -52,6 +52,6 @@ export async function remover(id) {
   try {
     await api.delete(`/usuarios/${id}`);
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao remover usuário'));
+    throw new Error(extrairErro(error, 'Erro ao remover usuário'), { cause: error });
   }
 }

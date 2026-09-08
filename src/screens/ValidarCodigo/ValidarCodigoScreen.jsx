@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import AuthLayout from '../../components/AuthLayout/AuthLayout';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
@@ -20,6 +20,7 @@ export default function ValidarCodigoScreen() {
   const [codigo, setCodigo] = useState('');
   const [senha, setSenha] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [erroLocal, setErroLocal] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { validarCodigoAlterarSenha, recuperarSenha, erro, limparErro } = useAuth();
   const navigate = useNavigate();
@@ -28,42 +29,24 @@ export default function ValidarCodigoScreen() {
 
   // Timer de 2 minutos
   const [timer, setTimer] = useState(TIMER_DURATION);
-  const [timerExpirado, setTimerExpirado] = useState(false);
+  const timerExpirado = timer === 0;
   const [reenviando, setReenviando] = useState(false);
-  const intervalRef = useRef(null);
-
-  const startTimer = useCallback(() => {
-    setTimer(TIMER_DURATION);
-    setTimerExpirado(false);
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(() => {
-      setTimer((prev) => {
-        if (prev <= 1) {
-          clearInterval(intervalRef.current);
-          intervalRef.current = null;
-          setTimerExpirado(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  }, []);
-
+  const timeoutRefs = useRef([]);
   useEffect(() => {
-    startTimer();
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [startTimer]);
+    if (timerExpirado || showToast) return;
+    const interval = setInterval(() => setTimer(prev => Math.max(0, prev - 1)), 1000);
+    return () => clearInterval(interval);
+  }, [timerExpirado, showToast]);
+  useEffect(() => () => timeoutRefs.current.forEach(clearTimeout), []);
 
   const handleReenviar = async () => {
-    if (!emailFromState || reenviando || showToast) return;
+    if (!emailFromState || reenviando || isLoading || showToast) return;
     limparErro();
     setReenviando(true);
     try {
       const ok = await recuperarSenha(emailFromState);
       if (ok) {
-        startTimer();
+        setTimer(TIMER_DURATION);
       }
     } finally {
       setReenviando(false);
@@ -72,22 +55,24 @@ export default function ValidarCodigoScreen() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (senha !== confirm || showToast) return;
+    if (isLoading) return;
+    if (showToast || reenviando || timerExpirado) return;
+    setErroLocal('');
+    if (senha !== confirm) { setErroLocal('As senhas não coincidem.'); return; }
     limparErro();
     setIsLoading(true);
     try {
       const ok = await validarCodigoAlterarSenha(emailFromState, codigo, senha);
       if (ok) {
-        if (intervalRef.current) clearInterval(intervalRef.current);
         setShowToast(true);
         // Inicia a animação de saída um pouco antes de redirecionar
-        setTimeout(() => {
+        timeoutRefs.current.push(setTimeout(() => {
           setToastExit(true);
-        }, 3200);
+        }, 3200));
         // Redireciona após ~3.6 segundos (dentro do intervalo de 3 a 4s)
-        setTimeout(() => {
+        timeoutRefs.current.push(setTimeout(() => {
           navigate('/login', { replace: true });
-        }, 3600);
+        }, 3600));
         return;
       }
     } finally {
@@ -95,13 +80,15 @@ export default function ValidarCodigoScreen() {
     }
   };
 
+  if (!emailFromState) return <Navigate to="/recuperar-senha" replace />;
+
   const timerPercent = (timer / TIMER_DURATION) * 100;
 
   return (
     <>
       {showToast && (
         <div className={`toast-sucesso ${toastExit ? 'toast-sucesso--hide' : ''}`} role="status" aria-live="polite">
-          <span className="material-icons toast-sucesso__icone">check_circle</span>
+          <span aria-hidden="true" className="material-icons toast-sucesso__icone">check_circle</span>
           <span className="toast-sucesso__texto">Senha alterada com sucesso!</span>
         </div>
       )}
@@ -111,7 +98,7 @@ export default function ValidarCodigoScreen() {
         subtitulo="Digite o código e nova senha"
         rodape={
           timerExpirado ? (
-            <span
+            <button type="button"
               className="auth-layout__link"
               onClick={handleReenviar}
               style={{ opacity: (reenviando || showToast) ? 0.5 : 1 }}
@@ -119,11 +106,11 @@ export default function ValidarCodigoScreen() {
               Código expirado. <span className="auth-layout__link-bold">
                 {reenviando ? 'Reenviando...' : 'Reenviar código'}
               </span>
-            </span>
+            </button>
           ) : (
-            <span className="auth-layout__link" onClick={() => navigate(-1)}>
+            <button type="button" className="auth-layout__link" onClick={() => navigate('/recuperar-senha')}>
               Não recebeu o código? <span className="auth-layout__link-bold">Solicitar novamente</span>
-            </span>
+            </button>
           )
         }
       >
@@ -136,7 +123,7 @@ export default function ValidarCodigoScreen() {
             />
           </div>
           <div className={`timer-text ${timerExpirado ? 'timer-text--expired' : ''}`}>
-            <span className="material-icons" style={{ fontSize: 16 }}>
+            <span aria-hidden="true" className="material-icons" style={{ fontSize: 16 }}>
               {timerExpirado ? 'timer_off' : 'timer'}
             </span>
             <span>
@@ -173,8 +160,9 @@ export default function ValidarCodigoScreen() {
             obscureText
             disabled={showToast}
           />
-          {erro && <p style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
-          <BotaoPrimario texto="Alterar senha" tipo="submit" carregando={isLoading} disabled={timerExpirado || showToast} />
+          {erroLocal && <p className="form-error" role="alert">{erroLocal}</p>}
+          {erro && <p role="alert" style={{ color: 'var(--color-erro)', fontSize: 13, textAlign: 'center' }}>{erro}</p>}
+          <BotaoPrimario texto="Alterar senha" tipo="submit" carregando={isLoading} disabled={timerExpirado || showToast || reenviando} />
         </form>
       </AuthLayout>
 

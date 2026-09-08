@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
+import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
 import BotaoPrimario, { BotaoOutline } from '../../components/BotaoPrimario/BotaoPrimario';
@@ -13,7 +14,6 @@ import './FrequenciaScreen.css';
 
 export default function FrequenciaScreen() {
   const { aulaId } = useParams();
-  const navigate = useNavigate();
   const [aulas, setAulas] = useState([]);
   const [aulaSelecionada, setAulaSelecionada] = useState(aulaId || null);
   const [alunosDaAula, setAlunosDaAula] = useState([]);
@@ -25,63 +25,45 @@ export default function FrequenciaScreen() {
   const [salvandoGeral, setSalvandoGeral] = useState(false);
   const [snack, setSnack] = useState(null);
 
-  const carregar = async () => {
-    setEstado('carregando');
+  const carregarAlunos = useCallback(async (id, isCurrent = () => true) => {
+    const idAulaInt = parseInt(id, 10);
+    if (isNaN(idAulaInt)) throw new Error('Identificador de aula inválido.');
+    const [alunos, freqs] = await Promise.all([
+      aulaAlunoService.obterAlunosDeUmaAula(idAulaInt),
+      frequenciaService.listarPorAula(idAulaInt),
+    ]);
+    if (!isCurrent()) return;
+    const map = {};
+    const dbIdsMap = {};
+    for (const f of freqs) {
+      map[f.alunoId.toString()] = f.presente;
+      dbIdsMap[f.alunoId.toString()] = f.id;
+    }
+    setAlunosDaAula(alunos);
+    setFrequencias(map);
+    setFrequenciasTemporarias({ ...map });
+    setFrequenciaDbIds(dbIdsMap);
+    setEstado('sucesso');
+  }, []);
+
+  const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const [aulasData, usersData] = await Promise.all([
-        aulasService.listar(),
-        usuariosService.listar().catch(() => [])
+        aulasService.listar(), usuariosService.listar().catch(() => []),
       ]);
+      if (!isCurrent()) return;
       setAulas(aulasData);
       setProfessores(usersData);
-      if (aulaId) {
-        setAulaSelecionada(aulaId);
-        await carregarAlunos(aulaId);
-      } else {
-        // Auto-seleciona a primeira aula de hoje
-        const hoje = diaSemanaAtual();
-        const aulaHoje = aulasData.find((a) => normalizarDia(a.diaSemana) === normalizarDia(hoje));
-        if (aulaHoje) {
-          setAulaSelecionada(aulaHoje.id);
-          await carregarAlunos(aulaHoje.id);
-        } else {
-          setEstado('sucesso');
-        }
-      }
-    } catch (e) {
-      setEstado('erro');
-    }
-  };
-
-  const carregarAlunos = async (id) => {
-    try {
-      const idAulaInt = parseInt(id, 10);
-      if (isNaN(idAulaInt)) return;
-
-      const alunos = await aulaAlunoService.obterAlunosDeUmaAula(idAulaInt);
-      setAlunosDaAula(alunos);
-
-      // Carrega frequência existente (o backend suporta apenas 1 registro por aluno/aula)
-      const freqs = await frequenciaService.listarPorAula(idAulaInt).catch(() => []);
-      const map = {};
-      const dbIdsMap = {};
-      for (const f of freqs) {
-        // Ignora a data para evitar conflito de POST, pois o banco não permite duplicatas
-        map[f.alunoId.toString()] = f.presente;
-        dbIdsMap[f.alunoId.toString()] = f.id;
-      }
-      setFrequencias(map);
-      setFrequenciasTemporarias({ ...map });
-      setFrequenciaDbIds(dbIdsMap);
-      setEstado('sucesso');
+      const id = aulaId || aulasData.find(a => normalizarDia(a.diaSemana) === normalizarDia(diaSemanaAtual()))?.id;
+      setAulaSelecionada(id || null);
+      if (id) await carregarAlunos(id, isCurrent);
+      else setEstado('sucesso');
     } catch {
-      setEstado('sucesso');
+      if (isCurrent()) setEstado('erro');
     }
-  };
-
-  useEffect(() => {
-    carregar();
-  }, [aulaId]);
+  }, [aulaId, carregarAlunos]);
+  useInitialLoad(carregar);
+  const recarregar = () => { setEstado('carregando'); carregar(); };
 
   // Efeito para gerenciar auto-limpeza do snackbar/toast de forma limpa
   useEffect(() => {
@@ -92,9 +74,11 @@ export default function FrequenciaScreen() {
   }, [snack]);
 
   const handleSelectAula = async (id) => {
+    if (salvandoGeral) return;
     setAulaSelecionada(id);
     if (id) {
-      await carregarAlunos(id);
+      setEstado('carregando');
+      try { await carregarAlunos(id); } catch { setEstado('erro'); }
     } else {
       setAlunosDaAula([]);
       setFrequencias({});
@@ -119,6 +103,7 @@ export default function FrequenciaScreen() {
 
   // Salva toda a frequência do lote de uma vez (PUT/POST no backend em lote)
   const salvarFrequenciaGeral = async () => {
+    if (salvandoGeral) return;
     const idAulaInt = parseInt(aulaSelecionada, 10);
     if (isNaN(idAulaInt)) return;
 
@@ -130,7 +115,6 @@ export default function FrequenciaScreen() {
         const idAlunoInt = parseInt(aluno.aluno_id || aluno.id, 10);
         const key = idAlunoInt.toString();
         const presente = frequenciasTemporarias[key];
-        const originalPresente = frequencias[key];
         const dbId = frequenciaDbIds[key];
 
         if (presente !== undefined && presente !== null) {
@@ -185,7 +169,7 @@ export default function FrequenciaScreen() {
   if (estado === 'erro') {
     return (
       <AppLayout titulo="Frequência">
-        <EstadoErro mensagem="Erro ao carregar dados de frequência." onTentarNovamente={carregar} />
+        <EstadoErro mensagem="Erro ao carregar dados de frequência." onTentarNovamente={recarregar} />
       </AppLayout>
     );
   }
@@ -202,9 +186,11 @@ export default function FrequenciaScreen() {
         <div className="freq-select-wrap" style={{ marginBottom: 'var(--sp-md)' }}>
           <label className="input-padrao__label">Selecione a Aula</label>
           <div className="select-wrapper">
-            <span className="material-icons select-wrapper__icon">school</span>
+            <span aria-hidden="true" className="material-icons select-wrapper__icon">school</span>
             <select
               className="select-wrapper__select"
+              disabled={salvandoGeral}
+              aria-label="Selecione a aula"
               value={aulaSelecionada || ''}
               onChange={(e) => handleSelectAula(e.target.value)}
             >
@@ -219,14 +205,14 @@ export default function FrequenciaScreen() {
                 );
               })}
             </select>
-            <span className="material-icons select-wrapper__arrow">expand_more</span>
+            <span aria-hidden="true" className="material-icons select-wrapper__arrow">expand_more</span>
           </div>
         </div>
 
         {/* Professor Responsável Elegante */}
         {aulaSelecionada && (
           <div className="freq-prof-res-badge" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: 'var(--radius-md)', background: 'rgba(236, 163, 29, 0.08)', color: 'var(--color-primary)', marginBottom: 'var(--sp-md)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', border: '1px solid rgba(236, 163, 29, 0.15)' }}>
-            <span className="material-icons" style={{ fontSize: '18px' }}>verified_user</span>
+            <span aria-hidden="true" className="material-icons" style={{ fontSize: '18px' }}>verified_user</span>
             <span>Professor Responsável: <strong>{professorNome}</strong></span>
           </div>
         )}
@@ -237,15 +223,15 @@ export default function FrequenciaScreen() {
             <h3>{aulaInfo.nome}</h3>
             <div className="freq-aula-info-grid">
               <div className="freq-aula-info-item">
-                <span className="material-icons">person</span>
+                <span aria-hidden="true" className="material-icons">person</span>
                 <span>{professorNome}</span>
               </div>
               <div className="freq-aula-info-item">
-                <span className="material-icons">schedule</span>
+                <span aria-hidden="true" className="material-icons">schedule</span>
                 <span>{aulaInfo.horarioInicio} - {aulaInfo.horarioFim}</span>
               </div>
               <div className="freq-aula-info-item">
-                <span className="material-icons">calendar_today</span>
+                <span aria-hidden="true" className="material-icons">calendar_today</span>
                 <span>{new Date().toLocaleDateString('pt-BR')}</span>
               </div>
             </div>
@@ -300,19 +286,21 @@ export default function FrequenciaScreen() {
                   </div>
                   <div className="freq-actions">
                     <button
+                      aria-pressed={status === 1}
                       className={classPresente}
                       onClick={() => marcarFrequenciaLocal(id, 1)}
                       disabled={salvandoGeral}
                     >
-                      <span className="material-icons">check_circle</span>
+                      <span aria-hidden="true" className="material-icons">check_circle</span>
                       <span>Presente</span>
                     </button>
                     <button
+                      aria-pressed={status === 0}
                       className={classFalta}
                       onClick={() => marcarFrequenciaLocal(id, 0)}
                       disabled={salvandoGeral}
                     >
-                      <span className="material-icons">cancel</span>
+                      <span aria-hidden="true" className="material-icons">cancel</span>
                       <span>Falta</span>
                     </button>
                   </div>
@@ -343,7 +331,7 @@ export default function FrequenciaScreen() {
 
       {snack && (
         <div className="freq-toast" role="status" aria-live="polite">
-          <span className="material-icons">check_circle</span>
+          <span aria-hidden="true" className="material-icons">check_circle</span>
           <span>{snack}</span>
         </div>
       )}

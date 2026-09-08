@@ -114,7 +114,7 @@ body {
   line-height: 1.5;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-wrap: anywhere;
 }
 
 #root {
@@ -440,7 +440,7 @@ img {
   box-shadow: var(--shadow-elevated);
   z-index: 10005;
   max-width: 90vw;
-  white-space: nowrap;
+  white-space: normal;
   animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -503,13 +503,6 @@ img {
   animation: fadeIn 0.2s ease;
 }
 
-/* Safe area for PWA */
-@supports (padding-top: env(safe-area-inset-top)) {
-  body {
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-}
 
 /* --- Timer (Validar Código) --- */
 .timer-container {
@@ -657,3 +650,17 @@ img {
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-icon-active);
+  outline-offset: 3px;
+}
+button:disabled { cursor: not-allowed; }
+.form-error { color: #9d3030; font-size: var(--fs-body-md); overflow-wrap: anywhere; }
+:where(input, textarea, select) { min-width: 0; max-width: 100%; }
+@media (max-width: 899px) { input, textarea, select, .input-padrao__field, .alunos-search-input, .select-wrapper__select { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+.form-fields { border: 0; min-width: 0; display: flex; flex-direction: column; gap: inherit; }
