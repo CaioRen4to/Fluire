@@ -2,17 +2,17 @@
   display: flex;
   align-items: center;
   gap: var(--sp-md);
-  padding: var(--sp-lg);
+  padding: 18px 20px;
   background: var(--gradient-card);
-  border-radius: var(--radius-xxl);
-  border: 1px solid rgba(236, 163, 29, 0.1);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-card-sm);
   cursor: pointer;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s;
 }
 
 .card-aluno:hover {
-  transform: translateY(-3px);
+  border-color: rgba(163, 115, 21, 0.4);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -21,8 +21,8 @@
 }
 
 .card-aluno__avatar {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--gradient-primary-soft);
   border: 2px solid rgba(236, 163, 29, 0.25);
@@ -47,9 +47,7 @@
   font-weight: var(--fw-semibold);
   color: var(--color-text-primary);
   font-size: var(--fs-body-lg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card-aluno__detalhe {
@@ -75,15 +73,18 @@
 }
 
 .card-aluno__status {
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 10px;
   border-radius: 20px;
   background: rgba(109, 184, 154, 0.15);
-  color: var(--color-sucesso);
+  color: #35664f;
   font-weight: var(--fw-semibold);
 }
 
 .card-aluno__status--inativo {
   background: rgba(232, 122, 122, 0.15);
-  color: var(--color-erro);
+  color: #993e3e;
 }
+
+.card-aluno__pct { font-variant-numeric: tabular-nums; font-size: 20px; }
+@media (max-width: 599px) { .card-aluno { padding: var(--sp-md); gap: 12px; } .card-aluno__nome { font-size: var(--fs-body-md); } }

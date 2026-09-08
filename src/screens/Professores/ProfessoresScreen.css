@@ -6,15 +6,14 @@
 
 .prof-card {
   background: var(--gradient-card);
-  border-radius: var(--radius-xxl);
-  border: 1px solid rgba(236, 163, 29, 0.1);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-card-sm);
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .prof-card:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -22,7 +21,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-md);
-  padding: var(--sp-lg);
+  padding: 18px 20px;
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -84,7 +83,7 @@
 
 .prof-hoje {
   font-size: 11px;
-  color: var(--color-sucesso);
+  color: #35664f;
   font-weight: var(--fw-semibold);
 }
 

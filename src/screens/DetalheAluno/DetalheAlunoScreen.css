@@ -8,9 +8,9 @@
 
 .detalhe-aluno__card {
   background: var(--gradient-card);
-  border-radius: var(--radius-xxl);
-  border: 1px solid rgba(236, 163, 29, 0.12);
-  padding: var(--sp-xl);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  padding: var(--sp-lg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -19,8 +19,8 @@
 }
 
 .detalhe-aluno__avatar {
-  width: 80px;
-  height: 80px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   background: var(--gradient-primary-soft);
   border: 3px solid var(--color-primary);
@@ -54,12 +54,12 @@
   font-size: 12px;
   font-weight: var(--fw-semibold);
   background: rgba(109, 184, 154, 0.15);
-  color: var(--color-sucesso);
+  color: #35664f;
 }
 
 .detalhe-aluno__badge--inativo {
   background: rgba(232, 122, 122, 0.15);
-  color: var(--color-erro);
+  color: #993e3e;
 }
 
 .detalhe-aluno__stats {
@@ -72,7 +72,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--sp-lg);
+  padding: var(--sp-md);
   background: var(--gradient-card);
   border-radius: var(--radius-xl);
   border: 1px solid rgba(236, 163, 29, 0.1);
@@ -82,8 +82,7 @@
 }
 
 .detalhe-aluno__stat:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
+  box-shadow: var(--shadow-card-sm);
 }
 
 .detalhe-aluno__stat-val {
@@ -99,8 +98,8 @@
 
 .detalhe-aluno__info {
   background: var(--gradient-card);
-  border-radius: var(--radius-xl);
-  border: 1px solid rgba(236, 163, 29, 0.1);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   padding: var(--sp-lg);
   box-shadow: var(--shadow-card);
 }

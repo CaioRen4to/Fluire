@@ -12,16 +12,15 @@
   align-items: center;
   padding: var(--sp-md) var(--sp-sm);
   background: var(--gradient-card);
-  border-radius: var(--radius-xl);
-  border: 1px solid rgba(236, 163, 29, 0.1);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-card-sm);
   transition: transform 0.2s, box-shadow 0.2s;
   gap: var(--sp-xs);
 }
 
 .alunos-resumo-item:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
+  box-shadow: var(--shadow-card-sm);
 }
 
 .alunos-resumo-val {
@@ -41,8 +40,8 @@
   display: flex;
   align-items: center;
   background: var(--gradient-card);
-  border-radius: var(--radius-xl);
-  border: 1.5px solid rgba(236, 163, 29, 0.15);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   padding: 0 var(--sp-md);
   margin-bottom: var(--sp-lg);
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -78,14 +77,15 @@
 }
 
 .alunos-search-input::placeholder {
-  color: rgba(138, 131, 108, 0.6);
+  color: var(--color-text-secondary);
 }
 
 /* Lista de alunos */
 .alunos-list {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-md);
+  gap: 12px;
 }
 
 .alunos-search-input { min-width: 0; }
+.alunos-resumo-val { font-variant-numeric: tabular-nums; }

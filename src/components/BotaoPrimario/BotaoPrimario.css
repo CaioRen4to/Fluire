@@ -6,10 +6,10 @@
   gap: var(--sp-sm);
   width: 100%;
   padding: var(--sp-md) var(--sp-lg);
-  background: var(--gradient-primary);
+  background: var(--color-primary);
   color: var(--color-text-primary);
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   font-size: var(--fs-title-md);
   font-weight: var(--fw-semibold);
   cursor: pointer;
@@ -20,8 +20,8 @@
 }
 
 .botao-primario:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-button-hover);
+  box-shadow: 0 3px 10px rgba(163, 115, 21, 0.2);
+  filter: brightness(0.97);
 }
 
 .botao-primario:active:not(:disabled) {
@@ -65,7 +65,7 @@
   justify-content: center;
   width: 100%;
   padding: var(--sp-sm) var(--sp-md);
-  color: var(--color-primary);
+  color: var(--color-icon-active);
   font-size: var(--fs-title-md);
   font-weight: var(--fw-medium);
   cursor: pointer;
@@ -100,9 +100,9 @@
   width: 100%;
   padding: var(--sp-md) var(--sp-lg);
   background: transparent;
-  color: var(--color-primary);
-  border: 2px solid var(--color-primary);
-  border-radius: var(--radius-lg);
+  color: var(--color-icon-active);
+  border: 1px solid var(--color-icon-active);
+  border-radius: var(--radius-md);
   font-size: var(--fs-title-md);
   font-weight: var(--fw-semibold);
   cursor: pointer;

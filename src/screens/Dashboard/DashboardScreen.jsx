@@ -118,29 +118,30 @@ export default function DashboardScreen() {
         {/* Gráfico Frequência Semanal */}
         <div className="dash-chart-card">
           <div className="dash-chart-header">
-            <span className="dash-chart-title">Frequência de Aulas (Weekly)</span>
+            <h2 className="dash-chart-title">Aulas na semana</h2>
             <span className="dash-chart-date">{mesAnoAtual()}</span>
           </div>
           <div className="dash-chart-bars">
             {frequenciaSemana.map((item, i) => (
-              <div key={i} className="dash-bar-col" onClick={() => setSelectedDay(i)}>
+              <button type="button" key={i} className="dash-bar-col" aria-label={`${item.fullName}: ${dashboard.weeklyFrequency[i].count || 0} aulas`} aria-pressed={i === selectedDay} onClick={() => setSelectedDay(i)}>
                 <div className={`dash-bar ${i === selectedDay ? 'dash-bar--active' : ''}`} style={{ height: `${Math.max(item.value, 8)}px` }} />
                 <span className="dash-bar-label">{item.day}</span>
-              </div>
+              </button>
             ))}
           </div>
         </div>
 
         {/* Aulas de Hoje */}
+        <section className="dash-agenda" aria-labelledby="aulas-hoje-titulo">
         <div className="dash-section-header">
-          <span className="dash-section-title">Aulas de Hoje</span>
+          <h2 className="dash-section-title" id="aulas-hoje-titulo">Aulas de Hoje</h2>
           <button className="dash-section-link" onClick={() => navigate('/aulas')}>Ver todas</button>
         </div>
         {todayClassesReal.length === 0 ? (
           <p style={{ color: 'var(--color-text-secondary)', textAlign: 'center', padding: 'var(--sp-xl)' }}>Nenhuma aula hoje</p>
         ) : (
           todayClassesReal.map((item) => (
-            <div key={item.id} className="dash-class-card" onClick={() => navigate(`/aulas/${item.id}`)}>
+            <button type="button" key={item.id} className="dash-class-card" onClick={() => navigate(`/aulas/${item.id}`)}>
               <div className="dash-class-icon" style={{ background: `color-mix(in srgb, ${statusColor(item.status)} 12%, transparent)` }}>
                 <span aria-hidden="true" className="material-icons" style={{ color: statusColor(item.status) }}>access_time</span>
               </div>
@@ -152,28 +153,30 @@ export default function DashboardScreen() {
                 <span className="dash-class-students">{item.students}</span>
                 <div className="dash-class-dot" style={{ background: statusColor(item.status) }} />
               </div>
-            </div>
+            </button>
           ))
         )}
+        </section>
 
         {/* Ações Rápidas */}
-        <span className="dash-section-title" style={{ marginTop: 'var(--sp-lg)' }}>Ações Rápidas</span>
+        <section className="dash-shortcuts" aria-labelledby="acoes-rapidas-titulo">
+        <h2 className="dash-section-title" id="acoes-rapidas-titulo">Ações Rápidas</h2>
         <div className="dash-quick-actions">
-          <div className="dash-quick-card" onClick={() => navigate('/frequencia')}>
+          <button type="button" className="dash-quick-card" onClick={() => navigate('/frequencia')}>
             <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">analytics</span></div>
             <span className="dash-quick-label">Frequência</span>
-          </div>
-          <div className="dash-quick-card" onClick={() => navigate('/alunos')}>
+          </button>
+          <button type="button" className="dash-quick-card" onClick={() => navigate('/alunos')}>
             <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">groups</span></div>
             <span className="dash-quick-label">Alunos</span>
-          </div>
-          <div className="dash-quick-card" onClick={() => navigate('/aulas')}>
+          </button>
+          <button type="button" className="dash-quick-card" onClick={() => navigate('/aulas')}>
             <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">event_note</span></div>
             <span className="dash-quick-label">Aulas</span>
-          </div>
+          </button>
         </div>
+        </section>
       </div>
     </AppLayout>
   );
 }
-

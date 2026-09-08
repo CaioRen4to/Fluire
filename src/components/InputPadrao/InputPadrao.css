@@ -16,8 +16,8 @@
   display: flex;
   align-items: center;
   background: var(--color-card);
-  border-radius: var(--radius-lg);
-  border: 1.5px solid rgba(236, 163, 29, 0.18);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;
   min-height: 52px;
@@ -52,7 +52,7 @@
 }
 
 .input-padrao__field::placeholder {
-  color: rgba(138, 131, 108, 0.6);
+  color: var(--color-text-secondary);
 }
 
 .input-padrao__toggle {

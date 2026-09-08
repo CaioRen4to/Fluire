@@ -7,10 +7,21 @@ import BottomNav from '../BottomNav/BottomNav';
 import SideMenu from '../SideMenu/SideMenu';
 import './AppLayout.css';
 
+const DESCRICOES = {
+  dashboard: 'Visão geral do estúdio',
+  alunos: 'Cadastros e acompanhamento',
+  aulas: 'Agenda e organização de turmas',
+  frequencia: 'Controle de presença',
+  historico: 'Atividades e registros da equipe',
+  professores: 'Equipe e distribuição de aulas',
+  perfil: 'Sua conta de trabalho',
+};
+
 export default function AppLayout({ titulo, children, mostrarBottomNav = true, acaoFlutuante }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [consultorOpen, setConsultorOpen] = useState(false);
   const { pathname } = useLocation();
+  const descricao = DESCRICOES[pathname.split('/')[1]];
   const { rascunho, setRascunho, mensagens, enviando, enviarMensagem, reiniciar } = useConsultor();
   const mostrarConsultor = pathname !== '/frequencia' && !pathname.startsWith('/frequencia/');
   const temFlutuante = acaoFlutuante || mostrarConsultor;
@@ -45,7 +56,10 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
               <span aria-hidden="true" className="material-icons">menu</span>
             </button>
           )}
-          <h1 className="app-layout__title">{titulo}</h1>
+          <div className="app-layout__heading">
+            <h1 className="app-layout__title">{titulo}</h1>
+            {descricao && <p className="app-layout__subtitle">{descricao}</p>}
+          </div>
           <div className="app-layout__header-spacer" />
         </header>
 

@@ -83,7 +83,6 @@
 }
 
 .freq-aluno-card:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -147,20 +146,20 @@
 /* Estado Neutro (Não selecionado) */
 .freq-action-btn--presente {
   background: rgba(109, 184, 154, 0.1);
-  color: #55967b;
+  color: #35664f;
   border: 1.5px solid rgba(109, 184, 154, 0.2);
 }
 
 .freq-action-btn--falta {
   background: rgba(232, 122, 122, 0.1);
-  color: #cc6060;
+  color: #993e3e;
   border: 1.5px solid rgba(232, 122, 122, 0.2);
 }
 
 /* Estado Ativo (Selecionado) — com micro-animação scaleIn */
 .freq-action-btn--presente-active {
   background: var(--color-sucesso);
-  color: #fff;
+  color: var(--color-text-primary);
   border-color: transparent;
   box-shadow: 0 4px 14px rgba(109, 184, 154, 0.35);
   animation: scaleIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -168,7 +167,7 @@
 
 .freq-action-btn--falta-active {
   background: var(--color-erro);
-  color: #fff;
+  color: var(--color-text-primary);
   border-color: transparent;
   box-shadow: 0 4px 14px rgba(232, 122, 122, 0.35);
   animation: scaleIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);

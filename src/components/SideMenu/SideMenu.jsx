@@ -40,7 +40,10 @@ export default function SideMenu({ open, onClose, permanente = false }) {
           <div className="side-menu__logo">
             <img src={logoFluire} alt="Fluirê" className="side-menu__logo-img" />
           </div>
-          <span className="side-menu__title">Fluirê</span>
+          <div className="side-menu__brand">
+            <span className="side-menu__title">Fluirê</span>
+            <span className="side-menu__caption">Gestão do estúdio</span>
+          </div>
           {!permanente && <button type="button" className="modal-fechar" aria-label="Fechar menu" onClick={onClose}><span aria-hidden="true" className="material-icons">close</span></button>}
         </div>
         <div className="side-menu__divider" />

@@ -19,14 +19,13 @@
   align-items: center;
   gap: var(--sp-xs);
   background: var(--gradient-card);
-  border: 1px solid rgba(236, 163, 29, 0.1);
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
 .aulas-dia:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-card);
 }
 
@@ -35,10 +34,9 @@
 }
 
 .aulas-dia--sel {
-  background: var(--gradient-primary);
-  border-color: transparent;
-  box-shadow: var(--shadow-button-hover);
-  transform: translateY(-2px);
+  background: var(--color-primary);
+  border-color: var(--color-icon-active);
+  box-shadow: var(--shadow-card);
 }
 
 .aulas-dia__sigla {
@@ -48,7 +46,7 @@
 }
 
 .aulas-dia--sel .aulas-dia__sigla {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--color-text-primary);
 }
 
 .aulas-dia__num {
@@ -58,14 +56,14 @@
 }
 
 .aulas-dia--sel .aulas-dia__num {
-  color: #fff;
+  color: var(--color-text-primary);
 }
 
 /* Lista de Aulas */
 .aulas-list {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-lg);
+  gap: var(--sp-md);
 }
 
 /* ===== Pills de dia da semana (modal) ===== */
@@ -104,7 +102,7 @@
 }
 
 .aulas-dia-pill--sel {
-  background: var(--gradient-primary);
+  background: var(--color-primary);
   color: var(--color-text-primary);
   border-color: transparent;
   box-shadow: 0 3px 10px rgba(236, 163, 29, 0.3);
@@ -274,4 +272,3 @@
   width: 16px;
   height: 16px;
 }
-

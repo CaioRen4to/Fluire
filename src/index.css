@@ -9,12 +9,14 @@
   --color-primary: #eca31d;
   --color-primary-light: rgba(237, 202, 138, 0.53);
   --color-bg: #f4dcb4;
-  --color-card: rgba(243, 242, 242, 0.79);
+  --color-card: #fffaf2;
+  --color-surface-muted: #f8efde;
+  --color-border: rgba(119, 101, 64, 0.2);
   --color-bottom-bar: #f8e8b9;
 
   /* Textos */
   --color-text-primary: #302c1d;
-  --color-text-secondary: #8a836c;
+  --color-text-secondary: #706a57;
   --color-text-light: #f8f8f8;
 
   /* Popup e Destaques */
@@ -57,7 +59,7 @@
   /* Sombras */
   --shadow-card: 0 4px 10px rgba(0, 0, 0, 0.04);
   --shadow-card-sm: 0 2px 6px rgba(0, 0, 0, 0.02);
-  --shadow-card-hover: 0 8px 28px rgba(48, 44, 29, 0.12);
+  --shadow-card-hover: 0 4px 14px rgba(48, 44, 29, 0.08);
   --shadow-button: 0 2px 4px rgba(0, 0, 0, 0.04);
   --shadow-button-hover: 0 6px 20px rgba(236, 163, 29, 0.32);
   --shadow-modal: 0 10px 20px rgba(0, 0, 0, 0.1);
@@ -65,7 +67,7 @@
 
   /* Gradientes derivados da paleta existente */
   --gradient-bg: linear-gradient(160deg, #f4dcb4 0%, #f8e8b9 60%, #f4dcb4 100%);
-  --gradient-card: linear-gradient(135deg, rgba(248, 248, 246, 0.92) 0%, rgba(248, 232, 185, 0.35) 100%);
+  --gradient-card: linear-gradient(135deg, #fffaf2 0%, #fcf5e7 100%);
   --gradient-primary: linear-gradient(135deg, #eca31d 0%, #a37315 100%);
   --gradient-primary-soft: linear-gradient(135deg, rgba(236,163,29,0.18) 0%, rgba(163,115,21,0.08) 100%);
 
@@ -85,7 +87,7 @@
   --fs-title-sm: 14px;
   --fs-body-lg: 16px;
   --fs-body-md: 14px;
-  --fs-body-sm: 12px;
+  --fs-body-sm: 13px;
   --fs-h2: 32px;
   --fs-h3: 28px;
   --fs-h4: 24px;
@@ -287,8 +289,8 @@ img {
   display: flex;
   align-items: center;
   background: var(--gradient-card);
-  border: 1.5px solid rgba(236, 163, 29, 0.18);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   min-height: 52px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;

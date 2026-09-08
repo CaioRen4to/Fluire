@@ -12,7 +12,7 @@
   width: 100%;
   max-width: 420px;
   min-width: 0;
-  padding: var(--sp-xxxl) var(--sp-xxl);
+  padding: var(--sp-xl) var(--sp-xl);
   background: var(--gradient-card);
   border-radius: var(--radius-xxl);
   box-shadow: var(--shadow-elevated), 0 0 0 1px rgba(236, 163, 29, 0.15);
@@ -48,8 +48,8 @@
 
 .auth-layout__titulo {
   margin-top: var(--sp-xl);
-  font-size: var(--fs-display-md);
-  font-weight: var(--fw-regular);
+  font-size: var(--fs-headline);
+  font-weight: var(--fw-semibold);
   color: var(--color-text-primary);
   text-align: center;
   letter-spacing: -0.5px;
@@ -63,7 +63,7 @@
 }
 
 .auth-layout__form {
-  margin-top: var(--sp-xxl);
+  margin-top: var(--sp-xl);
   width: 100%;
 }
 
@@ -74,7 +74,7 @@
 
 .auth-layout__rodape a,
 .auth-layout__link {
-  color: #999;
+  color: var(--color-text-secondary);
   font-size: 13px;
   cursor: pointer;
   transition: color 0.2s;

@@ -69,7 +69,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--sp-lg) var(--sp-lg) 0;
+  padding: var(--sp-md) var(--sp-lg);
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
@@ -86,7 +87,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
   color: var(--color-text-secondary);
   transition: background 0.15s, transform 0.15s;
   flex-shrink: 0;
@@ -128,7 +130,8 @@
 /* ===== Footer — SEMPRE visível, nunca some ===== */
 .modal-footer {
   flex-shrink: 0;
-  padding: var(--sp-sm) var(--sp-lg) calc(var(--sp-lg) + env(safe-area-inset-bottom, 0px));
-  background: var(--gradient-card);
-  border-top: 1px solid rgba(236, 163, 29, 0.1);
+  padding: var(--sp-md) var(--sp-lg) calc(var(--sp-lg) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-surface-muted);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
 }
