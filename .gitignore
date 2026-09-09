@@ -26,3 +26,6 @@ dist-ssr
 /test-results/
 /playwright-report/
 /artifacts/
+
+# Ignore the .env file containing sensitive information
+.env
