@@ -22,7 +22,7 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
   const [consultorOpen, setConsultorOpen] = useState(false);
   const { pathname } = useLocation();
   const descricao = DESCRICOES[pathname.split('/')[1]];
-  const { rascunho, setRascunho, mensagens, enviando, enviarMensagem, reiniciar } = useConsultor();
+  const { rascunho, setRascunho } = useConsultor();
   const mostrarConsultor = pathname !== '/frequencia' && !pathname.startsWith('/frequencia/');
   const temFlutuante = acaoFlutuante || mostrarConsultor;
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
@@ -85,7 +85,7 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
 
       {/* Bottom Nav mobile */}
       {mostrarBottomNav && <BottomNav />}
-      {mostrarConsultor && <ConsultorModal aberto={consultorOpen} onFechar={() => setConsultorOpen(false)} rascunho={rascunho} onRascunhoChange={setRascunho} mensagens={mensagens} enviando={enviando} onEnviar={enviarMensagem} onReiniciar={reiniciar} demonstracao />}
+      {mostrarConsultor && <ConsultorModal aberto={consultorOpen} onFechar={() => setConsultorOpen(false)} rascunho={rascunho} onRascunhoChange={setRascunho} />}
     </div>
   );
 }

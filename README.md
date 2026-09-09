@@ -37,13 +37,13 @@ Remove-Item Env:CAPTURE_VISUAL
 
 As capturas de Alunos, detalhes da aula, dashboard e modal ficam em `artifacts/`, ignorado pelo Git. `test-results/` contém capturas e traces de testes que falharem; esses arquivos servem para diagnóstico, não como evidência de aprovação.
 
-## Consultor de Pilates (demonstração)
+## Consultor de Pilates (interface)
 
 O botão do consultor aparece nas telas internas, exceto em `/frequencia` e `/frequencia/:aulaId`. Em Alunos, ele compartilha um grupo de ações flutuantes com o cadastro, com espaço reservado no fim da página.
 
-A demonstração permite escolher sugestões, escrever, enviar e recomeçar a conversa. As respostas são exemplos locais identificados no modal. Não há requisições para IA, armazenamento no navegador ou persistência no servidor. O rascunho e o histórico ficam em memória durante a sessão, inclusive ao navegar; são apagados ao recarregar a página ou trocar de usuário.
+A interface mantém apenas o espaço da conversa e o campo de mensagem, com as cores compartilhadas do sistema. Não há sugestões nem respostas automáticas; o envio permanece desativado até a integração. O rascunho fica em memória durante a sessão, inclusive ao navegar, e é apagado ao recarregar a página ou trocar de usuário. Não há requisições para IA nem persistência no servidor.
 
-Para integrar o backend, substituir o manipulador demonstrativo em `ConsultorProvider` pelo serviço real e fornecer os estados de envio/erro. `ConsultorModal` recebe `mensagens` (id, autor: usuario/consultor, texto), `onEnviar(texto)`, `enviando` e `erro`; o transporte fica fora do componente. A propriedade `demonstracao` só deve ser removida quando as respostas vierem da integração real. Nenhum endpoint foi definido nesta etapa.
+Para integrar o backend, conectar o serviço real em `ConsultorProvider` e fornecer os estados de envio/erro. `ConsultorModal` recebe `mensagens` (id, autor: usuario/consultor, texto), `onEnviar(texto)`, `enviando` e `erro`; o transporte fica fora do componente. Nenhum endpoint foi definido nesta etapa.
 
 ## Refinamento visual e versão preservada
 

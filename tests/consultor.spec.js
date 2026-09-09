@@ -14,21 +14,16 @@ test('consultor disponível nas telas internas e ausente em frequência e autent
   }
 });
 
-test('sugestões preenchem rascunho, que acompanha a navegação sem enviar dados', async ({ page }) => {
+test('rascunho acompanha a navegação sem enviar dados', async ({ page }) => {
   await mockApp(page);
   const writes = [];
   page.on('request', request => { if (request.method() === 'POST') writes.push(request.url()); });
   await page.goto('/dashboard');
   const open = page.getByRole('button', { name: 'Abrir consultor de Pilates' });
   await open.click();
-  const dialog = page.getByRole('dialog', { name: 'Consultor de Pilates' });
-  await expect(dialog.getByText('Demonstração', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('Respostas de exemplo. Nenhuma mensagem é enviada para IA.')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Conhecer o Pilates' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Consultor Fluirê' });
   const field = dialog.getByRole('textbox', { name: 'Sua mensagem para o consultor' });
-  await expect(field).toHaveValue('Quero conhecer melhor o Pilates. Por onde começar?');
-  await expect(field).toBeFocused();
-  await expect(dialog.getByRole('button', { name: 'Enviar mensagem' })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'Enviar mensagem' })).toBeDisabled();
   await field.fill('Minha pergunta sobre Pilates');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -54,10 +49,10 @@ test('os dois botões flutuantes não se sobrepõem e o cadastro continua acess�
   expect(chatRect.y + chatRect.height).toBeLessThan(navRect.y);
   await add.click();
   await expect(page.getByRole('dialog', { name: 'Novo Aluno' })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Consultor de Pilates' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Consultor Fluirê' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await chat.click();
-  await expect(page.getByRole('dialog', { name: 'Consultor de Pilates' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Consultor Fluirê' })).toBeVisible();
 });
 
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900], [844, 390], [390, 360]]) {
@@ -66,14 +61,12 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900],
     await page.setViewportSize({ width, height });
     await page.goto('/dashboard');
     await page.getByRole('button', { name: 'Abrir consultor de Pilates' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Consultor de Pilates' });
+    const dialog = page.getByRole('dialog', { name: 'Consultor Fluirê' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Fechar consultor' })).toBeFocused();
     const field = dialog.getByRole('textbox');
     await field.fill('Uma pergunta longa '.repeat(80));
     await expect(field).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(dialog.getByRole('button', { name: 'Enviar mensagem' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(dialog.getByRole('button', { name: 'Fechar consultor' })).toBeFocused();
     const composer = await page.locator('.consultor-compositor').boundingBox();
@@ -86,7 +79,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900],
       children: [...el.children].map(child => ({ className: child.className, client: child.clientWidth, scroll: child.scrollWidth })),
     }));
     expect(dimensions.scroll, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.client);
-    await page.screenshot({ path: `artifacts/consultor_${width}x${height}.png`, animations: 'disabled' });
+    await page.screenshot({ path: `artifacts/consultor_visual/consultor_${width}x${height}.png`, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('#root')).not.toHaveAttribute('inert');
@@ -98,39 +91,37 @@ test('capturas do consultor e do botão no dashboard', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/dashboard');
   await expect(page.locator('.dash-cards')).toBeVisible();
-  await page.screenshot({ path: 'artifacts/consultor_dashboard.png', animations: 'disabled' });
+  await page.screenshot({ path: 'artifacts/consultor_visual/dashboard.png', animations: 'disabled' });
   await page.getByRole('button', { name: 'Abrir consultor de Pilates' }).click();
-  await page.screenshot({ path: 'artifacts/consultor_desktop.png', animations: 'disabled' });
+  await page.screenshot({ path: 'artifacts/consultor_visual/desktop.png', animations: 'disabled' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'artifacts/consultor_mobile.png', animations: 'disabled' });
-  await page.getByRole('button', { name: 'Organizar minha prática' }).click();
-  await page.getByRole('button', { name: 'Enviar mensagem' }).click();
-  await expect(page.getByText('Vamos começar pela sua rotina:', { exact: false })).toBeVisible();
-  await page.screenshot({ path: 'artifacts/consultor_conversa_mobile.png', animations: 'disabled' });
+  await page.screenshot({ path: 'artifacts/consultor_visual/mobile.png', animations: 'disabled' });
 });
 
-test('conversa de demonstração permite enviar, fechar e recomeçar sem chamadas à IA', async ({ page }) => {
+test('modal visual não gera mensagens automáticas nem envia perguntas', async ({ page }) => {
   await mockApp(page);
+  await page.clock.install();
   const writes = [];
   page.on('request', request => { if (request.method() === 'POST') writes.push(request.url()); });
   await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Abrir consultor de Pilates' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Consultor de Pilates' });
+  const dialog = page.getByRole('dialog', { name: 'Consultor Fluirê' });
   const field = dialog.getByRole('textbox');
   await field.fill('   ');
   await expect(dialog.getByRole('button', { name: 'Enviar mensagem' })).toBeDisabled();
   await field.fill('Quero conhecer o Pilates');
-  await field.press('Enter');
   await expect(dialog.getByRole('button', { name: 'Enviar mensagem' })).toBeDisabled();
-  await expect(dialog.getByRole('status')).toContainText('preparando uma resposta');
-  await expect(dialog.locator('.consultor-mensagem')).toHaveCount(2);
-  await expect(dialog.getByRole('log')).toContainText('Podemos começar pelos seus objetivos');
-  await expect(field).toHaveValue('');
+  await field.press('Enter');
+  await dialog.locator('form').dispatchEvent('submit');
+  await page.clock.fastForward(2000);
+  await expect(field).toHaveValue('Quero conhecer o Pilates\n');
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+  await expect(dialog.getByRole('log')).toHaveCount(0);
+  await expect(dialog.getByRole('button')).toHaveCount(2);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Abrir consultor de Pilates' }).click();
-  await expect(dialog.locator('.consultor-mensagem')).toHaveCount(2);
-  await dialog.getByRole('button', { name: 'Recomeçar demonstração' }).click();
+  await expect(field).toHaveValue('Quero conhecer o Pilates\n');
   await expect(dialog.getByRole('log')).toHaveCount(0);
-  await expect(dialog.getByRole('heading', { name: 'Vamos falar de Pilates?' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Consultor de Pilates' })).toBeVisible();
   expect(writes).toEqual([]);
 });
