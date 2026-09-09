@@ -11,6 +11,14 @@ npm run dev
 
 Abra http://localhost:5173. As alterações aparecem automaticamente durante o desenvolvimento. `VITE_API_URL` configura a API; sem essa variável, o endereço utilizado é `http://127.0.0.1:5000`.
 
+## Publicação na Vercel
+
+Importe o repositório `CaioRen4to/Fluire` em https://vercel.com/new. Use a raiz do repositório, framework **Vite**, comando de build `npm run build` e saída `dist`.
+
+Antes do deploy, adicione a variável `VITE_API_URL` com a URL HTTPS pública do backend no Render (sem `/login` ou outro endpoint no final). O cliente Axios já lê essa variável em `src/services/api.js`. O endereço local é apenas o fallback quando a variável não está definida; na Vercel, configure o valor em Production e, se usar prévias, em Preview. Alterar a variável exige um novo deploy.
+
+O arquivo `vercel.json` configura o build e encaminha as rotas do React para `index.html`, permitindo abrir ou atualizar diretamente páginas como `/alunos` e `/dashboard`.
+
 ## Validação do frontend
 
 ```sh
