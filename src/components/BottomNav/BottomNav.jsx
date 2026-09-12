@@ -5,7 +5,7 @@ const ITEMS = [
   { path: '/dashboard', icon: 'dashboard', iconActive: 'dashboard', label: 'Dashboard' },
   { path: '/alunos', icon: 'people_outline', iconActive: 'people', label: 'Alunos' },
   { path: '/aulas', icon: 'event_note', iconActive: 'event_note', label: 'Aulas' },
-  { path: '/historico', icon: 'history', iconActive: 'history', label: 'Histórico' },
+  { path: '/historico', icon: 'history', iconActive: 'history', label: 'Auditoria' },
   { path: '/perfil', icon: 'person_outline', iconActive: 'person', label: 'Perfil' },
 ];
 

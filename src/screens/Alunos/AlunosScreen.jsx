@@ -8,6 +8,8 @@ import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import BotaoPrimario from '../../components/BotaoPrimario/BotaoPrimario';
 import * as alunosService from '../../services/alunosService';
+import * as frequenciaService from '../../services/frequenciaService';
+import { frequenciaPercentual } from '../../utils';
 import './AlunosScreen.css';
 
 export default function AlunosScreen() {
@@ -25,10 +27,39 @@ export default function AlunosScreen() {
 
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
-      const data = await alunosService.listar();
+      const [data, todasFreqs] = await Promise.all([
+        alunosService.listar(),
+        frequenciaService.listar().catch(() => []),
+      ]);
       if (!isCurrent()) return;
-      setAlunos(data);
-      setEstado(data.length === 0 ? 'vazio' : 'sucesso');
+
+      const alunosComMetricas = (Array.isArray(data) ? data : []).map((aluno) => {
+        const freqsDoAluno = (Array.isArray(todasFreqs) ? todasFreqs : []).filter(
+          (f) => f && String(f.alunoId) === String(aluno.id)
+        );
+        const presencasReais = freqsDoAluno.filter((f) => f.presente === 1 || f.presente === true).length;
+        const faltasReais = freqsDoAluno.filter((f) => f.presente === 0 || f.presente === false).length;
+
+        const presencas = Math.max(aluno.presencas || 0, presencasReais);
+        const faltas = Math.max(aluno.faltas || 0, faltasReais);
+        const totalChamadas = presencas + faltas;
+        const pct = totalChamadas > 0 ? frequenciaPercentual(presencas, faltas) : (aluno.frequencia || 0);
+
+        // Aluno pode ser considerado inativo se explicitamente inativo ou se possui chamadas e freq <= 50%
+        const isInativo = (aluno.ativo === false || aluno.ativo === 0) || (totalChamadas > 0 && pct <= 50);
+
+        return {
+          ...aluno,
+          presencas,
+          faltas,
+          totalChamadas,
+          frequenciaPct: pct,
+          ativoCalculado: !isInativo,
+        };
+      });
+
+      setAlunos(alunosComMetricas);
+      setEstado(alunosComMetricas.length === 0 ? 'vazio' : 'sucesso');
     } catch (e) {
       if (!isCurrent()) return;
       setErro(e.message);
@@ -44,7 +75,7 @@ export default function AlunosScreen() {
     : alunos;
 
   const total = alunos.length;
-  const ativos = alunos.filter((a) => a.ativo === true || a.ativo === 1).length;
+  const ativos = alunos.filter((a) => a.ativoCalculado !== undefined ? a.ativoCalculado : (a.ativo === true || a.ativo === 1)).length;
 
   const handleCriar = async (e) => {
     e.preventDefault();

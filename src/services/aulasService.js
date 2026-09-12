@@ -17,6 +17,8 @@ export function parseAula(json) {
   return {
     id: json.id?.toString() || '',
     nome: json.nome || '',
+    data: json.data || json.data_aula || null,
+    dataAula: json.data_aula || json.data || null,
     usuarioId: json.usuario_id?.toString() || '',
     professorId: json.professorId?.toString() || '',
     professorNome: json.professorNome || '',
@@ -59,6 +61,8 @@ export async function criar(aula) {
       horario_fim: aula.horarioFim,
       frequencia: aula.frequencia,
       dia_semana: aula.diaSemana,
+      data: aula.data || null,
+      data_aula: aula.data || aula.dataAula || null,
     };
     if (!payload.usuario_id) {
       const userId = getUserId();
@@ -82,6 +86,8 @@ export async function atualizar(aula) {
       horario_fim: aula.horarioFim,
       frequencia: aula.frequencia,
       dia_semana: aula.diaSemana,
+      data: aula.data || null,
+      data_aula: aula.data || aula.dataAula || null,
     };
     if (!payload.usuario_id) {
       const userId = getUserId();

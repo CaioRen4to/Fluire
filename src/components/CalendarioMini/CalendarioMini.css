@@ -1,0 +1,157 @@
+﻿/* ══════════════════════════════════════════════════
+   CalendarioMini — Calendário mensal compacto
+   Segue o design system do Fluire (vanilla CSS)
+   ══════════════════════════════════════════════════ */
+
+.cal-mini {
+  background: var(--gradient-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-md);
+  box-shadow: var(--shadow-card-sm);
+  /* Mobile: ocupa toda a largura disponível */
+  width: 100%;
+}
+
+/* Desktop: largura fixa para ficar ao lado da semana */
+@media (min-width: 900px) {
+  .cal-mini {
+    width: 272px;
+    flex-shrink: 0;
+  }
+}
+
+/* ── Cabeçalho: < Mês Ano > ── */
+.cal-mini__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-xs);
+  margin-bottom: var(--sp-sm);
+}
+
+.cal-mini__nav {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  color: var(--color-icon-active);
+  transition: background 0.2s, transform 0.15s;
+}
+
+.cal-mini__nav:hover {
+  background: rgba(236, 163, 29, 0.15);
+}
+
+.cal-mini__nav:active {
+  transform: scale(0.9);
+}
+
+.cal-mini__nav .material-icons {
+  font-size: 18px;
+  display: block;
+}
+
+.cal-mini__mesano {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+/* ── Grade 7 colunas ── */
+.cal-mini__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+/* Cabeçalho dos dias (Seg, Ter, …) */
+.cal-mini__dow {
+  font-size: 9px;
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-secondary);
+  text-align: center;
+  padding: 4px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Célula de dia */
+.cal-mini__dia {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, transform 0.12s;
+  padding: 0;
+}
+
+.cal-mini__dia:hover {
+  background: rgba(236, 163, 29, 0.12);
+}
+
+.cal-mini__dia:active {
+  transform: scale(0.88);
+}
+
+/* Dia atual: borda dourada */
+.cal-mini__dia--hoje {
+  border-color: var(--color-primary);
+}
+
+/* Dia selecionado: fundo dourado */
+.cal-mini__dia--sel {
+  background: var(--color-primary);
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgba(236, 163, 29, 0.32);
+}
+
+.cal-mini__dia--sel:hover {
+  background: #d4921a;
+}
+
+.cal-mini__dia-num {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.cal-mini__dia--sel .cal-mini__dia-num {
+  font-weight: var(--fw-bold);
+}
+
+/* Ponto indicador de aula neste dia */
+.cal-mini__dot {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-icon-active);
+  flex-shrink: 0;
+}
+
+.cal-mini__dia--sel .cal-mini__dot {
+  background: var(--color-text-primary);
+  opacity: 0.7;
+}

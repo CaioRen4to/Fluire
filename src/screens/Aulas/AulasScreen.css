@@ -1,11 +1,174 @@
+/* ══════════════════════════════════════════════════
+   Navegação de data: botão compacto + semana rápida
+   ══════════════════════════════════════════════════ */
+
+/* Container principal: coluna no mobile, linha centralizada e unida no desktop */
+.aulas-header-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-md);
+  margin-bottom: var(--sp-lg);
+}
+
+@media (min-width: 900px) {
+  .aulas-header-nav {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: var(--sp-lg);
+  }
+}
+
+/* ── Container do dropdown/popover do calendário ── */
+.aulas-cal-dropdown-container {
+  position: relative;
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  .aulas-cal-dropdown-container {
+    width: auto;
+    flex-shrink: 0;
+  }
+}
+
+/* ── Botão seletor compacto de calendário (desktop e mobile) ── */
+.aulas-cal-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: 0 var(--sp-md);
+  height: 48px;
+  background: var(--gradient-card);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-primary);
+  width: 100%;
+  text-align: left;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  box-shadow: var(--shadow-card-sm);
+}
+
+@media (min-width: 900px) {
+  .aulas-cal-trigger {
+    width: 210px;
+  }
+}
+
+.aulas-cal-trigger:hover {
+  background: rgba(236, 163, 29, 0.1);
+  border-color: var(--color-primary);
+}
+
+.aulas-cal-trigger--active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(236, 163, 29, 0.18);
+}
+
+.aulas-cal-trigger .material-icons {
+  font-size: 20px;
+  color: var(--color-icon-active);
+  flex-shrink: 0;
+}
+
+.aulas-cal-trigger__texto {
+  flex: 1;
+  text-transform: capitalize;
+}
+
+.aulas-cal-trigger__arrow {
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+/* ── Popover flutuante do calendário ── */
+.aulas-cal-popover {
+  margin-top: var(--sp-xs);
+  animation: fadeIn 0.18s ease-out;
+}
+
+@media (min-width: 900px) {
+  .aulas-cal-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 100;
+    margin-top: 0;
+    filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.15));
+  }
+}
+
+/* ── Container da semana rápida com botões < > agrupados ── */
+.aulas-semana-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-xs);
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  .aulas-semana-container {
+    width: auto;
+    flex-shrink: 0;
+  }
+}
+
+/* Os cards da semana ficam bem agrupados e centrados, sem esticar flex: 1 */
+.aulas-semana-container .aulas-dias {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* ── Botões < > de semana ── */
+.aulas-semana-nav-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--gradient-card);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  color: var(--color-icon-active);
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-card-sm);
+  align-self: center;
+}
+
+.aulas-semana-nav-btn:hover {
+  background: rgba(236, 163, 29, 0.12);
+  box-shadow: var(--shadow-card);
+  border-color: var(--color-primary);
+}
+
+.aulas-semana-nav-btn:active {
+  transform: scale(0.92);
+}
+
+.aulas-semana-nav-btn .material-icons {
+  font-size: 20px;
+}
+
 /* Seletor de Dias */
 .aulas-dias {
   display: flex;
+  align-items: center;
   gap: var(--sp-sm);
   overflow-x: auto;
-  padding-bottom: var(--sp-md);
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  padding: 4px 0;
 }
 
 .aulas-dias::-webkit-scrollbar { display: none; }
@@ -271,4 +434,66 @@
   accent-color: var(--color-primary);
   width: 16px;
   height: 16px;
+}
+
+/* ── Campo Seletor de Data e Calendário no Modal ── */
+.aulas-modal-date-trigger {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-md);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-body-md);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  text-align: left;
+}
+
+.aulas-modal-date-trigger:hover {
+  border-color: var(--color-primary);
+  background: rgba(236, 163, 29, 0.04);
+}
+
+.aulas-modal-date-trigger--active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(236, 163, 29, 0.16);
+}
+
+.aulas-modal-date-trigger__icon {
+  font-size: 20px;
+  color: var(--color-icon-active);
+  margin-right: var(--sp-sm);
+  flex-shrink: 0;
+}
+
+.aulas-modal-date-trigger__valor {
+  flex: 1;
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-body-md);
+}
+
+.aulas-modal-date-trigger__arrow {
+  font-size: 22px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.aulas-modal-cal-box {
+  margin-top: var(--sp-sm);
+  display: flex;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.aulas-modal-cal-box .cal-mini {
+  width: 100%;
+  max-width: 100%;
 }

@@ -1,5 +1,4 @@
 import { DIAS_SEMANA } from '../constants/diasSemana';
-import { STATUS_AULA } from '../constants/status';
 
 export function diaSemanaAtual() {
   const dow = new Date().getDay();
@@ -37,8 +36,4 @@ export function isHorarioEmAndamento(inicio, fim) {
   } catch {
     return false;
   }
-}
-
-export function statusLabel(status) {
-  return STATUS_AULA[status] || 'Próxima';
 }

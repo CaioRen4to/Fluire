@@ -87,4 +87,5 @@
 }
 
 .card-aluno__pct { font-variant-numeric: tabular-nums; font-size: 20px; }
+.card-aluno__pct--baixa { color: var(--color-erro, #d32f2f); }
 @media (max-width: 599px) { .card-aluno { padding: var(--sp-md); gap: 12px; } .card-aluno__nome { font-size: var(--fs-body-md); } }

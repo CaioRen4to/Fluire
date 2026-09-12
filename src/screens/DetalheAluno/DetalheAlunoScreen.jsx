@@ -8,14 +8,23 @@ import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import BotaoPrimario, { BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
 import * as alunosService from '../../services/alunosService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
-import { inicial, frequenciaPercentual } from '../../utils';
+import * as aulasService from '../../services/aulasService';
+import * as frequenciaService from '../../services/frequenciaService';
+import * as usuariosService from '../../services/usuariosService';
+import { inicial, frequenciaPercentual, formatarDataSimples } from '../../utils';
 import './DetalheAlunoScreen.css';
 
 export default function DetalheAlunoScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [aluno, setAluno] = useState(null);
-  const [aulas, setAulas] = useState([]);
+  const [historico, setHistorico] = useState([]);
+  const [metricas, setMetricas] = useState({
+    presencas: 0,
+    faltas: 0,
+    frequencia: 0,
+    totalAulas: 0,
+  });
   const [estado, setEstado] = useState('carregando');
   const [erro, setErro] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -28,15 +37,167 @@ export default function DetalheAlunoScreen() {
 
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
-      const data = await alunosService.buscarPorId(id);
+      const alunoIdInt = parseInt(id, 10);
+      const [alunoData, aulasAluno, todasAulas, todasFreqs, listaUsuarios] = await Promise.all([
+        alunosService.buscarPorId(id),
+        aulaAlunoService.obterAulasDeUmAluno(alunoIdInt).catch(() => []),
+        aulasService.listar().catch(() => []),
+        frequenciaService.listar().catch(() => []),
+        usuariosService.listar().catch(() => []),
+      ]);
+
       if (!isCurrent()) return;
-      if (!data) { setEstado('erro'); setErro('Aluno não encontrado'); return; }
-      setAluno(data);
-      setNome(data.nome || ''); setEmail(data.email || ''); setTelefone(data.telefone || ''); setModalidade(data.modalidade || '');
-      try { const a = await aulaAlunoService.obterAulasDeUmAluno(parseInt(id)); if (isCurrent()) setAulas(a); } catch { if (isCurrent()) setAulas([]); }
-      if (isCurrent()) setEstado('sucesso');
+      if (!alunoData) {
+        setEstado('erro');
+        setErro('Aluno não encontrado');
+        return;
+      }
+
+      setAluno(alunoData);
+      setNome(alunoData.nome || '');
+      setEmail(alunoData.email || '');
+      setTelefone(alunoData.telefone || '');
+      setModalidade(alunoData.modalidade || '');
+
+      // Mapa de dados detalhados das aulas
+      const mapaAulas = new Map();
+      (Array.isArray(todasAulas) ? todasAulas : []).forEach((a) => {
+        if (a && a.id) mapaAulas.set(String(a.id), a);
+      });
+      (Array.isArray(aulasAluno) ? aulasAluno : []).forEach((a) => {
+        if (a) {
+          const aId = String(a.aula_id || a.id);
+          const existente = mapaAulas.get(aId) || {};
+          mapaAulas.set(aId, {
+            ...existente,
+            ...a,
+            id: aId,
+            nome: a.nome || existente.nome,
+            horarioInicio: a.horario_inicio || a.horarioInicio || existente.horarioInicio || '',
+            horarioFim: a.horario_fim || a.horarioFim || existente.horarioFim || '',
+            diaSemana: a.dia_semana || a.diaSemana || existente.diaSemana || '',
+            frequencia: a.frequencia || existente.frequencia || 'Semanal',
+            usuarioId: a.usuario_id || a.usuarioId || existente.usuarioId,
+            data: a.data || a.data_aula || existente.data || null,
+          });
+        }
+      });
+
+      // Mapa de professores
+      const mapaProfessores = new Map();
+      (Array.isArray(listaUsuarios) ? listaUsuarios : []).forEach((u) => {
+        if (u && u.id) mapaProfessores.set(String(u.id), u);
+      });
+
+      // Frequências específicas deste aluno
+      const freqsAluno = (Array.isArray(todasFreqs) ? todasFreqs : []).filter(
+        (f) => f && String(f.alunoId) === String(id)
+      );
+
+      // 1. Cálculo real de presenças e faltas do aluno
+      const presencasReais = freqsAluno.filter((f) => f.presente === 1 || f.presente === true).length;
+      const faltasReais = freqsAluno.filter((f) => f.presente === 0 || f.presente === false).length;
+
+      const totalPresencas = Math.max(alunoData.presencas || 0, presencasReais);
+      const totalFaltas = Math.max(alunoData.faltas || 0, faltasReais);
+      const pctCalculado = frequenciaPercentual(totalPresencas, totalFaltas);
+
+      // 2. Quantidade total de aulas em que o aluno se matriculou (soma de aulas únicas)
+      const idsAulasMatriculadas = new Set([
+        ...(Array.isArray(aulasAluno) ? aulasAluno.map((a) => String(a.aula_id || a.id)) : []),
+        ...freqsAluno.map((f) => String(f.aulaId)),
+      ]);
+      const totalAulasMatriculadas = idsAulasMatriculadas.size;
+
+      setMetricas({
+        presencas: totalPresencas,
+        faltas: totalFaltas,
+        frequencia: pctCalculado,
+        totalAulas: totalAulasMatriculadas,
+      });
+
+      const listaHistorico = [];
+      const aulasComFrequencia = new Set();
+
+      // 1. Processa frequências registradas com status real persistido (Presente ou Ausente)
+      freqsAluno.forEach((freq, idx) => {
+        const aId = String(freq.aulaId);
+        aulasComFrequencia.add(aId);
+        const aula = mapaAulas.get(aId) || { id: aId, nome: `Aula #${aId}` };
+        const prof = mapaProfessores.get(String(aula.usuarioId));
+        const profNome = prof?.nome || aula.professorNome || 'Professor não informado';
+        const isPresente = freq.presente === 1 || freq.presente === true;
+
+        let dataRaw = freq.dataPresenca || '';
+        let dataTexto = formatarDataSimples(dataRaw);
+        let timestamp = 0;
+        if (dataRaw) {
+          const d = new Date(dataRaw.includes('T') ? dataRaw : `${dataRaw}T12:00:00`);
+          if (!isNaN(d.getTime())) timestamp = d.getTime();
+        }
+
+        listaHistorico.push({
+          key: `freq-${freq.id || `${aId}-${dataRaw}-${idx}`}`,
+          aulaId: aId,
+          nome: aula.nome || `Aula #${aId}`,
+          professor: profNome,
+          horario: aula.horarioInicio && aula.horarioFim ? `${aula.horarioInicio} - ${aula.horarioFim}` : (aula.horarioInicio || ''),
+          frequencia: aula.frequencia || 'Semanal',
+          data: dataTexto !== '—' ? dataTexto : (aula.diaSemana ? aula.diaSemana.charAt(0).toUpperCase() + aula.diaSemana.slice(1) : 'Data não informada'),
+          timestamp,
+          statusTexto: isPresente ? 'Presente' : 'Ausente',
+          statusTipo: isPresente ? 'presente' : 'ausente',
+          statusIcone: isPresente ? 'check_circle' : 'cancel',
+        });
+      });
+
+      // 2. Processa aulas vinculadas ao aluno sem registro de chamada (aulas futuras / pendentes)
+      (Array.isArray(aulasAluno) ? aulasAluno : []).forEach((a, idx) => {
+        const aId = String(a.aula_id || a.id);
+        const aula = mapaAulas.get(aId) || a;
+        const prof = mapaProfessores.get(String(aula.usuarioId));
+        const profNome = prof?.nome || aula.professorNome || 'Professor não informado';
+
+        // Se ainda não houver frequência registrada para esta aula
+        if (!aulasComFrequencia.has(aId)) {
+          let dataTexto = 'A definir';
+          let timestamp = Date.now() + 1000000; // Prioriza na ordenação como agendada/futura
+
+          if (aula.data || aula.dataAula) {
+            const dStr = aula.data || aula.dataAula;
+            dataTexto = formatarDataSimples(dStr);
+            const d = new Date(dStr.includes('T') ? dStr : `${dStr}T12:00:00`);
+            if (!isNaN(d.getTime())) timestamp = d.getTime();
+          } else if (aula.diaSemana) {
+            dataTexto = aula.diaSemana.charAt(0).toUpperCase() + aula.diaSemana.slice(1);
+          }
+
+          listaHistorico.push({
+            key: `pendente-${aId}-${idx}`,
+            aulaId: aId,
+            nome: aula.nome || `Aula #${aId}`,
+            professor: profNome,
+            horario: aula.horarioInicio && aula.horarioFim ? `${aula.horarioInicio} - ${aula.horarioFim}` : (aula.horarioInicio || ''),
+            frequencia: aula.frequencia || 'Semanal',
+            data: dataTexto,
+            timestamp,
+            statusTexto: 'Não confirmado',
+            statusTipo: 'pendente',
+            statusIcone: 'schedule',
+          });
+        }
+      });
+
+      // 3. Ordenação cronológica: mais recente / futura -> mais antiga
+      listaHistorico.sort((a, b) => b.timestamp - a.timestamp);
+
+      setHistorico(listaHistorico);
+      setEstado('sucesso');
     } catch (e) {
-      if (!isCurrent()) return; setErro(e.message); setEstado('erro'); }
+      if (!isCurrent()) return;
+      setErro(e.message);
+      setEstado('erro');
+    }
   }, [id]);
 
   const recarregar = () => { setEstado('carregando'); carregar(); };
@@ -71,7 +232,8 @@ export default function DetalheAlunoScreen() {
   if (estado === 'carregando') return <AppLayout titulo="Detalhes do Aluno"><EstadoCarregando /></AppLayout>;
   if (estado === 'erro') return <AppLayout titulo="Detalhes do Aluno"><EstadoErro mensagem={erro} onTentarNovamente={recarregar} /></AppLayout>;
 
-  const pct = frequenciaPercentual(aluno.presencas || 0, aluno.faltas || 0);
+  const totalChamadas = metricas.presencas + metricas.faltas;
+  const isAlunoAtivo = (aluno.ativo !== false && aluno.ativo !== 0) && !(totalChamadas > 0 && metricas.frequencia <= 50);
 
   return (
     <AppLayout titulo="Detalhes do Aluno">
@@ -80,38 +242,119 @@ export default function DetalheAlunoScreen() {
           <div className="detalhe-aluno__avatar">{inicial(aluno.nome)}</div>
           <h2 className="detalhe-aluno__nome">{aluno.nome}</h2>
           <span className="detalhe-aluno__sub">{aluno.modalidade || aluno.email}</span>
-          <div className={`detalhe-aluno__badge ${aluno.ativo === false || aluno.ativo === 0 ? 'detalhe-aluno__badge--inativo' : ''}`}>
-            {aluno.ativo === false || aluno.ativo === 0 ? 'Inativo' : 'Ativo'}
+          <div className={`detalhe-aluno__badge ${!isAlunoAtivo ? 'detalhe-aluno__badge--inativo' : ''}`}>
+            {!isAlunoAtivo ? 'Inativo' : 'Ativo'}
           </div>
         </div>
+
         <div className="detalhe-aluno__stats fade-slide-up" style={{ animationDelay: '50ms' }}>
-          <div className="detalhe-aluno__stat"><span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-sucesso)' }}>{aluno.presencas || 0}</span><span className="detalhe-aluno__stat-label">Presenças</span></div>
-          <div className="detalhe-aluno__stat"><span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-erro)' }}>{aluno.faltas || 0}</span><span className="detalhe-aluno__stat-label">Faltas</span></div>
-          <div className="detalhe-aluno__stat"><span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-primary)' }}>{pct}%</span><span className="detalhe-aluno__stat-label">Frequência</span></div>
+          <div className="detalhe-aluno__stat">
+            <span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-sucesso)' }}>{metricas.presencas}</span>
+            <span className="detalhe-aluno__stat-label">Presenças</span>
+          </div>
+          <div className="detalhe-aluno__stat">
+            <span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-erro)' }}>{metricas.faltas}</span>
+            <span className="detalhe-aluno__stat-label">Faltas</span>
+          </div>
+          <div className="detalhe-aluno__stat">
+            <span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-primary)' }}>{metricas.frequencia}%</span>
+            <span className="detalhe-aluno__stat-label">Frequência</span>
+          </div>
+          <div className="detalhe-aluno__stat">
+            <span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-primary-dark, #b37700)' }}>{metricas.totalAulas}</span>
+            <span className="detalhe-aluno__stat-label">Total de Aulas</span>
+          </div>
         </div>
+
         <div className="detalhe-aluno__info fade-slide-up" style={{ animationDelay: '100ms' }}>
           <h3>Informações</h3>
-          <div className="detalhe-aluno__row"><span aria-hidden="true" className="material-icons-outlined">mail</span><div><small>E-mail</small><span>{aluno.email || '—'}</span></div></div>
-          <div className="detalhe-aluno__row"><span aria-hidden="true" className="material-icons-outlined">phone</span><div><small>Telefone</small><span>{aluno.telefone || '—'}</span></div></div>
-          <div className="detalhe-aluno__row"><span aria-hidden="true" className="material-icons-outlined">category</span><div><small>Modalidade</small><span>{aluno.modalidade || '—'}</span></div></div>
-        </div>
-        {aulas.length > 0 && (
-          <div className="detalhe-aluno__info fade-slide-up" style={{ animationDelay: '150ms' }}>
-            <h3>Aulas ({aulas.length})</h3>
-            {aulas.map((a, i) => (
-              <div key={i} className="detalhe-aluno__row" onClick={() => navigate(`/aulas/${a.id || a.aula_id}`)} style={{ cursor: 'pointer' }}>
-                <span aria-hidden="true" className="material-icons-outlined">event_note</span>
-                <div><span>{a.nome || `Aula #${a.aula_id || a.id}`}</span></div>
-              </div>
-            ))}
+          <div className="detalhe-aluno__row">
+            <span aria-hidden="true" className="material-icons-outlined">mail</span>
+            <div><small>E-mail</small><span>{aluno.email || '—'}</span></div>
           </div>
-        )}
+          <div className="detalhe-aluno__row">
+            <span aria-hidden="true" className="material-icons-outlined">phone</span>
+            <div><small>Telefone</small><span>{aluno.telefone || '—'}</span></div>
+          </div>
+          <div className="detalhe-aluno__row">
+            <span aria-hidden="true" className="material-icons-outlined">category</span>
+            <div><small>Modalidade</small><span>{aluno.modalidade || '—'}</span></div>
+          </div>
+        </div>
+
+        {/* Seção Histórico de Aulas */}
+        <div className="detalhe-aluno__info detalhe-aluno__historico-secao fade-slide-up" style={{ animationDelay: '150ms' }}>
+          <div className="detalhe-aluno__historico-header-wrap">
+            <h3>Histórico de aulas</h3>
+            {historico.length > 0 && (
+              <span className="detalhe-aluno__historico-contador">
+                {historico.length} {historico.length === 1 ? 'aula' : 'aulas'}
+              </span>
+            )}
+          </div>
+
+          {historico.length === 0 ? (
+            <div className="detalhe-aluno__historico-vazio">
+              <span aria-hidden="true" className="material-icons-outlined">event_busy</span>
+              <p>Nenhuma aula registrada para este aluno.</p>
+            </div>
+          ) : (
+            <div className="detalhe-aluno__historico-lista">
+              {historico.map((item) => (
+                <div key={item.key} className="detalhe-aluno__historico-card">
+                  <div className="detalhe-aluno__historico-card-top">
+                    <div
+                      className="detalhe-aluno__historico-titulo-box"
+                      onClick={() => navigate(`/aulas/${item.aulaId}`)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate(`/aulas/${item.aulaId}`)}
+                      title="Ver detalhes da aula"
+                    >
+                      <span aria-hidden="true" className="material-icons-outlined detalhe-aluno__historico-card-icon">event_note</span>
+                      <div className="detalhe-aluno__historico-titulo-textos">
+                        <span className="detalhe-aluno__historico-nome">{item.nome}</span>
+                        {item.frequencia && (
+                          <span className="detalhe-aluno__historico-turma">{item.frequencia}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className={`detalhe-aluno__status-badge detalhe-aluno__status-badge--${item.statusTipo}`}>
+                      <span aria-hidden="true" className="material-icons">{item.statusIcone}</span>
+                      <span>{item.statusTexto}</span>
+                    </div>
+                  </div>
+
+                  <div className="detalhe-aluno__historico-meta">
+                    <div className="detalhe-aluno__historico-meta-item">
+                      <span aria-hidden="true" className="material-icons-outlined">calendar_today</span>
+                      <span>{item.data}</span>
+                    </div>
+                    {item.horario && (
+                      <div className="detalhe-aluno__historico-meta-item">
+                        <span aria-hidden="true" className="material-icons-outlined">schedule</span>
+                        <span>{item.horario}</span>
+                      </div>
+                    )}
+                    <div className="detalhe-aluno__historico-meta-item">
+                      <span aria-hidden="true" className="material-icons-outlined">person</span>
+                      <span>Prof. {item.professor}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="detalhe-aluno__actions fade-slide-up" style={{ animationDelay: '200ms' }}>
           <BotaoPrimario disabled={salvando} texto="Editar" icone="edit" onClick={() => setEditOpen(true)} />
           {!editOpen && erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <BotaoTexto disabled={salvando} texto="Excluir aluno" cor="erro" onClick={handleExcluir} />
         </div>
       </div>
+
       <ModalFormulario
         titulo="Editar Aluno"
         aberto={editOpen}

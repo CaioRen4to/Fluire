@@ -9,7 +9,7 @@ const ITEMS = [
   { path: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
   { path: '/alunos', icon: 'people_outline', label: 'Alunos' },
   { path: '/aulas', icon: 'event_note', label: 'Aulas' },
-  { path: '/historico', icon: 'history', label: 'Histórico' },
+  { path: '/historico', icon: 'history', label: 'Auditoria' },
   { path: '/professores', icon: 'school', label: 'Professores' },
   { path: '/perfil', icon: 'person_outline', label: 'Perfil' },
 ];

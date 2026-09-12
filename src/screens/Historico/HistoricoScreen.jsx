@@ -69,12 +69,12 @@ export default function HistoricoScreen() {
 
   const filtrados = filtro === 'todos' ? registros : registros.filter((r) => r.entidade === filtro);
 
-  if (estado === 'carregando') return <AppLayout titulo="Histórico"><EstadoCarregando mensagem="Carregando auditoria..." /></AppLayout>;
-  if (estado === 'erro') return <AppLayout titulo="Histórico"><EstadoErro mensagem={erro} onTentarNovamente={recarregar} /></AppLayout>;
-  if (estado === 'vazio') return <AppLayout titulo="Histórico"><EstadoVazio titulo="Nenhum registro" subtitulo="O histórico aparecerá aqui" icone="history" /></AppLayout>;
+  if (estado === 'carregando') return <AppLayout titulo="Auditoria"><EstadoCarregando mensagem="Carregando auditoria..." /></AppLayout>;
+  if (estado === 'erro') return <AppLayout titulo="Auditoria"><EstadoErro mensagem={erro} onTentarNovamente={recarregar} /></AppLayout>;
+  if (estado === 'vazio') return <AppLayout titulo="Auditoria"><EstadoVazio titulo="Nenhum registro" subtitulo="Os registros de auditoria aparecerão aqui" icone="history" /></AppLayout>;
 
   return (
-    <AppLayout titulo="Histórico">
+    <AppLayout titulo="Auditoria">
       <div className="hist-filters">
         {['todos', 'aluno', 'aula'].map((f) => (
           <button key={f} className={`hist-filter ${filtro === f ? 'hist-filter--active' : ''}`} onClick={() => setFiltro(f)}>

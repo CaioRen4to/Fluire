@@ -157,25 +157,6 @@ export default function DashboardScreen() {
           ))
         )}
         </section>
-
-        {/* Ações Rápidas */}
-        <section className="dash-shortcuts" aria-labelledby="acoes-rapidas-titulo">
-        <h2 className="dash-section-title" id="acoes-rapidas-titulo">Ações Rápidas</h2>
-        <div className="dash-quick-actions">
-          <button type="button" className="dash-quick-card" onClick={() => navigate('/frequencia')}>
-            <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">analytics</span></div>
-            <span className="dash-quick-label">Frequência</span>
-          </button>
-          <button type="button" className="dash-quick-card" onClick={() => navigate('/alunos')}>
-            <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">groups</span></div>
-            <span className="dash-quick-label">Alunos</span>
-          </button>
-          <button type="button" className="dash-quick-card" onClick={() => navigate('/aulas')}>
-            <div className="dash-quick-icon"><span aria-hidden="true" className="material-icons">event_note</span></div>
-            <span className="dash-quick-label">Aulas</span>
-          </button>
-        </div>
-        </section>
       </div>
     </AppLayout>
   );

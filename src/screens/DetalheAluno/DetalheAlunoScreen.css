@@ -63,22 +63,25 @@
 }
 
 .detalhe-aluno__stats {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--sp-sm);
 }
 
 .detalhe-aluno__stat {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--sp-md);
+  justify-content: center;
+  padding: var(--sp-md) var(--sp-xs);
   background: var(--gradient-card);
   border-radius: var(--radius-xl);
   border: 1px solid rgba(236, 163, 29, 0.1);
   box-shadow: var(--shadow-card-sm);
   gap: 3px;
   transition: transform 0.2s, box-shadow 0.2s;
+  min-width: 0;
+  text-align: center;
 }
 
 .detalhe-aluno__stat:hover {
@@ -88,12 +91,23 @@
 .detalhe-aluno__stat-val {
   font-size: 22px;
   font-weight: var(--fw-bold);
+  line-height: 1.1;
 }
 
 .detalhe-aluno__stat-label {
   font-size: var(--fs-body-sm);
   color: var(--color-text-secondary);
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+@media (max-width: 520px) {
+  .detalhe-aluno__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .detalhe-aluno__info {
@@ -165,3 +179,232 @@
 }
 
 .detalhe-aluno__row > div { min-width: 0; }
+
+/* ==========================================================================
+   Seção Histórico de Aulas
+   ========================================================================== */
+
+.detalhe-aluno__historico-secao {
+  display: flex;
+  flex-direction: column;
+}
+
+.detalhe-aluno__historico-header-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-sm);
+  margin-bottom: var(--sp-md);
+}
+
+.detalhe-aluno__historico-header-wrap h3 {
+  margin-bottom: 0 !important;
+}
+
+.detalhe-aluno__historico-contador {
+  font-size: var(--fs-body-sm);
+  color: var(--color-primary-dark, #b37700);
+  background: rgba(236, 163, 29, 0.1);
+  padding: 3px 12px;
+  border-radius: 12px;
+  font-weight: var(--fw-semibold);
+  border: 1px solid rgba(236, 163, 29, 0.2);
+  white-space: nowrap;
+}
+
+/* Estado vazio amigável */
+.detalhe-aluno__historico-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-xl) var(--sp-md);
+  text-align: center;
+  gap: var(--sp-sm);
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(236, 163, 29, 0.2);
+}
+
+.detalhe-aluno__historico-vazio .material-icons-outlined {
+  font-size: 40px;
+  color: var(--color-text-secondary);
+  opacity: 0.6;
+}
+
+.detalhe-aluno__historico-vazio p {
+  font-size: var(--fs-body-md);
+  color: var(--color-text-secondary);
+  margin: 0;
+  font-weight: var(--fw-medium);
+}
+
+/* Lista e Cards de Histórico */
+.detalhe-aluno__historico-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+}
+
+.detalhe-aluno__historico-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--gradient-card, #ffffff);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(236, 163, 29, 0.15);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.detalhe-aluno__historico-card:hover {
+  border-color: rgba(236, 163, 29, 0.35);
+  box-shadow: var(--shadow-card-sm, 0 2px 8px rgba(0, 0, 0, 0.06));
+}
+
+.detalhe-aluno__historico-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-sm);
+}
+
+.detalhe-aluno__historico-titulo-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+}
+
+.detalhe-aluno__historico-card-icon {
+  color: var(--color-primary);
+  font-size: 18px;
+  flex-shrink: 0;
+  background: rgba(236, 163, 29, 0.1);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.detalhe-aluno__historico-titulo-box:hover .detalhe-aluno__historico-card-icon {
+  transform: scale(1.05);
+  background: rgba(236, 163, 29, 0.18);
+}
+
+.detalhe-aluno__historico-titulo-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.detalhe-aluno__historico-nome {
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-bold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.15s ease;
+}
+
+.detalhe-aluno__historico-titulo-box:hover .detalhe-aluno__historico-nome {
+  color: var(--color-primary);
+}
+
+.detalhe-aluno__historico-turma {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-weight: var(--fw-medium);
+}
+
+/* Badges de Status de Presença com Texto + Ícone */
+.detalhe-aluno__status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: var(--fw-semibold);
+  flex-shrink: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.detalhe-aluno__status-badge .material-icons {
+  font-size: 14px;
+}
+
+.detalhe-aluno__status-badge--presente {
+  background: rgba(46, 125, 50, 0.12);
+  color: #2e7d32;
+  border: 1px solid rgba(46, 125, 50, 0.28);
+}
+
+.detalhe-aluno__status-badge--ausente {
+  background: rgba(211, 47, 47, 0.12);
+  color: #c62828;
+  border: 1px solid rgba(211, 47, 47, 0.28);
+}
+
+.detalhe-aluno__status-badge--pendente {
+  background: rgba(236, 163, 29, 0.12);
+  color: #b37700;
+  border: 1px solid rgba(236, 163, 29, 0.28);
+}
+
+/* Metadados: Data, Horário, Professor */
+.detalhe-aluno__historico-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid rgba(236, 163, 29, 0.08);
+}
+
+.detalhe-aluno__historico-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-body-sm);
+  color: var(--color-text-secondary);
+  min-width: 0;
+}
+
+.detalhe-aluno__historico-meta-item .material-icons-outlined {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.detalhe-aluno__historico-meta-item span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+  .detalhe-aluno__historico-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .detalhe-aluno__historico-titulo-box {
+    width: 100%;
+  }
+
+  .detalhe-aluno__historico-meta {
+    gap: var(--sp-sm);
+  }
+}
