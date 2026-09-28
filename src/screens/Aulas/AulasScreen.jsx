@@ -12,6 +12,7 @@ import * as aulasService from '../../services/aulasService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as alunosService from '../../services/alunosService';
 import * as usuariosService from '../../services/usuariosService';
+import { dataLocal, dataAulaISO, aulaNaData } from '../../utils/dataAula.js';
 import './AulasScreen.css';
 import '../Alunos/AlunosScreen.css';
 
@@ -23,21 +24,6 @@ const DIAS = [
 ];
 
 // ─── Helpers de data (timezone-safe: apenas horário local, nunca UTC) ─────────
-
-// Mapeamento getDay() → nome do dia (igual ao DIAS_SEMANA do backend)
-const NOME_DIA_SEMANA = [
-  'domingo',       // 0
-  'segunda-feira', // 1
-  'terça-feira',   // 2
-  'quarta-feira',  // 3
-  'quinta-feira',  // 4
-  'sexta-feira',   // 5
-  'sábado',        // 6
-];
-
-function dataToDiaSemana(date) {
-  return NOME_DIA_SEMANA[date.getDay()];
-}
 
 /** Retorna a segunda-feira da semana de `date` (local time) */
 function getInicioSemana(date) {
@@ -60,13 +46,6 @@ function toDateInputValue(date) {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
-}
-
-function fromDateInputValue(str) {
-  if (!str) return null;
-  const [y, m, d] = str.split('-').map(Number);
-  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
-  return new Date(y, m - 1, d);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -114,8 +93,6 @@ export default function AulasScreen() {
     nome: '',
     horarioInicio: '',
     horarioFim: '',
-    diaSemana: 'segunda-feira',
-    data: toDateInputValue(new Date()),
     frequencia: 'Semanal',
     usuarioId: '',
   });
@@ -127,17 +104,7 @@ export default function AulasScreen() {
   const navigate = useNavigate();
 
   // Derivados de selectedDate (sem estado extra)
-  const diaSemanaAtivo = dataToDiaSemana(selectedDate);
   const inicioSemanaAtiva = getInicioSemana(selectedDate);
-
-  const selecionarDataModal = (novaData) => {
-    setModalDate(novaData);
-    setForm((prev) => ({
-      ...prev,
-      diaSemana: dataToDiaSemana(novaData),
-      data: toDateInputValue(novaData),
-    }));
-  };
 
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
@@ -180,24 +147,11 @@ export default function AulasScreen() {
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
 
-  // Set de nomes de dia e datas específicas que possuem aulas (para pontos no calendário)
-  const diasComAulaSet = new Set(
-    aulas.map(a => {
-      if (a.data || a.dataAula) {
-        return a.data || a.dataAula;
-      }
-      return (a.diaSemana || '').toLowerCase().trim();
-    }).filter(Boolean)
-  );
+  const diasComAulaSet = new Set(aulas.map(dataAulaISO).filter(Boolean));
 
   const dataSelecionadaISO = toDateInputValue(selectedDate);
   const filtradas = aulas
-    .filter((a) => {
-      if (a.data || a.dataAula) {
-        return (a.data || a.dataAula) === dataSelecionadaISO;
-      }
-      return (a.diaSemana || '').toLowerCase().trim() === diaSemanaAtivo.toLowerCase().trim();
-    })
+    .filter((a) => aulaNaData(a, dataSelecionadaISO))
     .filter((a) => !busca.trim() || a.nome.toLowerCase().includes(busca.trim().toLowerCase()) || (a.professorNome || '').toLowerCase().includes(busca.trim().toLowerCase()));
 
   const diaVazio = ['vazio', 'sucesso'].includes(estado) && !busca.trim() && filtradas.length === 0;
@@ -218,7 +172,7 @@ export default function AulasScreen() {
       setEditAula(aula);
       let dataRef = selectedDate;
       if (aula.data || aula.dataAula) {
-        const parsed = fromDateInputValue(aula.data || aula.dataAula);
+        const parsed = dataLocal(dataAulaISO(aula));
         if (parsed) dataRef = parsed;
       }
       const dataObj = new Date(dataRef.getFullYear(), dataRef.getMonth(), dataRef.getDate());
@@ -227,8 +181,6 @@ export default function AulasScreen() {
         nome: aula.nome,
         horarioInicio: aula.horarioInicio,
         horarioFim: aula.horarioFim,
-        diaSemana: aula.diaSemana,
-        data: aula.data || toDateInputValue(dataObj),
         frequencia: aula.frequencia,
         usuarioId: aula.usuarioId?.toString() || ''
       });
@@ -241,8 +193,6 @@ export default function AulasScreen() {
         nome: '',
         horarioInicio: '',
         horarioFim: '',
-        diaSemana: diaSemanaAtivo,
-        data: toDateInputValue(dataInicial),
         frequencia: 'Semanal',
         usuarioId: ''
       });
@@ -450,30 +400,13 @@ export default function AulasScreen() {
                 <CalendarioMini
                   selectedDate={modalDate}
                   onSelect={(d) => {
-                    selecionarDataModal(d);
+                    setModalDate(d);
                     setShowModalCal(false);
                   }}
                   diasComAula={diasComAulaSet}
                 />
               </div>
             )}
-          </div>
-
-          {/* Dia da semana — pills visuais */}
-          <div className="input-padrao">
-            <label className="input-padrao__label">Dia da semana</label>
-            <div className="aulas-dias-pills">
-              {DIAS.map((d) => (
-                <button
-                  key={d.nome}
-                  type="button"
-                  className={`aulas-dia-pill ${form.diaSemana === d.nome ? 'aulas-dia-pill--sel' : ''}`}
-                  onClick={() => setForm({ ...form, diaSemana: d.nome })}
-                >
-                  {d.dia}
-                </button>
-              ))}
-            </div>
           </div>
 
           {/* Professor */}

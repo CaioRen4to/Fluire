@@ -10,15 +10,9 @@ import * as aulasService from '../../services/aulasService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as alunosService from '../../services/alunosService';
 import * as usuariosService from '../../services/usuariosService';
+import { dataAulaISO, formatarDataAula } from '../../utils/dataAula.js';
 import './DetalheAulaScreen.css';
 import '../Aulas/AulasScreen.css';
-
-const DIAS = [
-  { dia: 'Seg', nome: 'segunda-feira' }, { dia: 'Ter', nome: 'terça-feira' },
-  { dia: 'Qua', nome: 'quarta-feira' }, { dia: 'Qui', nome: 'quinta-feira' },
-  { dia: 'Sex', nome: 'sexta-feira' }, { dia: 'Sáb', nome: 'sábado' },
-  { dia: 'Dom', nome: 'domingo' },
-];
 
 export default function DetalheAulaScreen() {
   const { id } = useParams();
@@ -32,7 +26,7 @@ export default function DetalheAulaScreen() {
   const [erro, setErro] = useState(null);
 
   const [editOpen, setEditOpen] = useState(false);
-  const [form, setForm] = useState({ nome: '', horarioInicio: '', horarioFim: '', diaSemana: 'segunda-feira', frequencia: 'Semanal', usuarioId: '' });
+  const [form, setForm] = useState({ nome: '', horarioInicio: '', horarioFim: '', data: '', frequencia: 'Semanal', usuarioId: '' });
   const [professores, setProfessores] = useState([]);
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
@@ -127,7 +121,7 @@ export default function DetalheAulaScreen() {
       nome: aula.nome || '',
       horarioInicio: aula.horarioInicio || '',
       horarioFim: aula.horarioFim || '',
-      diaSemana: aula.diaSemana || 'segunda-feira',
+      data: dataAulaISO(aula),
       frequencia: aula.frequencia || 'Semanal',
       usuarioId: aula.usuarioId?.toString() || ''
     });
@@ -210,7 +204,7 @@ export default function DetalheAulaScreen() {
             <span aria-hidden="true" className="material-icons">event_note</span>
           </div>
           <h2>{aula?.nome}</h2>
-          <span className="detalhe-aula__sub">{aula?.diaSemana}</span>
+          <span className="detalhe-aula__sub">{formatarDataAula(aula)}</span>
         </div>
         <div className="detalhe-aula__info">
           <h3>Informações</h3>
@@ -302,22 +296,14 @@ export default function DetalheAulaScreen() {
             icone="schedule"
           />
 
-          {/* Dia da semana — pills visuais */}
-          <div className="input-padrao">
-            <label className="input-padrao__label">Dia da semana</label>
-            <div className="aulas-dias-pills">
-              {DIAS.map((d) => (
-                <button
-                  key={d.nome}
-                  type="button"
-                  className={`aulas-dia-pill ${form.diaSemana === d.nome ? 'aulas-dia-pill--sel' : ''}`}
-                  onClick={() => setForm({ ...form, diaSemana: d.nome })}
-                >
-                  {d.dia}
-                </button>
-              ))}
-            </div>
-          </div>
+          <InputPadrao
+            label="Data da aula"
+            type="date"
+            value={form.data}
+            onChange={(e) => setForm({ ...form, data: e.target.value })}
+            icone="calendar_today"
+            required
+          />
 
           {/* Professor */}
           <div className="input-padrao">
@@ -382,4 +368,3 @@ export default function DetalheAulaScreen() {
     </AppLayout>
   );
 }
-

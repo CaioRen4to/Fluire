@@ -9,7 +9,8 @@ import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as frequenciaService from '../../services/frequenciaService';
 import * as usuariosService from '../../services/usuariosService';
 import api from '../../services/api';
-import { hojeISO, diaSemanaAtual, normalizarDia } from '../../utils';
+import { hojeISO } from '../../utils';
+import { dataAulaISO, dataLocal, formatarDataAula } from '../../utils/dataAula.js';
 import './FrequenciaScreen.css';
 
 export default function FrequenciaScreen() {
@@ -54,7 +55,7 @@ export default function FrequenciaScreen() {
       if (!isCurrent()) return;
       setAulas(aulasData);
       setProfessores(usersData);
-      const id = aulaId || aulasData.find(a => normalizarDia(a.diaSemana) === normalizarDia(diaSemanaAtual()))?.id;
+      const id = aulaId || aulasData.find(a => dataAulaISO(a) === hojeISO())?.id;
       setAulaSelecionada(id || null);
       if (id) await carregarAlunos(id, isCurrent);
       else setEstado('sucesso');
@@ -107,6 +108,12 @@ export default function FrequenciaScreen() {
     const idAulaInt = parseInt(aulaSelecionada, 10);
     if (isNaN(idAulaInt)) return;
 
+    const dataPresenca = dataAulaISO(aulas.find((a) => String(a.id) === String(aulaSelecionada)));
+    if (!dataLocal(dataPresenca)) {
+      setSnack('Defina a data da aula antes de registrar a frequência.');
+      return;
+    }
+
     setSalvandoGeral(true);
     try {
       const registros = [];
@@ -135,7 +142,7 @@ export default function FrequenciaScreen() {
                 aulaId: idAulaInt,
                 alunoId: idAlunoInt,
                 presente,
-                dataPresenca: hojeISO(),
+                dataPresenca,
               })
             );
           }
@@ -200,7 +207,7 @@ export default function FrequenciaScreen() {
                 const pNome = p ? p.nome : 'Professor não atribuído';
                 return (
                   <option key={aula.id} value={aula.id}>
-                    {aula.nome} - Prof. {pNome} ({aula.diaSemana})
+                    {aula.nome} - Prof. {pNome} ({formatarDataAula(aula)})
                   </option>
                 );
               })}
@@ -232,7 +239,7 @@ export default function FrequenciaScreen() {
               </div>
               <div className="freq-aula-info-item">
                 <span aria-hidden="true" className="material-icons">calendar_today</span>
-                <span>{new Date().toLocaleDateString('pt-BR')}</span>
+                <span>{formatarDataAula(aulaInfo)}</span>
               </div>
             </div>
           </div>
@@ -338,4 +345,3 @@ export default function FrequenciaScreen() {
     </AppLayout>
   );
 }
-

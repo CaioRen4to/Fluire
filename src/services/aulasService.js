@@ -1,4 +1,5 @@
 import api, { extrairErro, getUserId } from './api';
+import { camposDataAula } from '../utils/dataAula.js';
 
 // Helper para converter dia_semana numérico para texto
 function converterDiaSemana(diaSemana) {
@@ -60,9 +61,7 @@ export async function criar(aula) {
       horario_inicio: aula.horarioInicio,
       horario_fim: aula.horarioFim,
       frequencia: aula.frequencia,
-      dia_semana: aula.diaSemana,
-      data: aula.data || null,
-      data_aula: aula.data || aula.dataAula || null,
+      ...camposDataAula(aula),
     };
     if (!payload.usuario_id) {
       const userId = getUserId();
@@ -85,9 +84,7 @@ export async function atualizar(aula) {
       horario_inicio: aula.horarioInicio,
       horario_fim: aula.horarioFim,
       frequencia: aula.frequencia,
-      dia_semana: aula.diaSemana,
-      data: aula.data || null,
-      data_aula: aula.data || aula.dataAula || null,
+      ...camposDataAula(aula),
     };
     if (!payload.usuario_id) {
       const userId = getUserId();
