@@ -3,7 +3,6 @@ import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
 import * as historicoService from '../../services/historicoService';
-import * as usuariosService from '../../services/usuariosService';
 import './HistoricoScreen.css';
 
 function formatarDataAuditoria(dataStr) {
@@ -27,36 +26,11 @@ export default function HistoricoScreen() {
 
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
-      const [dataHistorico, dataUsuarios] = await Promise.all([
-        historicoService.listarAtividades(),
-        usuariosService.listar().catch(() => [])
-      ]);
+      const dataHistorico = await historicoService.listarAtividades();
       if (!isCurrent()) return;
 
-      // Frontend Join: O historicoService já tenta cruzar e retornar o nome em r.criadoPor / r.atualizadoPor
-      // Caso ele falhe, aplicamos o fallback.
-      const historicoComResponsaveis = dataHistorico.map((r) => {
-        const nomeOuId = r.acao === 'criacao' ? r.criadoPor : r.atualizadoPor;
-
-        let nomeResponsavel = 'Usuário do Sistema';
-
-        if (nomeOuId && nomeOuId !== 'Usuário desconhecido' && nomeOuId !== 'Não informado') {
-          // O historicoService já fez o join ou enviou um nome válido
-          nomeResponsavel = nomeOuId;
-        } else if (r.usuarioId) {
-           // Fallback extra caso tenha o ID do professor associado (ex: na aula)
-           const u = dataUsuarios.find(user => String(user.id) === String(r.usuarioId));
-           if (u && u.nome) nomeResponsavel = u.nome;
-        }
-
-        return {
-          ...r,
-          nomeResponsavel
-        };
-      });
-
-      setRegistros(historicoComResponsaveis);
-      setEstado(historicoComResponsaveis.length === 0 ? 'vazio' : 'sucesso');
+      setRegistros(dataHistorico);
+      setEstado(dataHistorico.length === 0 ? 'vazio' : 'sucesso');
     } catch (e) {
       if (!isCurrent()) return;
       setErro(e.message);
@@ -106,7 +80,7 @@ export default function HistoricoScreen() {
 
               <div className="hist-footer">
                 <span aria-hidden="true" className="material-icons-outlined hist-user-icon">account_circle</span>
-                <span className="hist-user-name">Por: {r.nomeResponsavel}</span>
+                <span className="hist-user-name">Por: {r.acao === 'criacao' ? r.criadoPor : r.atualizadoPor}</span>
               </div>
             </div>
 
@@ -116,4 +90,3 @@ export default function HistoricoScreen() {
     </AppLayout>
   );
 }
-

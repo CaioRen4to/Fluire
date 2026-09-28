@@ -9,7 +9,9 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173. As alterações aparecem automaticamente durante o desenvolvimento. `VITE_API_URL` configura a API; sem essa variável, o endereço utilizado é `http://127.0.0.1:5000`.
+Abra http://localhost:5173. As alterações aparecem automaticamente durante o desenvolvimento. Ao executar `npm run dev`, o Vite carrega `.env.development`, que define `VITE_API_URL=http://127.0.0.1:5000` e tem prioridade sobre o endereço do Render no `.env`. Mantenha o backend Flask rodando localmente na porta 5000; se ele estiver desligado, as chamadas falham sem redirecionar para o Render.
+
+Se mudar a porta do backend, ajuste `.env.development` (ou use `.env.development.local` para uma configuração pessoal). Reinicie `npm run dev` após alterar arquivos `.env`. O build de produção (`npm run build`) não carrega `.env.development` e continua usando a URL configurada para produção.
 
 ## Publicação na Vercel
 
