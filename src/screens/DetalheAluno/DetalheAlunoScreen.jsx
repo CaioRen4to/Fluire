@@ -11,14 +11,27 @@ import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as aulasService from '../../services/aulasService';
 import * as frequenciaService from '../../services/frequenciaService';
 import * as usuariosService from '../../services/usuariosService';
-import { inicial, frequenciaPercentual, formatarDataSimples } from '../../utils';
+import * as financeiroService from '../../services/financeiroService';
+import { inicial, frequenciaPercentual, formatarDataSimples, hojeISO } from '../../utils';
+import {
+  iniciosJanelasFinanceiras,
+  planoAtualDoAluno,
+  removerMensalidadesDuplicadas,
+  situacaoFinanceiraDoAluno,
+} from '../../utils/situacaoFinanceira.js';
 import './DetalheAlunoScreen.css';
+
+const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+});
 
 export default function DetalheAlunoScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [aluno, setAluno] = useState(null);
   const [historico, setHistorico] = useState([]);
+  const [financeiro, setFinanceiro] = useState({ disponivel: true, plano: null, situacao: null });
   const [metricas, setMetricas] = useState({
     presencas: 0,
     faltas: 0,
@@ -37,12 +50,20 @@ export default function DetalheAlunoScreen() {
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const alunoIdInt = parseInt(id, 10);
-      const [alunoData, aulasAluno, todasAulas, todasFreqs, listaUsuarios] = await Promise.all([
+      const referencia = hojeISO();
+      const consultaFinanceira = Promise.all(
+        iniciosJanelasFinanceiras(referencia).map((inicio) => (
+          financeiroService.listarMensalidades({ inicio, meses: 4, alunoId: alunoIdInt })
+        )),
+      ).then(removerMensalidadesDuplicadas).catch(() => null);
+
+      const [alunoData, aulasAluno, todasAulas, todasFreqs, listaUsuarios, mensalidades] = await Promise.all([
         alunosService.buscarPorId(id),
         aulaAlunoService.obterAulasDeUmAluno(alunoIdInt).catch(() => []),
         aulasService.listar().catch(() => []),
         frequenciaService.listar().catch(() => []),
         usuariosService.listar().catch(() => []),
+        consultaFinanceira,
       ]);
 
       if (!isCurrent()) return;
@@ -56,6 +77,15 @@ export default function DetalheAlunoScreen() {
       setNome(alunoData.nome || '');
       setEmail(alunoData.email || '');
       setTelefone(alunoData.telefone || '');
+      setFinanceiro(Array.isArray(mensalidades) ? {
+        disponivel: true,
+        plano: planoAtualDoAluno(mensalidades, alunoIdInt, referencia),
+        situacao: situacaoFinanceiraDoAluno(mensalidades, alunoIdInt, referencia),
+      } : {
+        disponivel: false,
+        plano: null,
+        situacao: null,
+      });
 
       // Mapa de dados detalhados das aulas
       const mapaAulas = new Map();
@@ -276,8 +306,44 @@ export default function DetalheAlunoScreen() {
           </div>
         </div>
 
+        {/* Plano financeiro vigente */}
+        <section className={`detalhe-aluno__plano fade-slide-up${financeiro.plano ? '' : ' detalhe-aluno__plano--vazio'}`} style={{ animationDelay: '150ms' }} aria-label="Plano atual do aluno">
+          <div className="detalhe-aluno__plano-topo">
+            <span aria-hidden="true" className="material-icons-outlined detalhe-aluno__plano-icone">loyalty</span>
+            <div className="detalhe-aluno__plano-titulo">
+              <small>Plano atual</small>
+              <h3>{!financeiro.disponivel ? 'Consulta indisponível' : financeiro.plano?.nome || 'Nenhum plano ativo'}</h3>
+              <p>
+                {!financeiro.disponivel
+                  ? 'Não foi possível consultar o financeiro agora.'
+                  : financeiro.plano
+                    ? 'Vínculo referente ao mês atual.'
+                    : 'Este aluno não possui mensalidade para o mês atual.'}
+              </p>
+            </div>
+            {financeiro.situacao && financeiro.plano && (
+              <span className={`detalhe-aluno__plano-status detalhe-aluno__plano-status--${financeiro.situacao.codigo}`}>
+                {financeiro.situacao.rotulo}
+              </span>
+            )}
+          </div>
+
+          {financeiro.plano && (
+            <div className="detalhe-aluno__plano-meta">
+              <div>
+                <small>Mensalidade</small>
+                <strong>{formatadorMoeda.format(financeiro.plano.valorCentavos / 100)}</strong>
+              </div>
+              <div>
+                <small>Vencimento deste mês</small>
+                <strong>{formatarDataSimples(financeiro.plano.vencimento)}</strong>
+              </div>
+            </div>
+          )}
+        </section>
+
         {/* Seção Histórico de Aulas */}
-        <div className="detalhe-aluno__info detalhe-aluno__historico-secao fade-slide-up" style={{ animationDelay: '150ms' }}>
+        <div className="detalhe-aluno__info detalhe-aluno__historico-secao fade-slide-up" style={{ animationDelay: '200ms' }}>
           <div className="detalhe-aluno__historico-header-wrap">
             <h3>Histórico de aulas</h3>
             {historico.length > 0 && (
@@ -342,7 +408,7 @@ export default function DetalheAlunoScreen() {
           )}
         </div>
 
-        <div className="detalhe-aluno__actions fade-slide-up" style={{ animationDelay: '200ms' }}>
+        <div className="detalhe-aluno__actions fade-slide-up" style={{ animationDelay: '250ms' }}>
           <BotaoPrimario disabled={salvando} texto="Editar" icone="edit" onClick={() => setEditOpen(true)} />
           {!editOpen && erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <BotaoTexto disabled={salvando} texto="Excluir aluno" cor="erro" onClick={handleExcluir} />

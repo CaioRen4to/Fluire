@@ -180,6 +180,81 @@
 
 .detalhe-aluno__row > div { min-width: 0; }
 
+.detalhe-aluno__plano {
+  padding: 20px;
+  color: var(--color-text-primary);
+  background: linear-gradient(135deg, rgba(255, 248, 226, 0.96), rgba(248, 232, 185, 0.9));
+  border: 1px solid rgba(163, 115, 21, 0.24);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.detalhe-aluno__plano-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.detalhe-aluno__plano-icone {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--color-icon-active);
+  background: rgba(236, 163, 29, 0.16);
+  border: 1px solid rgba(163, 115, 21, 0.16);
+  border-radius: 14px;
+  font-size: 21px;
+}
+
+.detalhe-aluno__plano-titulo { flex: 1; min-width: 0; }
+.detalhe-aluno__plano-titulo small { color: var(--color-icon-active); font-size: 10.5px; font-weight: var(--fw-bold); letter-spacing: 0.08em; text-transform: uppercase; }
+.detalhe-aluno__plano-titulo h3 { margin: 2px 0 1px; font-size: 17px; line-height: 1.25; }
+.detalhe-aluno__plano-titulo p { color: var(--color-text-secondary); font-size: 11.5px; line-height: 1.4; }
+
+.detalhe-aluno__plano-status {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  color: #80642d;
+  background: rgba(177, 135, 55, 0.1);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+
+.detalhe-aluno__plano-status--em-dia { color: #276d50; background: rgba(42, 145, 102, 0.11); }
+.detalhe-aluno__plano-status--inadimplente { color: #a1453e; background: rgba(205, 83, 74, 0.11); }
+
+.detalhe-aluno__plano-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(119, 101, 64, 0.13);
+}
+
+.detalhe-aluno__plano-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: rgba(255, 250, 242, 0.62);
+  border-radius: 12px;
+}
+
+.detalhe-aluno__plano-meta small { color: var(--color-text-secondary); font-size: 10.5px; }
+.detalhe-aluno__plano-meta strong { font-size: 13px; }
+.detalhe-aluno__plano--vazio { background: rgba(255, 250, 242, 0.68); border-style: dashed; }
+
+@media (max-width: 480px) {
+  .detalhe-aluno__plano { padding: 17px; }
+  .detalhe-aluno__plano-status { align-self: flex-start; }
+  .detalhe-aluno__plano-meta { grid-template-columns: 1fr; }
+}
+
 /* ==========================================================================
    Seção Histórico de Aulas
    ========================================================================== */

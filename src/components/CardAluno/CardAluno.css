@@ -1,90 +1,67 @@
 .card-aluno {
   width: 100%;
   min-width: 0;
+  min-height: 112px;
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 20px;
   color: var(--color-text-primary);
   text-align: left;
-  background: rgba(255, 253, 248, 0.92);
-  border: 1px solid rgba(119, 101, 64, 0.15);
-  border-radius: 22px;
-  box-shadow: var(--shadow-card);
+  background: var(--gradient-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card-sm);
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  isolation: isolate;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .card-aluno::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: 4px;
+  width: 3px;
   background: var(--color-finance-neutral);
-  opacity: 0.8;
 }
 
 .card-aluno--em-dia::before { background: var(--color-finance-ok); }
 .card-aluno--inadimplente::before { background: var(--color-finance-overdue); }
-.card-aluno--indisponivel::before { background: #9a9283; }
+.card-aluno--indisponivel::before { background: #918979; }
 
 .card-aluno:hover {
-  transform: translateY(-3px);
-  border-color: rgba(163, 115, 21, 0.28);
+  transform: translateY(-2px);
+  border-color: rgba(163, 115, 21, 0.36);
   box-shadow: var(--shadow-card-hover);
 }
 
-.card-aluno:active { transform: translateY(-1px) scale(0.99); }
-
-.card-aluno__cabecalho {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-
-.card-aluno__avatar-wrap { position: relative; flex-shrink: 0; }
+.card-aluno:active { transform: scale(0.99); }
 
 .card-aluno__avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, rgba(236, 163, 29, 0.2), rgba(163, 115, 21, 0.08));
-  border: 1px solid rgba(236, 163, 29, 0.24);
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
-  font-size: 18px;
-  font-weight: var(--fw-bold);
   color: var(--color-icon-active);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  background: var(--gradient-primary-soft);
+  border: 1px solid rgba(163, 115, 21, 0.24);
+  border-radius: 17px;
+  font-size: 19px;
+  font-weight: var(--fw-bold);
 }
-
-.card-aluno__finance-dot {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 13px;
-  height: 13px;
-  border: 3px solid #fffdf8;
-  border-radius: 50%;
-  background: var(--color-finance-neutral);
-}
-
-.card-aluno__finance-dot--em-dia { background: var(--color-finance-ok); }
-.card-aluno__finance-dot--inadimplente { background: var(--color-finance-overdue); }
-.card-aluno__finance-dot--indisponivel { background: #9a9283; }
 
 .card-aluno__info {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .card-aluno__nome {
+  color: var(--color-text-primary);
   font-size: 17px;
   font-weight: var(--fw-bold);
   letter-spacing: -0.2px;
@@ -99,105 +76,56 @@
   white-space: nowrap;
 }
 
+.card-aluno__status-lista {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.card-aluno__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 25px;
+  padding: 4px 8px;
+  color: #6f624b;
+  background: rgba(119, 101, 64, 0.08);
+  border: 1px solid rgba(119, 101, 64, 0.1);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.card-aluno__status .material-icons-outlined { font-size: 13px; }
+.card-aluno__status--ativo,
+.card-aluno__status--em-dia { color: #276d50; background: rgba(42, 145, 102, 0.09); border-color: rgba(42, 145, 102, 0.13); }
+.card-aluno__status--inativo,
+.card-aluno__status--inadimplente { color: #a1453e; background: rgba(205, 83, 74, 0.09); border-color: rgba(205, 83, 74, 0.14); }
+.card-aluno__status--sem-plano { color: #80642d; background: rgba(177, 135, 55, 0.1); border-color: rgba(177, 135, 55, 0.15); }
+.card-aluno__status--indisponivel { color: #716b60; background: rgba(113, 107, 96, 0.08); }
+
 .card-aluno__seta {
-  color: #a49a88;
+  flex: 0 0 auto;
+  color: #9b8d73;
   font-size: 22px;
   transition: transform 180ms ease, color 180ms ease;
 }
 
 .card-aluno:hover .card-aluno__seta { color: var(--color-icon-active); transform: translateX(3px); }
 
-.card-aluno__indicadores {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-}
-
-.card-aluno__indicador {
-  min-width: 0;
-  min-height: 106px;
-  padding: 13px;
-  border: 1px solid rgba(119, 101, 64, 0.1);
-  border-radius: 16px;
-  background: rgba(247, 241, 229, 0.72);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 7px;
-}
-
-.card-aluno__indicador--em-dia { background: rgba(42, 145, 102, 0.07); border-color: rgba(42, 145, 102, 0.14); }
-.card-aluno__indicador--inadimplente { background: rgba(205, 83, 74, 0.07); border-color: rgba(205, 83, 74, 0.16); }
-
-.card-aluno__indicador-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  font-weight: var(--fw-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.card-aluno__indicador-topo > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
-.card-aluno__indicador-topo > span:first-child,
-.card-aluno__indicador-topo > strong { white-space: nowrap; }
-.card-aluno__indicador-topo .material-icons-outlined { font-size: 16px; }
-.card-aluno__indicador-topo strong { color: var(--color-text-primary); font-size: 18px; letter-spacing: -0.3px; }
-.card-aluno__indicador-topo strong.card-aluno__pct--baixa { color: var(--color-finance-overdue); }
-
-.card-aluno__barra {
-  width: 100%;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(48, 44, 29, 0.08);
-}
-
-.card-aluno__barra > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #2a9166, #71b694);
-  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.card-aluno__barra > .card-aluno__barra-fill--baixa { background: linear-gradient(90deg, #cd534a, #ea8177); }
-
-.card-aluno__badge {
-  align-self: flex-start;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: var(--fw-bold);
-}
-
-.card-aluno__badge--ativo { color: #1f6d4e; background: rgba(42, 145, 102, 0.12); }
-.card-aluno__badge--inativo { color: #9d3c36; background: rgba(205, 83, 74, 0.12); }
-
-.card-aluno__finance-icon { color: var(--color-finance-neutral); }
-.card-aluno__indicador--em-dia .card-aluno__finance-icon,
-.card-aluno__indicador--em-dia .card-aluno__finance-status { color: #1f7653; }
-.card-aluno__indicador--inadimplente .card-aluno__finance-icon,
-.card-aluno__indicador--inadimplente .card-aluno__finance-status { color: #a73f38; }
-
-.card-aluno__finance-status { font-size: 16px; font-weight: var(--fw-bold); line-height: 1.15; white-space: nowrap; }
-.card-aluno__finance-detail { color: var(--color-text-secondary); font-size: 11.5px; line-height: 1.3; }
-
 @media (max-width: 599px) {
-  .card-aluno { padding: 17px; border-radius: 19px; gap: 15px; }
-  .card-aluno__indicador { min-height: 112px; padding: 11px; justify-content: flex-start; }
-  .card-aluno__indicador-topo { font-size: 9.5px; letter-spacing: 0.04em; }
-  .card-aluno__indicador-topo strong { font-size: 17px; }
-  .card-aluno__finance-status { font-size: 14px; }
-  .card-aluno__finance-detail { font-size: 10.5px; }
-  .card-aluno__indicador--frequencia .card-aluno__indicador-topo { align-items: flex-start; flex-direction: column; gap: 3px; }
-  .card-aluno__finance-icon { display: none; }
+  .card-aluno { min-height: 104px; padding: 15px 14px 15px 17px; gap: 12px; border-radius: 18px; }
+  .card-aluno__avatar { width: 46px; height: 46px; border-radius: 15px; font-size: 17px; }
+  .card-aluno__nome { font-size: 16px; }
+  .card-aluno__detalhe { font-size: 11.5px; }
+  .card-aluno__status { font-size: 10px; padding-inline: 7px; }
 }
 
-@media (max-width: 359px) {
-  .card-aluno__indicadores { grid-template-columns: 1fr; }
-  .card-aluno__indicador { min-height: 84px; }
+@media (max-width: 374px) {
+  .card-aluno__avatar { width: 42px; height: 42px; }
+  .card-aluno__seta { display: none; }
 }

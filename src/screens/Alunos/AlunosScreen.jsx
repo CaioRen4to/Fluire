@@ -18,15 +18,6 @@ import {
 } from '../../utils/situacaoFinanceira.js';
 import './AlunosScreen.css';
 
-const FILTROS = [
-  { id: 'todos', label: 'Todos', icone: 'group' },
-  { id: 'ativo', label: 'Ativos', icone: 'trending_up' },
-  { id: 'inativo', label: 'Inativos', icone: 'trending_down' },
-  { id: 'em-dia', label: 'Em dia', icone: 'verified' },
-  { id: 'inadimplente', label: 'Inadimplentes', icone: 'priority_high' },
-  { id: 'sem-plano', label: 'Sem plano', icone: 'person_off' },
-];
-
 const FINANCEIRO_INDISPONIVEL = {
   codigo: 'indisponivel',
   rotulo: 'Indisponível',
@@ -40,7 +31,6 @@ export default function AlunosScreen() {
   const [estado, setEstado] = useState('carregando');
   const [erro, setErro] = useState(null);
   const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState('todos');
   const [financeiroDisponivel, setFinanceiroDisponivel] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [nome, setNome] = useState('');
@@ -110,34 +100,12 @@ export default function AlunosScreen() {
   useInitialLoad(carregar);
 
   const termo = busca.trim().toLocaleLowerCase('pt-BR');
-  const filtrados = alunos.filter((aluno) => {
-    const combinaBusca = !termo
+  const filtrados = alunos.filter((aluno) => (
+    !termo
       || String(aluno.nome || '').toLocaleLowerCase('pt-BR').includes(termo)
-      || String(aluno.email || '').toLocaleLowerCase('pt-BR').includes(termo);
-    const ativo = aluno.ativoCalculado !== undefined
-      ? aluno.ativoCalculado
-      : aluno.ativo === true || aluno.ativo === 1;
-    const combinaFiltro = filtro === 'todos'
-      || (filtro === 'ativo' && ativo)
-      || (filtro === 'inativo' && !ativo)
-      || aluno.situacaoFinanceira?.codigo === filtro;
-    return combinaBusca && combinaFiltro;
-  });
-
-  const total = alunos.length;
-  const ativos = alunos.filter((a) => a.ativoCalculado !== undefined ? a.ativoCalculado : (a.ativo === true || a.ativo === 1)).length;
-  const emDia = alunos.filter((a) => a.situacaoFinanceira?.codigo === 'em-dia').length;
-  const inadimplentes = alunos.filter((a) => a.situacaoFinanceira?.codigo === 'inadimplente').length;
-  const semPlano = alunos.filter((a) => a.situacaoFinanceira?.codigo === 'sem-plano').length;
-
-  const totaisPorFiltro = {
-    todos: total,
-    ativo: ativos,
-    inativo: total - ativos,
-    'em-dia': emDia,
-    inadimplente: inadimplentes,
-    'sem-plano': semPlano,
-  };
+      || String(aluno.email || '').toLocaleLowerCase('pt-BR').includes(termo)
+      || String(aluno.telefone || '').toLocaleLowerCase('pt-BR').includes(termo)
+  ));
 
   const handleCriar = async (e) => {
     e.preventDefault();
@@ -157,7 +125,7 @@ export default function AlunosScreen() {
     if (estado === 'carregando') return <EstadoCarregando mensagem="Carregando alunos..." />;
     if (estado === 'erro') return <EstadoErro mensagem={erro} onTentarNovamente={recarregar} />;
     if (estado === 'vazio') return <EstadoVazio titulo="Nenhum aluno cadastrado" subtitulo="Cadastre o primeiro aluno para começar" onAcao={() => setModalOpen(true)} textoAcao="Novo aluno" />;
-    if (filtrados.length === 0) return <EstadoVazio titulo="Nenhum resultado" subtitulo="Ajuste a busca ou os filtros selecionados" icone="search_off" />;
+    if (filtrados.length === 0) return <EstadoVazio titulo="Nenhum resultado" subtitulo="Tente buscar por outro nome, e-mail ou telefone" icone="search_off" />;
     return (
       <div className="alunos-list">
         {filtrados.map((aluno, i) => (
@@ -171,33 +139,7 @@ export default function AlunosScreen() {
 
   return (
     <AppLayout titulo="Alunos">
-      <section className="alunos-resumo" aria-label="Resumo dos alunos">
-        <button type="button" className={`alunos-resumo-item alunos-resumo-item--total${filtro === 'todos' ? ' alunos-resumo-item--selecionado' : ''}`} onClick={() => setFiltro('todos')} aria-pressed={filtro === 'todos'}>
-          <span aria-hidden="true" className="material-icons-outlined alunos-resumo-icon">groups</span><span><strong>{total}</strong><small>Total de alunos</small></span>
-        </button>
-        <button type="button" className={`alunos-resumo-item alunos-resumo-item--ativo${filtro === 'ativo' ? ' alunos-resumo-item--selecionado' : ''}`} onClick={() => setFiltro('ativo')} aria-pressed={filtro === 'ativo'}>
-          <span aria-hidden="true" className="material-icons-outlined alunos-resumo-icon">trending_up</span><span><strong>{ativos}</strong><small>Frequência ativa</small></span>
-        </button>
-        <button type="button" className={`alunos-resumo-item alunos-resumo-item--inativo${filtro === 'inativo' ? ' alunos-resumo-item--selecionado' : ''}`} onClick={() => setFiltro('inativo')} aria-pressed={filtro === 'inativo'}>
-          <span aria-hidden="true" className="material-icons-outlined alunos-resumo-icon">trending_down</span><span><strong>{total - ativos}</strong><small>Frequência baixa</small></span>
-        </button>
-        <button type="button" className={`alunos-resumo-item alunos-resumo-item--em-dia${filtro === 'em-dia' ? ' alunos-resumo-item--selecionado' : ''}`} onClick={() => setFiltro('em-dia')} aria-pressed={filtro === 'em-dia'}>
-          <span aria-hidden="true" className="material-icons-outlined alunos-resumo-icon">verified</span><span><strong>{emDia}</strong><small>Financeiro em dia</small></span>
-        </button>
-        <button type="button" className={`alunos-resumo-item alunos-resumo-item--inadimplente${filtro === 'inadimplente' ? ' alunos-resumo-item--selecionado' : ''}`} onClick={() => setFiltro('inadimplente')} aria-pressed={filtro === 'inadimplente'}>
-          <span aria-hidden="true" className="material-icons-outlined alunos-resumo-icon">priority_high</span><span><strong>{inadimplentes}</strong><small>Inadimplentes</small></span>
-        </button>
-      </section>
-
-      {!financeiroDisponivel && estado === 'sucesso' && (
-        <div className="alunos-alerta" role="status">
-          <span aria-hidden="true" className="material-icons-outlined">cloud_off</span>
-          <div><strong>Situação financeira indisponível</strong><span>Os dados de frequência continuam atualizados. Tente recarregar em alguns instantes.</span></div>
-          <button type="button" onClick={recarregar}>Tentar novamente</button>
-        </div>
-      )}
-
-      <section className="alunos-controles" aria-label="Busca e filtros">
+      <section className="alunos-controles" aria-label="Busca e cadastro de alunos">
         <div className="alunos-controles-topo">
           <label className="alunos-search">
             <span aria-hidden="true" className="material-icons alunos-search-icon">search</span>
@@ -211,20 +153,18 @@ export default function AlunosScreen() {
             </button>
           )}
         </div>
-        <div className="alunos-filtros" aria-label="Filtrar alunos">
-          {FILTROS.map((item) => (
-            <button key={item.id} type="button" className={`alunos-filtro${filtro === item.id ? ' alunos-filtro--ativo' : ''}`} onClick={() => setFiltro(item.id)} aria-pressed={filtro === item.id} disabled={item.id !== 'todos' && totaisPorFiltro[item.id] === 0}>
-              <span aria-hidden="true" className="material-icons-outlined">{item.icone}</span>
-              <span>{item.label}</span>
-              <strong>{totaisPorFiltro[item.id]}</strong>
-            </button>
-          ))}
-        </div>
         <div className="alunos-lista-cabecalho">
           <div><strong>{filtrados.length}</strong> {filtrados.length === 1 ? 'aluno encontrado' : 'alunos encontrados'}</div>
-          <span><span aria-hidden="true" className="material-icons-outlined">info</span> Inadimplência considera mensalidades vencidas com saldo.</span>
         </div>
       </section>
+
+      {!financeiroDisponivel && estado === 'sucesso' && (
+        <div className="alunos-alerta" role="status">
+          <span aria-hidden="true" className="material-icons-outlined">cloud_off</span>
+          <div><strong>Situação financeira indisponível</strong><span>Os dados de frequência continuam atualizados. Tente recarregar em alguns instantes.</span></div>
+          <button type="button" onClick={recarregar}>Tentar novamente</button>
+        </div>
+      )}
       {conteudo()}
       <ModalFormulario
         titulo="Novo Aluno"

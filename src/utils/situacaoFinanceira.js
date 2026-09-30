@@ -79,6 +79,30 @@ export function situacaoFinanceiraDoAluno(mensalidades, alunoId, hojeISO) {
   };
 }
 
+export function planoAtualDoAluno(mensalidades, alunoId, hojeISO) {
+  const mesAtual = String(hojeISO || '').slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(mesAtual)) return null;
+
+  const mensalidadeAtual = (Array.isArray(mensalidades) ? mensalidades : [])
+    .filter((mensalidade) => (
+      String(mensalidade?.aluno_id) === String(alunoId)
+      && String(mensalidade?.competencia || '').slice(0, 7) === mesAtual
+      && mensalidade?.plano_nome
+    ))
+    .sort((a, b) => String(b.vencimento || '').localeCompare(String(a.vencimento || '')))[0];
+
+  if (!mensalidadeAtual) return null;
+
+  return {
+    id: mensalidadeAtual.plano_id,
+    nome: mensalidadeAtual.plano_nome,
+    valorCentavos: valorEmCentavos(mensalidadeAtual.valor),
+    vencimento: mensalidadeAtual.vencimento || null,
+    competencia: mensalidadeAtual.competencia || mesAtual,
+    statusPagamento: mensalidadeAtual.status_pagamento || 'pendente',
+  };
+}
+
 export function removerMensalidadesDuplicadas(respostas) {
   const unicas = new Map();
   for (const resposta of Array.isArray(respostas) ? respostas : []) {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   iniciosJanelasFinanceiras,
+  planoAtualDoAluno,
   removerMensalidadesDuplicadas,
   situacaoFinanceiraDoAluno,
 } from '../src/utils/situacaoFinanceira.js';
@@ -54,4 +55,29 @@ test('consolida respostas financeiras sem duplicar mensalidades', () => {
     { mensalidades: [{ id: 2 }, { id: 3 }] },
   ]);
   assert.deepEqual(resultado.map((item) => item.id), [1, 2, 3]);
+});
+
+test('identifica o plano do aluno pela mensalidade do mês atual', () => {
+  const mensalidades = [
+    { aluno_id: 3, competencia: '2026-08-01', plano_id: 1, plano_nome: 'Plano antigo', valor: '300.00' },
+    { aluno_id: 3, competencia: '2026-09-01', plano_id: 2, plano_nome: 'Pilates 2x', valor: '420.00', vencimento: '2026-09-10', status_pagamento: 'pago' },
+    { aluno_id: 4, competencia: '2026-09-01', plano_id: 3, plano_nome: 'Outro plano', valor: '500.00' },
+  ];
+
+  assert.deepEqual(planoAtualDoAluno(mensalidades, 3, '2026-09-30'), {
+    id: 2,
+    nome: 'Pilates 2x',
+    valorCentavos: 42000,
+    vencimento: '2026-09-10',
+    competencia: '2026-09-01',
+    statusPagamento: 'pago',
+  });
+});
+
+test('não reaproveita plano antigo como plano atual', () => {
+  const mensalidades = [
+    { aluno_id: 3, competencia: '2026-08-01', plano_id: 1, plano_nome: 'Plano encerrado', valor: '300.00' },
+  ];
+
+  assert.equal(planoAtualDoAluno(mensalidades, 3, '2026-09-30'), null);
 });
