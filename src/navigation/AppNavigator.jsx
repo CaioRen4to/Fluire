@@ -7,6 +7,7 @@ import FrequenciaScreen from '../screens/Frequencia/FrequenciaScreen';
 import HistoricoScreen from '../screens/Historico/HistoricoScreen';
 import PerfilScreen from '../screens/Perfil/PerfilScreen';
 import ProfessoresScreen from '../screens/Professores/ProfessoresScreen';
+import FinanceiroScreen from '../screens/Financeiro/FinanceiroScreen';
 
 export const appRoutes = [
   { path: '/dashboard', Screen: DashboardScreen },
@@ -19,4 +20,5 @@ export const appRoutes = [
   { path: '/historico', Screen: HistoricoScreen },
   { path: '/perfil', Screen: PerfilScreen },
   { path: '/professores', Screen: ProfessoresScreen },
+  { path: '/financeiro', Screen: FinanceiroScreen },
 ];

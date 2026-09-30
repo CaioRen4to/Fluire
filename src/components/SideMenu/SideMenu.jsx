@@ -11,6 +11,7 @@ const ITEMS = [
   { path: '/aulas', icon: 'event_note', label: 'Aulas' },
   { path: '/historico', icon: 'history', label: 'Auditoria' },
   { path: '/professores', icon: 'school', label: 'Professores' },
+  { path: '/financeiro', icon: 'account_balance_wallet', label: 'Financeiro' },
   { path: '/perfil', icon: 'person_outline', label: 'Perfil' },
 ];
 

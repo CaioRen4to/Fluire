@@ -14,6 +14,7 @@ const DESCRICOES = {
   frequencia: 'Controle de presença',
   historico: 'Atividades e registros da equipe',
   professores: 'Equipe e distribuição de aulas',
+  financeiro: 'Receitas, despesas e mensalidades',
   perfil: 'Sua conta de trabalho',
 };
 
