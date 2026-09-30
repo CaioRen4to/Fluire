@@ -1,24 +1,61 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import './BottomNav.css';
 
 const ITEMS = [
   { path: '/dashboard', icon: 'dashboard', iconActive: 'dashboard', label: 'Dashboard' },
-  { path: '/alunos', icon: 'people_outline', iconActive: 'people', label: 'Alunos' },
   { path: '/aulas', icon: 'event_note', iconActive: 'event_note', label: 'Aulas' },
+  { path: '/alunos', icon: 'people_outline', iconActive: 'people', label: 'Alunos' },
   { path: '/historico', icon: 'history', iconActive: 'history', label: 'Auditoria' },
   { path: '/perfil', icon: 'person_outline', iconActive: 'person', label: 'Perfil' },
 ];
 
+let ultimoIndiceAtivo = null;
+
 export default function BottomNav() {
   const location = useLocation();
+  const activeIndex = ITEMS.findIndex(
+    (item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
+  );
+  const [transicao] = useState(() => {
+    const indiceAnterior = ultimoIndiceAtivo ?? activeIndex;
+    return {
+      indiceAnterior,
+      animar: indiceAnterior >= 0 && activeIndex >= 0 && indiceAnterior !== activeIndex,
+    };
+  });
+
+  useEffect(() => {
+    ultimoIndiceAtivo = activeIndex >= 0 ? activeIndex : null;
+  }, [activeIndex]);
+
+  const navStyle = activeIndex >= 0
+    ? {
+        '--bottom-nav-indicator-from': `${transicao.indiceAnterior * 100}%`,
+        '--bottom-nav-indicator-to': `${activeIndex * 100}%`,
+      }
+    : undefined;
 
   return (
-    <nav className="bottom-nav" aria-label="Navegação principal">
-      {ITEMS.map((item) => {
-        const active = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+    <nav
+      className={`bottom-nav ${transicao.animar ? 'bottom-nav--transitioning' : ''}`}
+      aria-label="Navegação principal"
+      style={navStyle}
+    >
+      {activeIndex >= 0 && <span className="bottom-nav__active-indicator" aria-hidden="true" />}
+      {ITEMS.map((item, index) => {
+        const active = index === activeIndex;
         return (
-          <NavLink key={item.path} to={item.path} className={`bottom-nav__item ${active ? 'bottom-nav__item--active' : ''}`}>
-            <span aria-hidden="true" className="material-icons">{active ? item.iconActive : item.icon}</span>
+          <NavLink
+            key={item.path}
+            to={item.path}
+            aria-label={item.label}
+            aria-current={active ? 'page' : undefined}
+            className={`bottom-nav__item ${active ? 'bottom-nav__item--active' : ''}`}
+          >
+            <span className="bottom-nav__icon" aria-hidden="true">
+              <span className="material-icons">{active ? item.iconActive : item.icon}</span>
+            </span>
             <span className="bottom-nav__label">{item.label}</span>
           </NavLink>
         );
