@@ -23,9 +23,9 @@
   align-items: center;
   padding: var(--sp-md) var(--sp-lg);
   padding-top: max(var(--sp-md), env(safe-area-inset-top, 0px));
-  background: rgba(248, 239, 222, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
   border-bottom: 1px solid var(--color-border);
   gap: var(--sp-md);
   flex-shrink: 0;
@@ -137,7 +137,7 @@
     padding-left: var(--sp-xl);
     padding-right: var(--sp-xl);
     width: 100%;
-    max-width: 1320px;
+    max-width: 1440px;
     margin-inline: auto;
   }
 

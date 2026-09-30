@@ -1,0 +1,91 @@
+const MESES_POR_JANELA = 4;
+const JANELAS_RETROSPECTIVAS = 3;
+
+function mesISOComDeslocamento(referenciaISO, deslocamento) {
+  const match = String(referenciaISO || '').match(/^(\d{4})-(\d{2})/);
+  if (!match) return null;
+
+  const data = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1 + deslocamento, 1));
+  return `${data.getUTCFullYear()}-${String(data.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+export function iniciosJanelasFinanceiras(referenciaISO) {
+  const primeiroInicio = -(MESES_POR_JANELA * JANELAS_RETROSPECTIVAS - 1);
+  return Array.from(
+    { length: JANELAS_RETROSPECTIVAS },
+    (_, indice) => mesISOComDeslocamento(
+      referenciaISO,
+      primeiroInicio + indice * MESES_POR_JANELA,
+    ),
+  ).filter(Boolean);
+}
+
+export function valorEmCentavos(valor) {
+  if (typeof valor === 'number') {
+    return Number.isFinite(valor) ? Math.round(valor * 100) : 0;
+  }
+
+  const texto = String(valor ?? '').trim().replace(',', '.');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(texto)) return 0;
+  return Math.round(Number(texto) * 100);
+}
+
+export function situacaoFinanceiraDoAluno(mensalidades, alunoId, hojeISO) {
+  const doAluno = (Array.isArray(mensalidades) ? mensalidades : []).filter(
+    (mensalidade) => String(mensalidade?.aluno_id) === String(alunoId),
+  );
+
+  if (doAluno.length === 0) {
+    return {
+      codigo: 'sem-plano',
+      rotulo: 'Sem plano',
+      descricao: 'Nenhuma mensalidade gerada',
+      quantidadeVencidas: 0,
+      saldoVencidoCentavos: 0,
+    };
+  }
+
+  const vencidas = doAluno.filter((mensalidade) => {
+    const saldo = valorEmCentavos(mensalidade.saldo);
+    if (saldo <= 0 || mensalidade.status_pagamento === 'pago') return false;
+    return mensalidade.status_pagamento === 'vencido'
+      || Boolean(hojeISO && mensalidade.vencimento && mensalidade.vencimento < hojeISO);
+  });
+
+  if (vencidas.length > 0) {
+    const saldoVencidoCentavos = vencidas.reduce(
+      (total, mensalidade) => total + valorEmCentavos(mensalidade.saldo),
+      0,
+    );
+    return {
+      codigo: 'inadimplente',
+      rotulo: 'Inadimplente',
+      descricao: `${vencidas.length} ${vencidas.length === 1 ? 'mensalidade vencida' : 'mensalidades vencidas'}`,
+      quantidadeVencidas: vencidas.length,
+      saldoVencidoCentavos,
+    };
+  }
+
+  const proximaEmAberto = doAluno
+    .filter((mensalidade) => valorEmCentavos(mensalidade.saldo) > 0)
+    .sort((a, b) => String(a.vencimento || '').localeCompare(String(b.vencimento || '')))[0];
+
+  return {
+    codigo: 'em-dia',
+    rotulo: 'Em dia',
+    descricao: proximaEmAberto ? 'Sem pagamentos vencidos' : 'Mensalidades quitadas',
+    quantidadeVencidas: 0,
+    saldoVencidoCentavos: 0,
+  };
+}
+
+export function removerMensalidadesDuplicadas(respostas) {
+  const unicas = new Map();
+  for (const resposta of Array.isArray(respostas) ? respostas : []) {
+    const mensalidades = Array.isArray(resposta?.mensalidades) ? resposta.mensalidades : [];
+    for (const mensalidade of mensalidades) {
+      if (mensalidade?.id != null) unicas.set(String(mensalidade.id), mensalidade);
+    }
+  }
+  return [...unicas.values()];
+}

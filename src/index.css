@@ -8,15 +8,15 @@
   /* Cores Primárias */
   --color-primary: #eca31d;
   --color-primary-light: rgba(237, 202, 138, 0.53);
-  --color-bg: #f4dcb4;
-  --color-card: #fffaf2;
-  --color-surface-muted: #f8efde;
-  --color-border: rgba(119, 101, 64, 0.2);
+  --color-bg: #f5eee2;
+  --color-card: #fffdf8;
+  --color-surface-muted: #f7f1e6;
+  --color-border: rgba(104, 89, 61, 0.16);
   --color-bottom-bar: #f8e8b9;
 
   /* Textos */
-  --color-text-primary: #302c1d;
-  --color-text-secondary: #706a57;
+  --color-text-primary: #29271f;
+  --color-text-secondary: #6f695c;
   --color-text-light: #f8f8f8;
 
   /* Popup e Destaques */
@@ -39,6 +39,9 @@
   --color-ativo: #35b642;
   --color-em-andamento: #edc307;
   --color-lotado: rgba(255, 0, 0, 0.59);
+  --color-finance-ok: #2a9166;
+  --color-finance-overdue: #cd534a;
+  --color-finance-neutral: #b18737;
 
   /* Espaçamentos */
   --sp-xs: 4px;
@@ -57,17 +60,17 @@
   --radius-xxl: 24px;
 
   /* Sombras */
-  --shadow-card: 0 4px 10px rgba(0, 0, 0, 0.04);
-  --shadow-card-sm: 0 2px 6px rgba(0, 0, 0, 0.02);
-  --shadow-card-hover: 0 4px 14px rgba(48, 44, 29, 0.08);
+  --shadow-card: 0 8px 24px rgba(70, 56, 31, 0.06), 0 2px 6px rgba(70, 56, 31, 0.03);
+  --shadow-card-sm: 0 4px 14px rgba(70, 56, 31, 0.045);
+  --shadow-card-hover: 0 16px 36px rgba(70, 56, 31, 0.11), 0 4px 10px rgba(70, 56, 31, 0.04);
   --shadow-button: 0 2px 4px rgba(0, 0, 0, 0.04);
   --shadow-button-hover: 0 6px 20px rgba(236, 163, 29, 0.32);
   --shadow-modal: 0 10px 20px rgba(0, 0, 0, 0.1);
   --shadow-elevated: 0 5px 15px rgba(0, 0, 0, 0.1);
 
   /* Gradientes derivados da paleta existente */
-  --gradient-bg: linear-gradient(160deg, #f4dcb4 0%, #f8e8b9 60%, #f4dcb4 100%);
-  --gradient-card: linear-gradient(135deg, #fffaf2 0%, #fcf5e7 100%);
+  --gradient-bg: radial-gradient(circle at 82% 4%, rgba(236, 163, 29, 0.14), transparent 34%), linear-gradient(145deg, #faf7f0 0%, #f4ead8 56%, #f7efdF 100%);
+  --gradient-card: linear-gradient(145deg, rgba(255, 253, 248, 0.98) 0%, rgba(250, 246, 237, 0.98) 100%);
   --gradient-primary: linear-gradient(135deg, #eca31d 0%, #a37315 100%);
   --gradient-primary-soft: linear-gradient(135deg, rgba(236,163,29,0.18) 0%, rgba(163,115,21,0.08) 100%);
 

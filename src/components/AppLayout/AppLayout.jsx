@@ -9,7 +9,7 @@ import './AppLayout.css';
 
 const DESCRICOES = {
   dashboard: 'Visão geral do estúdio',
-  alunos: 'Cadastros e acompanhamento',
+  alunos: 'Frequência e saúde financeira da carteira',
   aulas: 'Agenda e organização de turmas',
   frequencia: 'Controle de presença',
   historico: 'Atividades e registros da equipe',
