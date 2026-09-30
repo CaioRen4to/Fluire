@@ -81,7 +81,7 @@
 }
 
 .side-menu__brand { display: flex; flex-direction: column; min-width: 0; }
-.side-menu__caption { font-size: 11px; color: var(--color-text-secondary); }
+.side-menu__caption { font-size: 13px; color: var(--color-text-secondary); }
 
 .side-menu__divider {
   height: 1px;

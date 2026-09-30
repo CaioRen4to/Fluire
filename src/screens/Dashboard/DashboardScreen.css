@@ -2,78 +2,78 @@
 .diario-boas-vindas { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 4px 0; }
 .diario-boas-vindas h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -1px; margin: 4px 0; color: #61421f; }
 .diario-boas-vindas p { color: var(--color-text-secondary); font-size: 14px; }
-.diario-boas-vindas .diario-data { font-size: 12px; text-transform: capitalize; }
+.diario-boas-vindas .diario-data { font-size: 14px; text-transform: capitalize; }
 .diario-atualizar { display: flex; align-items: center; gap: 8px; color: #765320; padding: 10px 12px; border: 1px solid rgba(119,101,64,.18); border-radius: 14px; background: rgba(255,250,242,.65); min-height: 44px; flex-shrink: 0; }
-.diario-atualizar > span:last-child { display: grid; gap: 2px; text-align: left; font-size: 12px; font-weight: 600; }
-.diario-atualizar small { font-size: 10px; font-weight: 400; color: var(--color-text-secondary); }
+.diario-atualizar > span:last-child { display: grid; gap: 2px; text-align: left; font-size: 14px; font-weight: 600; }
+.diario-atualizar small { font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
 .diario-resumo { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 18px 8px; border: 1px solid rgba(163,115,21,.2); border-radius: 18px; background: rgba(255,248,229,.55); }
 .diario-resumo > div { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 12px; padding: 0 12px; }
 .diario-resumo > div + div { border-left: 1px solid rgba(119,101,64,.18); }
 .diario-resumo .material-icons-outlined { color: var(--color-icon-active); font-size: 23px; grid-row: span 2; }
 .diario-resumo strong { font-size: 25px; line-height: 1.2; color: #61421f; font-variant-numeric: tabular-nums; }
-.diario-resumo span:last-child { font-size: 12px; color: var(--color-text-secondary); }
+.diario-resumo span:last-child { font-size: 14px; color: var(--color-text-secondary); }
 .diario-colunas { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 22px; align-items: start; }
 .diario-lateral { display: grid; gap: 22px; min-width: 0; }
 .diario-painel { padding: 24px; border: 1px solid var(--color-border); border-radius: 22px; background: var(--gradient-card); box-shadow: var(--shadow-card); min-width: 0; animation: fadeSlideUp .3s ease both; }
 .diario-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
 .diario-titulo h2 { font-size: 18px; letter-spacing: -.35px; line-height: 1.3; }
-.diario-sobretitulo { display: block; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #8a652d; margin-bottom: 5px; }
+.diario-sobretitulo { display: block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #8a652d; margin-bottom: 5px; }
 .diario-titulo > .material-icons-outlined { color: #a37315; font-size: 24px; }
-.diario-titulo a, .diario-link-acao, .diario-vazio a { display: inline-flex; gap: 6px; align-items: center; color: #805819; font-size: 12px; font-weight: 600; min-height: 44px; }
+.diario-titulo a, .diario-link-acao, .diario-vazio a { display: inline-flex; gap: 6px; align-items: center; color: #805819; font-size: 14px; font-weight: 600; min-height: 44px; }
 .diario-titulo a { flex-shrink: 0; }
 .diario-titulo a .material-icons-outlined, .diario-link-acao .material-icons-outlined, .diario-vazio a .material-icons-outlined { font-size: 17px; }
 .diario-proxima { display: flex; align-items: center; gap: 12px; padding: 17px; background: linear-gradient(120deg,#f5dfaa,#f7eacb); border: 1px solid rgba(163,115,21,.2); border-radius: 15px; margin-bottom: 12px; color: #6a481d; }
 .diario-proxima div { display: grid; gap: 3px; flex: 1; min-width: 0; }
-.diario-proxima small { font-size: 11px; }
+.diario-proxima small { font-size: 13px; }
 .diario-proxima strong { font-size: 16px; }
 .diario-aulas { list-style: none; }
 .diario-aulas > li { display: flex; gap: 16px; padding: 20px 0; }
 .diario-aulas > li + li { border-top: 1px solid rgba(119,101,64,.13); }
 .diario-horario { display: grid; align-content: start; gap: 3px; padding-top: 2px; flex: 0 0 48px; font-variant-numeric: tabular-nums; }
 .diario-horario strong { font-size: 15px; color: #775124; white-space: nowrap; }
-.diario-horario small { color: var(--color-text-secondary); font-size: 11px; }
+.diario-horario small { color: var(--color-text-secondary); font-size: 13px; }
 .diario-aula { flex: 1; min-width: 0; }
 .diario-aula-nome { display: block; font-size: 15px; font-weight: 650; padding-block: 3px; }
-.diario-aula p { font-size: 12px; color: var(--color-text-secondary); margin: 3px 0 8px; }
+.diario-aula p { font-size: 14px; color: var(--color-text-secondary); margin: 3px 0 8px; }
 .diario-aula-rodape { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
-.diario-status { display: inline-flex; padding: 3px 8px; border-radius: 99px; color: #756b58; background: rgba(119,101,64,.08); font-size: 10px; }
+.diario-status { display: inline-flex; padding: 3px 8px; border-radius: 99px; color: #756b58; background: rgba(119,101,64,.08); font-size: 12px; }
 .diario-status--andamento { color: #286a4e; background: rgba(42,145,102,.12); }
 .diario-status--agendada { color: #876327; background: rgba(236,163,29,.12); }
-.diario-aula-rodape a { display: inline-flex; align-items: center; color: #805819; font-size: 11px; min-height: 36px; font-weight: 600; }
+.diario-aula-rodape a { display: inline-flex; align-items: center; color: #805819; font-size: 13px; min-height: 36px; font-weight: 600; }
 .diario-aula-rodape a .material-icons-outlined { font-size: 17px; }
 .diario-aula-rodape .diario-chamada--pendente { color: #a34d28; }
-.diario-aula-rodape small { color: var(--color-text-secondary); font-size: 11px; }
-.diario-expandir { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px; background: rgba(236,163,29,.09); color: #805819; font-size: 12px; font-weight: 600; }
-.diario-nota { color: var(--color-text-secondary); font-size: 11px; margin-top: 14px; line-height: 1.6; }
+.diario-aula-rodape small { color: var(--color-text-secondary); font-size: 13px; }
+.diario-expandir { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px; background: rgba(236,163,29,.09); color: #805819; font-size: 14px; font-weight: 600; }
+.diario-nota { color: var(--color-text-secondary); font-size: 13px; margin-top: 14px; line-height: 1.6; }
 .diario-financeiro { background: linear-gradient(135deg,#fcf1d7,#f9e7bd); border-color: rgba(163,115,21,.24); }
 .diario-saldo { display: grid; gap: 4px; margin-bottom: 18px; }
-.diario-saldo > span { color: #7b6745; font-size: 12px; }
+.diario-saldo > span { color: #7b6745; font-size: 14px; }
 .diario-saldo strong { font-size: clamp(25px,2.5vw,32px); line-height: 1.2; font-weight: 650; color: #65431c; letter-spacing: -.7px; overflow-wrap: anywhere; }
 .diario-saldo strong.diario-negativo { color: #a1453e; }
 .diario-fluxo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-.diario-fluxo dt { color: var(--color-text-secondary); font-size: 11px; }
+.diario-fluxo dt { color: var(--color-text-secondary); font-size: 13px; }
 .diario-fluxo dd { font-size: 15px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
 .diario-cobranca { display: flex; gap: 10px; padding: 13px 0; margin-top: 18px; border-top: 1px solid rgba(119,101,64,.15); color: #3d7558; }
 .diario-cobranca--atencao { color: #9d522d; }
 .diario-cobranca > .material-icons-outlined { font-size: 20px; flex-shrink: 0; }
 .diario-cobranca div { display: grid; gap: 4px; }
-.diario-cobranca strong { font-size: 12px; font-weight: 600; }
-.diario-cobranca span { font-size: 11px; }
+.diario-cobranca strong { font-size: 14px; font-weight: 600; }
+.diario-cobranca span { font-size: 13px; }
 .diario-link-acao { display: flex; justify-content: space-between; margin-top: 10px; border-top: 1px solid rgba(119,101,64,.13); padding-top: 12px; }
 .diario-presenca { display: flex; gap: 14px; align-items: center; }
 .diario-presenca > strong { font-size: 32px; color: #427457; font-weight: 650; letter-spacing: -1px; flex-shrink: 0; white-space: nowrap; }
-.diario-presenca > span { color: var(--color-text-secondary); font-size: 12px; max-width: 210px; }
-.diario-presenca small { display: block; margin-top: 3px; font-size: 11px; }
+.diario-presenca > span { color: var(--color-text-secondary); font-size: 14px; max-width: 210px; }
+.diario-presenca small { display: block; margin-top: 3px; font-size: 13px; }
 .diario-progresso { height: 6px; border-radius: 99px; background: rgba(119,101,64,.1); margin: 14px 0 18px; overflow: hidden; }
 .diario-progresso span { display: block; height: 100%; background: #7aa98a; border-radius: inherit; }
-.diario-acompanhar h3 { font-size: 13px; }
-.diario-acompanhar p { font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 8px; }
+.diario-acompanhar h3 { font-size: 15px; }
+.diario-acompanhar p { font-size: 13px; color: var(--color-text-secondary); margin: 4px 0 8px; }
 .diario-acompanhar a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid rgba(119,101,64,.1); min-height: 44px; }
-.diario-acompanhar a strong { font-size: 12px; font-weight: 600; }
-.diario-acompanhar a span { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--color-text-secondary); font-size: 10px; }
+.diario-acompanhar a strong { font-size: 14px; font-weight: 600; }
+.diario-acompanhar a span { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--color-text-secondary); font-size: 12px; }
 .diario-acompanhar a .material-icons-outlined { font-size: 16px; }
-.diario-indisponivel { color: var(--color-text-secondary); font-size: 13px; padding: 12px 0; line-height: 1.6; }
-.diario-vazio { color: var(--color-text-secondary); padding: 35px 8px; text-align: center; font-size: 13px; }
+.diario-indisponivel { color: var(--color-text-secondary); font-size: 15px; padding: 12px 0; line-height: 1.6; }
+.diario-vazio { color: var(--color-text-secondary); padding: 35px 8px; text-align: center; font-size: 15px; }
 .diario-vazio > .material-icons-outlined { font-size: 36px; color: #b18c4d; margin-bottom: 10px; }
 .diario-vazio h3 { font-size: 16px; color: #71532e; margin-bottom: 6px; }
 .diario :is(a,button):hover { filter: brightness(.94); }
@@ -84,18 +84,18 @@
   .diario-colunas { gap: 16px; }
   .diario-boas-vindas { gap: 8px; }
   .diario-boas-vindas h2 { font-size: 26px; }
-  .diario-boas-vindas .diario-data { font-size: 10px; }
+  .diario-boas-vindas .diario-data { font-size: 12px; }
   .diario-atualizar { padding: 10px; }
   .diario-atualizar > span:last-child { display: none; }
   .diario-resumo { padding: 14px 2px; }
   .diario-resumo > div { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 5px; padding: 0 8px; }
   .diario-resumo .material-icons-outlined { display: none; }
   .diario-resumo strong { font-size: 23px; }
-  .diario-resumo span:last-child { font-size: 10px; max-width: 90px; }
+  .diario-resumo span:last-child { font-size: 12px; max-width: 90px; }
   .diario-painel { padding: 18px; border-radius: 18px; }
   .diario-titulo { gap: 8px; margin-bottom: 16px; }
   .diario-titulo h2 { font-size: 17px; }
-  .diario-titulo a { font-size: 11px; }
+  .diario-titulo a { font-size: 13px; }
   .diario-aulas > li { gap: 12px; padding: 16px 0; }
   .diario-proxima { padding: 13px; }
 }
@@ -103,5 +103,5 @@
   .diario-painel { padding: 14px; }
   .diario-titulo h2 { font-size: 15px; }
   .diario-horario { flex-basis: 42px; }
-  .diario-fluxo dd { font-size: 13px; }
+  .diario-fluxo dd { font-size: 15px; }
 }
