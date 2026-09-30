@@ -24,7 +24,13 @@ export async function registrar({ aulaId, alunoId, presente, dataPresenca }) {
     });
     const data = response.data;
     if (data && (data.aula_id || data.id)) {
-      return parseFrequencia(data);
+      return parseFrequencia({
+        ...data,
+        aula_id: data.aula_id ?? aulaId,
+        aluno_id: data.aluno_id ?? alunoId,
+        presente: data.presente ?? presente,
+        data_presenca: data.data_presenca ?? dataPresenca,
+      });
     }
     return { aulaId, alunoId, presente, dataPresenca };
   } catch (error) {

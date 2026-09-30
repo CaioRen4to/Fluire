@@ -20,7 +20,7 @@ export default function CardAluno({ aluno, onTap }) {
       <div className="card-aluno__info">
         <span className="card-aluno__nome">{aluno.nome}</span>
         <span className="card-aluno__detalhe">
-          {aluno.modalidade || aluno.email || aluno.telefone || '—'}
+          {aluno.email || aluno.telefone || '—'}
         </span>
       </div>
       <div className="card-aluno__freq">

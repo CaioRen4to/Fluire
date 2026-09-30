@@ -5,7 +5,8 @@ import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
 import * as usuariosService from '../../services/usuariosService';
 import * as aulasService from '../../services/aulasService';
-import { diaSemanaAtual, normalizarDia, inicial } from '../../utils';
+import { hojeISO, inicial } from '../../utils';
+import { aulaNaData, formatarDataAula } from '../../utils/dataAula.js';
 import './ProfessoresScreen.css';
 
 export default function ProfessoresScreen() {
@@ -32,8 +33,7 @@ export default function ProfessoresScreen() {
 
   const aulasDoProf = (profId) => aulas.filter((a) => a.usuarioId === profId);
   const aulasHojeDoProf = (profId) => {
-    const hoje = diaSemanaAtual();
-    return aulasDoProf(profId).filter((a) => normalizarDia(a.diaSemana) === normalizarDia(hoje));
+    return aulasDoProf(profId).filter((a) => aulaNaData(a, hojeISO()));
   };
 
   if (estado === 'carregando') return <AppLayout titulo="Professores"><EstadoCarregando mensagem="Carregando professores..." /></AppLayout>;
@@ -69,7 +69,7 @@ export default function ProfessoresScreen() {
                       <div key={a.id} className="prof-aula-item" onClick={() => navigate(`/aulas/${a.id}`)}>
                         <span aria-hidden="true" className="material-icons-outlined" style={{ fontSize: 18, color: 'var(--color-primary)' }}>event_note</span>
                         <span>{a.nome}</span>
-                        <span className="prof-aula-dia">{a.diaSemana} • {a.horarioInicio}</span>
+                        <span className="prof-aula-dia">{formatarDataAula(a)} • {a.horarioInicio}</span>
                       </div>
                     ))
                   )}
@@ -82,4 +82,3 @@ export default function ProfessoresScreen() {
     </AppLayout>
   );
 }
-

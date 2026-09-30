@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aulaNaData, camposDataAula, dataLocal, formatarDataAula } from '../src/utils/dataAula.js';
+import {
+  aulaNaData,
+  aulasNaData,
+  camposDataAula,
+  contagemAulasNaSemana,
+  dataLocal,
+  formatarDataAula,
+} from '../src/utils/dataAula.js';
 
 test('aula de 17/09 aparece somente nessa data, nunca nas outras quintas', () => {
   const aula = { data_aula: '2026-09-17', diaSemana: 'quinta-feira' };
@@ -36,4 +43,27 @@ test('mantém a data civil sem conversão UTC e valida anos bissextos', () => {
   assert.ok(dataLocal('2028-02-29'));
   assert.equal(dataLocal('2026-02-29'), null);
   assert.equal(formatarDataAula({}), 'Data não informada');
+});
+
+test('dashboard e professores consideram a data exata, não apenas o dia da semana', () => {
+  const aulas = [
+    { id: 1, data_aula: '2026-09-24', diaSemana: 'quinta-feira' },
+    { id: 2, data_aula: '2026-10-01', diaSemana: 'quinta-feira' },
+  ];
+
+  assert.deepEqual(aulasNaData(aulas, '2026-10-01').map((aula) => aula.id), [2]);
+});
+
+test('gráfico semanal ignora aulas de outras semanas', () => {
+  const aulas = [
+    { data_aula: '2026-09-28' },
+    { data_aula: '2026-10-01' },
+    { data_aula: '2026-10-05' },
+    { diaSemana: 'quinta-feira' },
+  ];
+
+  assert.deepEqual(
+    contagemAulasNaSemana(aulas, '2026-10-01'),
+    [1, 0, 0, 1, 0, 0, 0],
+  );
 });

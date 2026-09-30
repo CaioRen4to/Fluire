@@ -1,11 +1,8 @@
 import * as alunosService from './alunosService';
 import * as aulasService from './aulasService';
 import * as frequenciaService from './frequenciaService';
-
-const DIAS_SEMANA = {
-  1: 'segunda-feira', 2: 'terça-feira', 3: 'quarta-feira',
-  4: 'quinta-feira', 5: 'sexta-feira', 6: 'sábado', 7: 'domingo',
-};
+import { hojeISO } from '../utils/formatDate';
+import { aulasNaData, contagemAulasNaSemana } from '../utils/dataAula.js';
 
 export async function buscarDashboard() {
   // Ignora o endpoint /dashboard do backend (conforme Regra de Ouro) e faz o cálculo 100% no front-end
@@ -38,13 +35,8 @@ async function montarDashboardLocal() {
     frequencias = await frequenciaService.listar();
   } catch { /* ignore */ }
 
-  const hoje = new Date();
-  const diaSemanaTexto = DIAS_SEMANA[hoje.getDay() === 0 ? 7 : hoje.getDay()];
-  const aulasHoje = aulas.filter((a) =>
-    a.diaSemana.toLowerCase().trim() === diaSemanaTexto
-  );
-
-  const hojeStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  const hojeStr = hojeISO();
+  const aulasHoje = aulasNaData(aulas, hojeStr);
   const presentesHoje = frequencias.filter((f) =>
     f.dataPresenca.startsWith(hojeStr) && f.presente === 1
   ).length;
@@ -70,7 +62,7 @@ async function montarDashboardLocal() {
     aulasHoje: aulasHoje.length,
     emAndamento: 0, // Será calculado precisamente no DashboardPage.jsx
     frequenciaMedia: frequenciaMedia,
-    weeklyFrequency: frequenciaSemanalDeAulas(aulas),
+    weeklyFrequency: frequenciaSemanalDeAulas(aulas, hojeStr),
     todayClasses: aulasHoje.map((a) => ({
       id: a.id,
       title: a.nome,
@@ -86,18 +78,9 @@ async function montarDashboardLocal() {
   };
 }
 
-function frequenciaSemanalDeAulas(aulas) {
-  const diasNomes = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'];
+function frequenciaSemanalDeAulas(aulas, referenciaISO) {
   const diasSiglas = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-  const contagemSemana = [0, 0, 0, 0, 0, 0, 0];
-
-  for (const aula of aulas) {
-    const diaNorm = (aula.diaSemana || '').toLowerCase().trim();
-    const idx = diasNomes.indexOf(diaNorm);
-    if (idx !== -1) {
-      contagemSemana[idx]++;
-    }
-  }
+  const contagemSemana = contagemAulasNaSemana(aulas, referenciaISO);
 
   const max = Math.max(...contagemSemana, 0);
   return diasSiglas.map((day, i) => ({

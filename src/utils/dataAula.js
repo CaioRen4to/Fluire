@@ -15,6 +15,35 @@ export function aulaNaData(aula, iso) {
   return Boolean(dataLocal(iso)) && dataAulaISO(aula) === iso;
 }
 
+export function aulasNaData(aulas, iso) {
+  if (!Array.isArray(aulas)) return [];
+  return aulas.filter((aula) => aulaNaData(aula, iso));
+}
+
+export function contagemAulasNaSemana(aulas, referenciaISO) {
+  const referencia = dataLocal(referenciaISO);
+  const contagem = [0, 0, 0, 0, 0, 0, 0];
+  if (!referencia || !Array.isArray(aulas)) return contagem;
+
+  const deslocamento = referencia.getDay() === 0 ? 6 : referencia.getDay() - 1;
+  const inicio = new Date(
+    referencia.getFullYear(),
+    referencia.getMonth(),
+    referencia.getDate() - deslocamento,
+  );
+  const inicioUTC = Date.UTC(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
+
+  for (const aula of aulas) {
+    const data = dataLocal(dataAulaISO(aula));
+    if (!data) continue;
+    const dataUTC = Date.UTC(data.getFullYear(), data.getMonth(), data.getDate());
+    const indice = Math.round((dataUTC - inicioUTC) / 86400000);
+    if (indice >= 0 && indice < 7) contagem[indice] += 1;
+  }
+
+  return contagem;
+}
+
 export function camposDataAula(aula) {
   const iso = dataAulaISO(aula);
   const data = dataLocal(iso);

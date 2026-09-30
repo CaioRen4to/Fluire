@@ -6,9 +6,10 @@ import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/Esta
 import * as dashboardService from '../../services/dashboardService';
 import * as aulasService from '../../services/aulasService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
-import { mesAnoAtual } from '../../utils/formatDate';
-import { normalizarDia, isHorarioEmAndamento } from '../../utils/formatters';
-import { DIAS_SEMANA, DIAS_NOMES } from '../../constants/diasSemana';
+import { hojeISO, mesAnoAtual } from '../../utils/formatDate';
+import { isHorarioEmAndamento } from '../../utils/formatters';
+import { DIAS_NOMES } from '../../constants/diasSemana';
+import { aulasNaData } from '../../utils/dataAula.js';
 import './DashboardScreen.css';
 
 export default function DashboardScreen() {
@@ -47,8 +48,7 @@ export default function DashboardScreen() {
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
 
-  const diaSemanaHoje = () => { const dow = new Date().getDay(); return DIAS_SEMANA[dow === 0 ? 7 : dow]; };
-  const aulasHoje = aulas.filter((a) => normalizarDia(a.diaSemana) === normalizarDia(diaSemanaHoje()));
+  const aulasHoje = aulasNaData(aulas, hojeISO());
   const aulasHojeCount = aulasHoje.length;
   const emAndamento = aulasHoje.filter((a) => isHorarioEmAndamento(a.horarioInicio, a.horarioFim)).length;
 

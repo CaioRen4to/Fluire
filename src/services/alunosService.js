@@ -43,7 +43,6 @@ export async function atualizar(aluno) {
       nome: aluno.nome,
       email: aluno.email,
       telefone: aluno.telefone,
-      modalidade: aluno.modalidade,
       ativo: aluno.ativo,
       presencas: aluno.presencas,
       faltas: aluno.faltas,

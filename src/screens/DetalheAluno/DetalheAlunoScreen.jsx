@@ -31,7 +31,6 @@ export default function DetalheAlunoScreen() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
-  const [modalidade, setModalidade] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
 
@@ -57,7 +56,6 @@ export default function DetalheAlunoScreen() {
       setNome(alunoData.nome || '');
       setEmail(alunoData.email || '');
       setTelefone(alunoData.telefone || '');
-      setModalidade(alunoData.modalidade || '');
 
       // Mapa de dados detalhados das aulas
       const mapaAulas = new Map();
@@ -209,7 +207,7 @@ export default function DetalheAlunoScreen() {
     setErroFormulario('');
     setSalvando(true);
     try {
-      await alunosService.atualizar({ ...aluno, nome, email, telefone, modalidade });
+      await alunosService.atualizar({ ...aluno, nome, email, telefone });
       setEditOpen(false);
       navigate('/alunos', { replace: true });
     } catch (e) {
@@ -241,7 +239,7 @@ export default function DetalheAlunoScreen() {
         <div className="detalhe-aluno__card fade-slide-up">
           <div className="detalhe-aluno__avatar">{inicial(aluno.nome)}</div>
           <h2 className="detalhe-aluno__nome">{aluno.nome}</h2>
-          <span className="detalhe-aluno__sub">{aluno.modalidade || aluno.email}</span>
+          <span className="detalhe-aluno__sub">{aluno.email}</span>
           <div className={`detalhe-aluno__badge ${!isAlunoAtivo ? 'detalhe-aluno__badge--inativo' : ''}`}>
             {!isAlunoAtivo ? 'Inativo' : 'Ativo'}
           </div>
@@ -275,10 +273,6 @@ export default function DetalheAlunoScreen() {
           <div className="detalhe-aluno__row">
             <span aria-hidden="true" className="material-icons-outlined">phone</span>
             <div><small>Telefone</small><span>{aluno.telefone || '—'}</span></div>
-          </div>
-          <div className="detalhe-aluno__row">
-            <span aria-hidden="true" className="material-icons-outlined">category</span>
-            <div><small>Modalidade</small><span>{aluno.modalidade || '—'}</span></div>
           </div>
         </div>
 
@@ -368,11 +362,9 @@ export default function DetalheAlunoScreen() {
           <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
           <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" />
           <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" />
-          <InputPadrao label="Modalidade" value={modalidade} onChange={(e) => setModalidade(e.target.value)} icone="category" />
           </fieldset>
         </form>
       </ModalFormulario>
     </AppLayout>
   );
 }
-

@@ -71,7 +71,7 @@ export default function AlunosScreen() {
   useInitialLoad(carregar);
 
   const filtrados = busca.trim()
-    ? alunos.filter((a) => (a.nome || '').toLowerCase().includes(busca.trim().toLowerCase()) || (a.modalidade || '').toLowerCase().includes(busca.trim().toLowerCase()))
+    ? alunos.filter((a) => (a.nome || '').toLowerCase().includes(busca.trim().toLowerCase()))
     : alunos;
 
   const total = alunos.length;
@@ -138,4 +138,3 @@ export default function AlunosScreen() {
     </AppLayout>
   );
 }
-
