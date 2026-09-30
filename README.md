@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173. As alterações aparecem automaticamente durante o desenvolvimento. Ao executar `npm run dev`, o Vite carrega `.env.development`, que define `API_URL=http://127.0.0.1:5000` e tem prioridade sobre o endereço do Render no `.env`. Mantenha o backend Flask rodando localmente na porta 5000; se ele estiver desligado, as chamadas falham sem redirecionar para o Render.
+Abra http://localhost:5173. As alterações aparecem automaticamente durante o desenvolvimento. Ao executar `npm run dev`, o Vite carrega `.env.development`, que define `VITE_API_URL=http://127.0.0.1:5000` e tem prioridade sobre o endereço do Render no `.env`. Mantenha o backend Flask rodando localmente na porta 5000; se ele estiver desligado, as chamadas falham sem redirecionar para o Render.
 
 Se mudar a porta do backend, ajuste `.env.development` (ou use `.env.development.local` para uma configuração pessoal). Reinicie `npm run dev` após alterar arquivos `.env`. O build de produção (`npm run build`) não carrega `.env.development` e continua usando a URL configurada para produção.
 
@@ -17,7 +17,7 @@ Se mudar a porta do backend, ajuste `.env.development` (ou use `.env.development
 
 Importe o repositório `CaioRen4to/Fluire` em https://vercel.com/new. Use a raiz do repositório, framework **Vite**, comando de build `npm run build` e saída `dist`.
 
-Antes do deploy, adicione a variável `API_URL` com a URL HTTPS pública do backend no Render (sem `/login` ou outro endpoint no final). O cliente Axios já lê essa variável em `src/services/api.js`. O endereço local é apenas o fallback quando a variável não está definida; na Vercel, configure o valor em Production e, se usar prévias, em Preview. Alterar a variável exige um novo deploy.
+Antes do deploy, adicione a variável `VITE_API_URL` com a URL HTTPS pública do backend no Render (sem `/login` ou outro endpoint no final). O cliente Axios já lê essa variável em `src/services/api.js`. O endereço local é apenas o fallback quando a variável não está definida; na Vercel, configure o valor em Production e, se usar prévias, em Preview. Alterar a variável exige um novo deploy.
 
 O arquivo `vercel.json` configura o build e encaminha as rotas do React para `index.html`, permitindo abrir ou atualizar diretamente páginas como `/alunos` e `/dashboard`.
 
