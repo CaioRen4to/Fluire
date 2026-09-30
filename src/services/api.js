@@ -2,7 +2,7 @@ import axios from 'axios';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000',
+  baseURL: import.meta.env.API_URL || 'http://127.0.0.1:5000',
   timeout: 30000,
   headers: {
     'Accept': 'application/json',
