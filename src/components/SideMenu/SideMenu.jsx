@@ -49,7 +49,7 @@ export default function SideMenu({ open, onClose, permanente = false }) {
         </div>
         <div className="side-menu__divider" />
         <nav className="side-menu__nav">
-          {ITEMS.map((item) => {
+          {ITEMS.filter((item) => permanente || item.path !== '/financeiro').map((item) => {
             const active = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
             return (
               <NavLink

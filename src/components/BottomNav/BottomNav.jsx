@@ -7,7 +7,7 @@ const ITEMS = [
   { path: '/aulas', icon: 'event_note', iconActive: 'event_note', label: 'Aulas' },
   { path: '/alunos', icon: 'people_outline', iconActive: 'people', label: 'Alunos' },
   { path: '/historico', icon: 'history', iconActive: 'history', label: 'Auditoria' },
-  { path: '/perfil', icon: 'person_outline', iconActive: 'person', label: 'Perfil' },
+  { path: '/financeiro', icon: 'account_balance_wallet', iconActive: 'account_balance_wallet', label: 'Financeiro' },
 ];
 
 let ultimoIndiceAtivo = null;
