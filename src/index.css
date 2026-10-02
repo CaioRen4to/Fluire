@@ -9,15 +9,20 @@
   --color-primary: #eca31d;
   --color-primary-light: rgba(237, 202, 138, 0.53);
   --color-bg: #f4dcb4;
-  --color-card: #fffaf2;
-  --color-surface-muted: #f8efde;
+  --color-card: #f8ecd6;
+  --color-surface-muted: #f2e2c6;
+  --color-surface: var(--color-surface-muted);
+  --color-shell: rgba(248, 232, 185, 0.96);
   --color-border: rgba(119, 101, 64, 0.2);
   --color-bottom-bar: #f8e8b9;
 
   /* Textos */
   --color-text-primary: #302c1d;
-  --color-text-secondary: #706a57;
+  --color-text-secondary: #6b604c;
   --color-text-light: #f8f8f8;
+  --color-heading: #61421f;
+  --color-accent-text: #805819;
+  --color-eyebrow: #805c26;
 
   /* Popup e Destaques */
   --color-popup: #aaa365;
@@ -69,10 +74,10 @@
   --shadow-elevated: 0 5px 15px rgba(0, 0, 0, 0.1);
 
   /* Gradientes derivados da paleta existente */
-  --gradient-bg: linear-gradient(160deg, #f4dcb4 0%, #f8e8b9 60%, #f4dcb4 100%);
-  --gradient-card: linear-gradient(135deg, #fffaf2 0%, #fcf5e7 100%);
+  --gradient-bg: linear-gradient(160deg, #f4dcb4 0%, #f6e2b9 60%, #f4dcb4 100%);
+  --gradient-card: linear-gradient(135deg, #f8e9ce 0%, #f5e4c4 100%);
   --gradient-primary: linear-gradient(135deg, #eca31d 0%, #a37315 100%);
-  --gradient-primary-soft: linear-gradient(135deg, rgba(236,163,29,0.18) 0%, rgba(163,115,21,0.08) 100%);
+  --gradient-primary-soft: linear-gradient(135deg, rgba(236,163,29,0.14) 0%, rgba(163,115,21,0.06) 100%);
 
   /* Tipografia */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -333,7 +338,7 @@ img {
 }
 
 .select-wrapper__select option {
-  background: #f8f0e0;
+  background: var(--color-card);
   color: var(--color-text-primary);
   font-weight: 500;
   padding: 8px;
@@ -470,8 +475,9 @@ img {
   display: flex;
   align-items: center;
   gap: var(--sp-sm);
-  background: #3b82f6;
-  color: #fff;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
   padding: var(--sp-md) var(--sp-lg);
   border-radius: var(--radius-lg);
   font-size: var(--fs-body-md);
@@ -486,6 +492,7 @@ img {
 .toast-info__icone {
   font-size: 22px;
   flex-shrink: 0;
+  color: var(--color-icon-active);
 }
 
 .toast-info__texto {
@@ -580,7 +587,7 @@ img {
 }
 
 .feedback-card__icon--info {
-  background: #3b82f6;
+  background: var(--gradient-primary);
 }
 
 .feedback-card__titulo {
@@ -620,13 +627,13 @@ img {
   align-items: center;
   gap: var(--sp-sm);
   padding: var(--sp-sm) var(--sp-md);
-  background: rgba(59, 130, 246, 0.08);
+  background: var(--color-surface-muted);
   border-radius: var(--radius-md);
 }
 
 .feedback-card__info-icon {
   font-size: 20px;
-  color: #3b82f6;
+  color: var(--color-icon-active);
   flex-shrink: 0;
 }
 

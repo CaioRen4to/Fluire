@@ -40,7 +40,7 @@
 .detalhe-aula__card h2 {
   font-size: var(--fs-title-lg);
   font-weight: var(--fw-bold);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   letter-spacing: -0.3px;
 }
 
@@ -61,7 +61,7 @@
 .detalhe-aula__info h3 {
   font-size: var(--fs-title-md);
   font-weight: var(--fw-bold);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   margin-bottom: var(--sp-md);
 }
 

@@ -4,15 +4,12 @@ import { useAuth } from '../../hooks/useAuth';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando } from '../../components/EstadoVisual/EstadoVisual';
-import { BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
 import * as usuariosService from '../../services/usuariosService';
 import './PerfilScreen.css';
 
 export default function PerfilScreen() {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
-
-  // Estado do modal de exclusão de conta
   const [confirmaOpen, setConfirmaOpen] = useState(false);
   const [confirmaTxt, setConfirmaTxt] = useState('');
   const [excluindo, setExcluindo] = useState(false);
@@ -23,7 +20,6 @@ export default function PerfilScreen() {
     navigate('/login', { replace: true });
   };
 
-  // Abre o modal de confirmação e limpa estado anterior
   const abrirConfirma = () => {
     setConfirmaTxt('');
     setErroExclusao('');
@@ -31,7 +27,7 @@ export default function PerfilScreen() {
   };
 
   const fecharConfirma = () => {
-    if (excluindo) return; // impede fechar durante requisição
+    if (excluindo) return;
     setConfirmaOpen(false);
   };
 
@@ -55,116 +51,126 @@ export default function PerfilScreen() {
 
   if (!usuario) return <AppLayout titulo="Meu Perfil"><EstadoCarregando mensagem="Carregando perfil..." /></AppLayout>;
 
-  const tipoLabel = () => {
-    const t = usuario.tipo_usuario || usuario.tipoUsuario;
-    if (t === 1 || t === '1') return 'Administrador';
-    if (t === 2 || t === '2') return 'Professor';
-    return 'Usuário';
-  };
+  const tipo = usuario.tipo_usuario ?? usuario.tipoUsuario;
+  const papel = tipo === 2 || tipo === '2' ? 'Professor' : 'Administrador';
+  const partesNome = (usuario.nome || '').trim().split(/\s+/).filter(Boolean);
+  const iniciais = partesNome.length > 1
+    ? (partesNome[0][0] + partesNome[partesNome.length - 1][0]).toLocaleUpperCase('pt-BR')
+    : (partesNome[0]?.[0] || '').toLocaleUpperCase('pt-BR');
 
   return (
     <AppLayout titulo="Meu Perfil">
       <div className="perfil-content">
+        <section className="perfil-card fade-slide-up" aria-labelledby="perfil-identidade">
+          <span className="perfil-sobretitulo">Seu perfil</span>
+          <div className="perfil-avatar" aria-hidden="true">
+            {iniciais || <span className="material-icons-outlined">person</span>}
+          </div>
+          <h2 id="perfil-identidade" className="perfil-nome">{usuario.nome}</h2>
+          <span className="perfil-badge">
+            <span aria-hidden="true" className="material-icons-outlined">verified_user</span>
+            {papel}
+          </span>
+        </section>
 
-        {/* Card do avatar e nome */}
-        <div className="perfil-card fade-slide-up">
-          <div className="perfil-avatar">
-            <span aria-hidden="true" className="material-icons">person</span>
-          </div>
-          <h2 className="perfil-nome">{usuario.nome}</h2>
-          <span className="perfil-email">{usuario.email}</span>
-          <div className="perfil-badge">{tipoLabel()}</div>
-        </div>
+        <section className="perfil-info fade-slide-up" style={{ animationDelay: '50ms' }} aria-labelledby="perfil-conta">
+          <header className="perfil-section-header">
+            <div>
+              <span className="perfil-sobretitulo">Conta</span>
+              <h2 id="perfil-conta">Dados e acesso</h2>
+            </div>
+            <span aria-hidden="true" className="material-icons-outlined">manage_accounts</span>
+          </header>
 
-        {/* Informações da conta */}
-        <div className="perfil-info fade-slide-up" style={{ animationDelay: '50ms' }}>
-          <h3>Informações da Conta</h3>
-          <div className="perfil-row">
-            <span aria-hidden="true" className="material-icons-outlined">badge</span>
-            <div><small>ID</small><span>{usuario.id}</span></div>
+          <div className="perfil-email-row">
+            <span aria-hidden="true" className="material-icons-outlined perfil-row-icon">mail_outline</span>
+            <div>
+              <span className="perfil-campo-label">E-mail</span>
+              <p className="perfil-email">{usuario.email}</p>
+            </div>
           </div>
-          <div className="perfil-row">
-            <span aria-hidden="true" className="material-icons-outlined">mail</span>
-            <div><small>E-mail</small><span>{usuario.email}</span></div>
-          </div>
-          <div className="perfil-row">
-            <span aria-hidden="true" className="material-icons-outlined">person</span>
-            <div><small>Nome</small><span>{usuario.nome}</span></div>
-          </div>
-        </div>
 
-        {/* Ações normais */}
-        <div className="perfil-actions fade-slide-up" style={{ animationDelay: '100ms' }}>
-          <BotaoTexto texto="Sair da conta" cor="erro" onClick={handleLogout} />
-        </div>
-
-        {/* ===== Zona de Perigo ===== */}
-        <div className="perfil-danger-zone fade-slide-up" style={{ animationDelay: '150ms' }}>
-          <div className="perfil-danger-header">
-            <span aria-hidden="true" className="material-icons perfil-danger-icon">warning</span>
-            <span className="perfil-danger-title">Zona de Perigo</span>
+          <div className="perfil-sessao">
+            <div>
+              <h3>Sessão</h3>
+              <p>Encerre sua sessão quando terminar.</p>
+            </div>
+            <button type="button" className="perfil-logout-btn" onClick={handleLogout}>
+              <span aria-hidden="true" className="material-icons-outlined">logout</span>
+              Sair da conta
+            </button>
           </div>
-          <p className="perfil-danger-desc">
-            A exclusão remove <strong>seus dados de cadastro e acesso</strong> (nome, e-mail e senha) permanentemente. O histórico de ações realizadas por você será mantido no sistema para fins de registro e auditoria.
-          </p>
-          <button className="perfil-danger-btn" onClick={abrirConfirma}>
-            <span aria-hidden="true" className="material-icons">delete_forever</span>
+        </section>
+
+        <section className="perfil-danger-zone fade-slide-up" style={{ animationDelay: '100ms' }} aria-labelledby="perfil-exclusao">
+          <div>
+            <h2 id="perfil-exclusao">Excluir conta</h2>
+            <p>Remova permanentemente seus dados de cadastro e acesso.</p>
+          </div>
+          <button type="button" className="perfil-danger-btn" onClick={abrirConfirma}>
+            <span aria-hidden="true" className="material-icons-outlined">delete_outline</span>
             Excluir minha conta
           </button>
-        </div>
-
+        </section>
       </div>
 
-      {/* ===== Modal de Confirmação de Exclusão ===== */}
-      <ModalFormulario titulo="Excluir conta?" aberto={confirmaOpen} onFechar={fecharConfirma} ocupado={excluindo} rodape={<div className="perfil-modal-actions">
-              <button className="perfil-modal-cancel" onClick={fecharConfirma} disabled={excluindo}>
-                Cancelar
-              </button>
-              <button
-                className={`perfil-modal-delete ${excluindo ? 'perfil-modal-delete--loading' : ''}`}
-                onClick={handleExcluirConta}
-                disabled={excluindo || confirmaTxt.trim().toLowerCase() !== 'excluir'}
-              >
-                {excluindo
-                  ? <><span className="perfil-spinner" />Excluindo...</>
-                  : <><span aria-hidden="true" className="material-icons">delete_forever</span>Excluir conta</>
-                }
-              </button>
-            </div>}>
-            {/* Ícone de alerta */}
-            <div className="perfil-modal-alert-icon">
-              <span aria-hidden="true" className="material-icons">delete_forever</span>
-            </div>
-
-            <p className="perfil-modal-desc">
-              Seus dados de <strong>cadastro e acesso serão apagados</strong> do banco de dados. O histórico de atividades permanece registrado no sistema para outros usuários consultarem.
-            </p>
-
-            <div className="perfil-modal-confirm-field">
-              <label htmlFor="confirmar-exclusao" className="perfil-modal-confirm-label">
-                Para confirmar, digite <strong>excluir</strong> abaixo:
-              </label>
-              <input
-                className={`perfil-modal-confirm-input ${erroExclusao ? 'perfil-modal-confirm-input--erro' : ''}`}
-                id="confirmar-exclusao"
-                type="text"
-                value={confirmaTxt}
-                onChange={(e) => { setConfirmaTxt(e.target.value); setErroExclusao(''); }}
-                placeholder="excluir"
-                autoFocus
-                disabled={excluindo}
-              />
-              {erroExclusao && (
-                <span role="alert" className="perfil-modal-erro">
-                  <span aria-hidden="true" className="material-icons" style={{ fontSize: 15 }}>error</span>
-                  {erroExclusao}
-                </span>
-              )}
-            </div>
-
-
+      <ModalFormulario
+        titulo="Excluir conta?"
+        aberto={confirmaOpen}
+        onFechar={fecharConfirma}
+        ocupado={excluindo}
+        rodape={
+          <div className="perfil-modal-actions">
+            <button type="button" className="perfil-modal-cancel" onClick={fecharConfirma} disabled={excluindo}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className={'perfil-modal-delete' + (excluindo ? ' perfil-modal-delete--loading' : '')}
+              onClick={handleExcluirConta}
+              disabled={excluindo || confirmaTxt.trim().toLowerCase() !== 'excluir'}
+            >
+              {excluindo
+                ? <><span aria-hidden="true" className="perfil-spinner" />Excluindo...</>
+                : <><span aria-hidden="true" className="material-icons-outlined">delete_forever</span>Excluir conta</>
+              }
+            </button>
+          </div>
+        }
+      >
+        <div className="perfil-modal-alert-icon">
+          <span aria-hidden="true" className="material-icons-outlined">delete_forever</span>
+        </div>
+        <p className="perfil-modal-desc">
+          A exclusão é permanente. Seus dados de <strong>cadastro e acesso (nome, e-mail e senha) serão apagados</strong> do banco de dados.
+        </p>
+        <p className="perfil-modal-desc">
+          O histórico de ações realizadas por você permanece no sistema para registro e auditoria, e poderá ser consultado por outros usuários.
+        </p>
+        <div className="perfil-modal-confirm-field">
+          <label htmlFor="confirmar-exclusao" className="perfil-modal-confirm-label">
+            Para confirmar, digite <strong>excluir</strong> abaixo:
+          </label>
+          <input
+            className={'perfil-modal-confirm-input' + (erroExclusao ? ' perfil-modal-confirm-input--erro' : '')}
+            id="confirmar-exclusao"
+            type="text"
+            value={confirmaTxt}
+            onChange={(e) => { setConfirmaTxt(e.target.value); setErroExclusao(''); }}
+            placeholder="excluir"
+            autoFocus
+            disabled={excluindo}
+            aria-invalid={Boolean(erroExclusao)}
+            aria-describedby={erroExclusao ? 'perfil-exclusao-erro' : undefined}
+          />
+          {erroExclusao && (
+            <span id="perfil-exclusao-erro" role="alert" className="perfil-modal-erro">
+              <span aria-hidden="true" className="material-icons-outlined">error_outline</span>
+              {erroExclusao}
+            </span>
+          )}
+        </div>
       </ModalFormulario>
     </AppLayout>
   );
 }
-

@@ -41,9 +41,9 @@ export default function DashboardScreen() {
   }, []);
   const recarregar = () => { setErro(false); setTentativa((valor) => valor + 1); };
 
-  if (erro) return <AppLayout titulo="Dashboard"><EstadoErro mensagem="Não foi possível atualizar o painel." onTentarNovamente={recarregar} /></AppLayout>;
-  if (!dados || dados.tentativa !== tentativa || dados.referencia !== relogio.hoje) return <AppLayout titulo="Dashboard"><EstadoCarregando mensagem="Preparando o seu dia..." /></AppLayout>;
-  if (!dados.aulas && !dados.financeiro && !dados.alunos && !dados.frequencias) return <AppLayout titulo="Dashboard"><EstadoErro mensagem="Os dados do estúdio estão indisponíveis agora." onTentarNovamente={recarregar} /></AppLayout>;
+  if (erro) return <AppLayout titulo="Inicial"><EstadoErro mensagem="Não foi possível atualizar o painel." onTentarNovamente={recarregar} /></AppLayout>;
+  if (!dados || dados.tentativa !== tentativa || dados.referencia !== relogio.hoje) return <AppLayout titulo="Inicial"><EstadoCarregando mensagem="Preparando o seu dia..." /></AppLayout>;
+  if (!dados.aulas && !dados.financeiro && !dados.alunos && !dados.frequencias) return <AppLayout titulo="Inicial"><EstadoErro mensagem="Os dados do estúdio estão indisponíveis agora." onTentarNovamente={recarregar} /></AppLayout>;
 
   const agenda = montarAgenda(dados, relogio.hoje, relogio.hora);
   const semana = frequenciaDaSemana(dados.frequencias, dados.alunos, relogio.hoje);
@@ -57,11 +57,11 @@ export default function DashboardScreen() {
   const saudacao = relogio.hora < '12:00' ? 'Bom dia' : relogio.hora < '18:00' ? 'Boa tarde' : 'Boa noite';
   const financeiro = dados.financeiro;
 
-  return <AppLayout titulo="Dashboard">
+  return <AppLayout titulo="Inicial">
     <div className="diario">
       <header className="diario-boas-vindas">
         <div><p className="diario-data">{dataTexto}</p><h2>{saudacao}{usuario?.nome ? ', ' + usuario.nome.trim().split(' ')[0] : ''}.</h2><p>O seu estúdio, hoje.</p></div>
-        <button type="button" className="diario-atualizar" onClick={recarregar} aria-label="Atualizar dashboard"><Icone>refresh</Icone><span>Atualizar<small>Consultado às {atualizado}</small></span></button>
+        <button type="button" className="diario-atualizar" onClick={recarregar} aria-label="Atualizar tela inicial"><Icone>refresh</Icone><span>Atualizar<small>Consultado às {atualizado}</small></span></button>
       </header>
 
       <div className="diario-resumo" aria-label="Resumo de hoje">

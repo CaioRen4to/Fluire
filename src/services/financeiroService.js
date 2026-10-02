@@ -78,9 +78,53 @@ export async function criarPlano(payload) {
   );
 }
 
+export async function buscarPlano(id) {
+  return executar(
+    () => api.get(`/financeiro/planos/${id}`),
+    'Erro ao carregar o plano',
+  );
+}
+
+export async function atualizarPlano(id, payload) {
+  return executar(
+    () => api.put(`/financeiro/planos/${id}`, payload),
+    'Erro ao atualizar o plano',
+  );
+}
+
+export async function desativarPlano(id) {
+  return executar(
+    () => api.delete(`/financeiro/planos/${id}`),
+    'Erro ao desativar o plano',
+  );
+}
+
 export async function vincularPlano(alunoId, payload) {
   return executar(
     () => api.post(`/financeiro/alunos/${alunoId}/plano`, payload),
     'Erro ao vincular o plano ao aluno',
+  );
+}
+
+export async function listarVinculos(alunoId) {
+  return executar(
+    () => api.get(`/financeiro/alunos/${alunoId}/planos`),
+    'Erro ao carregar os planos do aluno',
+  );
+}
+
+export async function trocarPlanoAluno(alunoId, vinculoId, payload) {
+  return executar(
+    () => api.put(`/financeiro/alunos/${alunoId}/planos/${vinculoId}`, payload),
+    'Erro ao alterar o plano do aluno',
+  );
+}
+
+export async function cancelarVinculo(alunoId, vinculoId, aPartir) {
+  return executar(
+    () => api.delete(`/financeiro/alunos/${alunoId}/planos/${vinculoId}`, {
+      params: { a_partir: aPartir },
+    }),
+    'Erro ao cancelar o plano do aluno',
   );
 }

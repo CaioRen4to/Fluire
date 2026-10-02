@@ -50,7 +50,7 @@
   margin-top: var(--sp-xl);
   font-size: var(--fs-headline);
   font-weight: var(--fw-semibold);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   text-align: center;
   letter-spacing: -0.5px;
 }
@@ -81,12 +81,12 @@
 }
 
 .auth-layout__link:hover {
-  color: var(--color-text-secondary);
+  color: var(--color-accent-text);
 }
 
 .auth-layout__link-bold {
   font-weight: var(--fw-bold);
-  color: var(--color-text-primary);
+  color: var(--color-accent-text);
 }
 
 @media (max-width: 480px) {

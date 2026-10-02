@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import './BottomNav.css';
 
 const ITEMS = [
-  { path: '/dashboard', icon: 'dashboard', iconActive: 'dashboard', label: 'Dashboard' },
+  { path: '/dashboard', icon: 'dashboard', iconActive: 'dashboard', label: 'Inicial' },
   { path: '/aulas', icon: 'event_note', iconActive: 'event_note', label: 'Aulas' },
   { path: '/alunos', icon: 'people_outline', iconActive: 'people', label: 'Alunos' },
   { path: '/historico', icon: 'history', iconActive: 'history', label: 'Auditoria' },

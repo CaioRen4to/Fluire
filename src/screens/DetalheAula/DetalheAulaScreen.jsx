@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { isoToMaskedDate, maskedDateToISO } from '../../utils/inputMasks';
 import { useParams, useNavigate } from 'react-router-dom';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
@@ -121,7 +122,7 @@ export default function DetalheAulaScreen() {
       nome: aula.nome || '',
       horarioInicio: aula.horarioInicio || '',
       horarioFim: aula.horarioFim || '',
-      data: dataAulaISO(aula),
+      data: isoToMaskedDate(dataAulaISO(aula)),
       frequencia: aula.frequencia || 'Semanal',
       usuarioId: aula.usuarioId?.toString() || ''
     });
@@ -137,6 +138,8 @@ export default function DetalheAulaScreen() {
     try {
       const aulaData = {
         ...form,
+        data: maskedDateToISO(form.data),
+        data_aula: maskedDateToISO(form.data),
         usuarioId: form.usuarioId || '',
         id: idNumerico
       };
@@ -283,25 +286,25 @@ export default function DetalheAulaScreen() {
           />
           <InputPadrao
             label="Horário início"
-            hint="08:00"
             value={form.horarioInicio}
             onChange={(e) => setForm({ ...form, horarioInicio: e.target.value })}
             icone="schedule"
+            mask="horario"
           />
           <InputPadrao
             label="Horário fim"
-            hint="09:00"
             value={form.horarioFim}
             onChange={(e) => setForm({ ...form, horarioFim: e.target.value })}
             icone="schedule"
+            mask="horario"
           />
 
           <InputPadrao
             label="Data da aula"
-            type="date"
             value={form.data}
             onChange={(e) => setForm({ ...form, data: e.target.value })}
             icone="calendar_today"
+            mask="data"
             required
           />
 

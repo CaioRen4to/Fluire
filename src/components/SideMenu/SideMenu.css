@@ -76,7 +76,7 @@
 .side-menu__title {
   font-size: var(--fs-title-lg);
   font-weight: var(--fw-bold);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   letter-spacing: -0.3px;
 }
 
@@ -127,7 +127,7 @@
 
 /* Item ativo com pill de fundo + borda esquerda */
 .side-menu__item--active {
-  color: var(--color-icon-active);
+  color: var(--color-accent-text);
   font-weight: var(--fw-bold);
   background: rgba(236, 163, 29, 0.12);
   border-left: 3px solid var(--color-primary);

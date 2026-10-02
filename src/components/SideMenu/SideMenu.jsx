@@ -6,7 +6,7 @@ import logoFluire from '../../assets/images/logo-fluire.png';
 import './SideMenu.css';
 
 const ITEMS = [
-  { path: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
+  { path: '/dashboard', icon: 'dashboard', label: 'Inicial' },
   { path: '/alunos', icon: 'people_outline', label: 'Alunos' },
   { path: '/aulas', icon: 'event_note', label: 'Aulas' },
   { path: '/historico', icon: 'history', label: 'Auditoria' },
@@ -49,7 +49,7 @@ export default function SideMenu({ open, onClose, permanente = false }) {
         </div>
         <div className="side-menu__divider" />
         <nav className="side-menu__nav">
-          {ITEMS.filter((item) => permanente || item.path !== '/financeiro').map((item) => {
+          {ITEMS.map((item) => {
             const active = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
             return (
               <NavLink

@@ -178,7 +178,7 @@ export default function AlunosScreen() {
           {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
           <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" />
-          <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" />
+          <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" />
           </fieldset>
         </form>
       </ModalFormulario>

@@ -45,7 +45,7 @@ export default function LoginScreen() {
           <InputPadrao label="E-mail" hint="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" />
           <InputPadrao label="Senha" hint="••••••••" value={senha} onChange={(e) => setSenha(e.target.value)} icone="lock" obscureText />
           <div style={{ textAlign: 'right' }}>
-            <button type="button" className="auth-layout__link" onClick={() => navigate('/recuperar-senha')} style={{ fontSize: 13, color: '#999', fontWeight: 500, cursor: 'pointer' }}>
+            <button type="button" className="auth-layout__link" onClick={() => navigate('/recuperar-senha')} style={{ fontWeight: 500 }}>
               Esqueceu a senha?
             </button>
           </div>
@@ -58,4 +58,3 @@ export default function LoginScreen() {
     </>
   );
 }
-

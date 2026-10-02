@@ -28,7 +28,7 @@
 
 .card-aluno--em-dia::before { background: var(--color-finance-ok); }
 .card-aluno--inadimplente::before { background: var(--color-finance-overdue); }
-.card-aluno--indisponivel::before { background: #918979; }
+.card-aluno--indisponivel::before { background: var(--color-text-secondary); }
 
 .card-aluno:hover {
   transform: translateY(-2px);
@@ -61,7 +61,7 @@
 }
 
 .card-aluno__nome {
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   font-size: 17px;
   font-weight: var(--fw-bold);
   letter-spacing: -0.2px;
@@ -90,7 +90,7 @@
   gap: 4px;
   min-height: 25px;
   padding: 4px 8px;
-  color: #6f624b;
+  color: var(--color-text-secondary);
   background: rgba(119, 101, 64, 0.08);
   border: 1px solid rgba(119, 101, 64, 0.1);
   border-radius: 999px;
@@ -105,12 +105,12 @@
 .card-aluno__status--em-dia { color: #276d50; background: rgba(42, 145, 102, 0.09); border-color: rgba(42, 145, 102, 0.13); }
 .card-aluno__status--inativo,
 .card-aluno__status--inadimplente { color: #a1453e; background: rgba(205, 83, 74, 0.09); border-color: rgba(205, 83, 74, 0.14); }
-.card-aluno__status--sem-plano { color: #80642d; background: rgba(177, 135, 55, 0.1); border-color: rgba(177, 135, 55, 0.15); }
-.card-aluno__status--indisponivel { color: #716b60; background: rgba(113, 107, 96, 0.08); }
+.card-aluno__status--sem-plano { color: var(--color-accent-text); background: rgba(177, 135, 55, 0.1); border-color: rgba(177, 135, 55, 0.15); }
+.card-aluno__status--indisponivel { color: var(--color-text-secondary); background: rgba(113, 107, 96, 0.08); }
 
 .card-aluno__seta {
   flex: 0 0 auto;
-  color: #9b8d73;
+  color: var(--color-icon-inactive);
   font-size: 22px;
   transition: transform 180ms ease, color 180ms ease;
 }

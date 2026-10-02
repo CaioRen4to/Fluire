@@ -43,49 +43,79 @@ export default function HistoricoScreen() {
 
   const filtrados = filtro === 'todos' ? registros : registros.filter((r) => r.entidade === filtro);
 
-  if (estado === 'carregando') return <AppLayout titulo="Auditoria"><EstadoCarregando mensagem="Carregando auditoria..." /></AppLayout>;
-  if (estado === 'erro') return <AppLayout titulo="Auditoria"><EstadoErro mensagem={erro} onTentarNovamente={recarregar} /></AppLayout>;
-  if (estado === 'vazio') return <AppLayout titulo="Auditoria"><EstadoVazio titulo="Nenhum registro" subtitulo="Os registros de auditoria aparecerão aqui" icone="history" /></AppLayout>;
-
   return (
     <AppLayout titulo="Auditoria">
-      <div className="hist-filters">
-        {['todos', 'aluno', 'aula'].map((f) => (
-          <button key={f} className={`hist-filter ${filtro === f ? 'hist-filter--active' : ''}`} onClick={() => setFiltro(f)}>
-            {f === 'todos' ? 'Todos' : f === 'aluno' ? 'Alunos' : 'Aulas'}
-          </button>
-        ))}
-      </div>
-      <div className="hist-list">
-        {filtrados.map((r, i) => (
-          <div key={i} className="hist-item fade-slide-up" style={{ animationDelay: `${(i % 15) * 30}ms` }}>
-
-            <div className={`hist-icon ${r.acao === 'criacao' ? 'hist-icon--criacao' : 'hist-icon--atualizacao'}`}>
-              <span aria-hidden="true" className="material-icons-outlined">
-                {r.acao === 'criacao' ? 'add_circle_outline' : 'edit_note'}
-              </span>
+      <div className="hist-page">
+        <section className="hist-panel" aria-labelledby="hist-heading">
+          <header className="hist-panel-header">
+            <div className="hist-panel-heading">
+              <span className="hist-eyebrow">Histórico</span>
+              <h2 id="hist-heading">Atividade recente</h2>
+              <p>Criações e alterações de alunos e aulas.</p>
             </div>
-
-            <div className="hist-content">
-              <div className="hist-header">
-                <span className="hist-title">
-                  {r.entidade === 'aluno' ? 'Aluno' : 'Aula'} {r.acao === 'criacao' ? 'Criado(a)' : 'Atualizado(a)'}
-                </span>
-                <span className="hist-date">{formatarDataAuditoria(r.acao === 'criacao' ? r.dataCriacao : r.dataAtualizacao)}</span>
-              </div>
-
-              <div className="hist-body">
-                <span className="hist-subject">{r.titulo} {r.subtitulo ? `- ${r.subtitulo}` : ''}</span>
-              </div>
-
-              <div className="hist-footer">
-                <span aria-hidden="true" className="material-icons-outlined hist-user-icon">account_circle</span>
-                <span className="hist-user-name">Por: {r.acao === 'criacao' ? r.criadoPor : r.atualizadoPor}</span>
-              </div>
+            <div className="hist-filters" role="group" aria-label="Filtrar registros de auditoria">
+              {['todos', 'aluno', 'aula'].map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`hist-filter ${filtro === f ? 'hist-filter--active' : ''}`}
+                  aria-pressed={filtro === f}
+                  onClick={() => setFiltro(f)}
+                >
+                  {f === 'todos' ? 'Todos' : f === 'aluno' ? 'Alunos' : 'Aulas'}
+                </button>
+              ))}
             </div>
+          </header>
 
+          <div className="hist-panel-body" aria-busy={estado === 'carregando'}>
+            {estado === 'carregando' && <EstadoCarregando mensagem="Carregando auditoria..." />}
+            {estado === 'erro' && <EstadoErro mensagem={erro} onTentarNovamente={recarregar} />}
+            {estado === 'vazio' && (
+              <EstadoVazio titulo="Nenhum registro" subtitulo="Os registros de auditoria aparecerão aqui." icone="history" />
+            )}
+            {estado === 'sucesso' && filtrados.length === 0 && (
+              <EstadoVazio
+                titulo={`Nenhum registro de ${filtro === 'aluno' ? 'alunos' : 'aulas'}`}
+                subtitulo="Selecione Todos para ver as outras atividades."
+                icone="history"
+              />
+            )}
+            {estado === 'sucesso' && filtrados.length > 0 && (
+              <ol className="hist-list" aria-label="Registros de auditoria">
+                {filtrados.map((r, i) => (
+                  <li key={i} className="hist-item">
+                    <div className={`hist-icon hist-icon--${r.acao}`}>
+                      <span aria-hidden="true" className="material-icons-outlined">
+                        {r.acao === 'criacao' ? 'add_circle_outline' : 'edit_note'}
+                      </span>
+                    </div>
+
+                    <div className="hist-content">
+                      <h3 className="hist-subject">{r.titulo}</h3>
+                      {r.subtitulo && <p className="hist-subtitle">{r.subtitulo}</p>}
+                      <div className="hist-meta">
+                        <span className={`hist-action hist-action--${r.acao}`}>
+                          {r.entidade === 'aluno' ? 'Aluno' : 'Aula'}{' '}
+                          {r.acao === 'criacao'
+                            ? (r.entidade === 'aluno' ? 'criado' : 'criada')
+                            : (r.entidade === 'aluno' ? 'atualizado' : 'atualizada')}
+                        </span>
+                        <span className="hist-user-name">
+                          Por {r.acao === 'criacao' ? r.criadoPor : r.atualizadoPor}
+                        </span>
+                      </div>
+                    </div>
+
+                    <span className="hist-date">
+                      {formatarDataAuditoria(r.acao === 'criacao' ? r.dataCriacao : r.dataAtualizacao)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
-        ))}
+        </section>
       </div>
     </AppLayout>
   );

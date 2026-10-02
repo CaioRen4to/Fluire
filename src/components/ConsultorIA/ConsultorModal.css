@@ -52,7 +52,7 @@
 }
 .consultor-avatar .consultor-icon { font-size: 21px; }
 .consultor-header__texto { flex: 1; min-width: 0; }
-.consultor-header h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.4px; }
+.consultor-header h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.4px; color: var(--color-heading); }
 .consultor-fechar { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-secondary); }
 .consultor-fechar:hover { background: rgba(236, 163, 29, 0.12); }
 
@@ -68,7 +68,7 @@
 .consultor-boas-vindas { display: flex; flex-direction: column; align-items: center; text-align: center; margin-block: auto; flex-shrink: 0; }
 .consultor-boas-vindas__icone { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 20px; border-radius: var(--radius-xl); background: var(--color-primary-light); color: var(--color-icon-active); }
 .consultor-boas-vindas__icone .consultor-icon { font-size: 30px; }
-.consultor-boas-vindas h3 { margin-bottom: 8px; font-size: 21px; line-height: 1.3; letter-spacing: -0.6px; font-weight: 600; }
+.consultor-boas-vindas h3 { margin-bottom: 8px; font-size: 21px; line-height: 1.3; letter-spacing: -0.6px; font-weight: 600; color: var(--color-heading); }
 .consultor-intro { color: var(--color-text-secondary); font-size: 13px; line-height: 1.65; }
 
 .consultor-rodape { flex-shrink: 0; padding: 14px 20px max(14px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-border); background: var(--color-bottom-bar); }
@@ -82,7 +82,7 @@
 .consultor-conversa { display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; }
 .consultor-mensagem { max-width: 90%; border-radius: 18px 18px 18px 5px; padding: 14px 16px; background: var(--color-card); border: 1px solid var(--color-border); font-size: 14px; }
 .consultor-mensagem--usuario { align-self: flex-end; border-radius: 18px 18px 5px 18px; background: var(--color-bottom-bar); }
-.consultor-mensagem__autor { display: block; font-size: 10px; font-weight: 600; color: var(--color-icon-active); margin-bottom: 6px; }
+.consultor-mensagem__autor { display: block; font-size: 10px; font-weight: 600; color: var(--color-eyebrow); margin-bottom: 6px; }
 .consultor-mensagem p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .consultor-pensando { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-secondary); margin-top: 16px; }
 .consultor-pensando > span { width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); animation: pulse 1.2s ease infinite; }

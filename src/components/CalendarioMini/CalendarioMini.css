@@ -63,7 +63,7 @@
   text-align: center;
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-semibold);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   white-space: nowrap;
 }
 

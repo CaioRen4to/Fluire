@@ -1,0 +1,151 @@
+.reagendamento {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
+  background: var(--gradient-bg);
+}
+
+.reagendamento__container { width: 100%; max-width: 960px; margin: 0 auto; }
+.reagendamento-icone { width: 1em; height: 1em; font-size: 24px; display: inline-block; flex-shrink: 0; vertical-align: middle; }
+.reagendamento__header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--color-border); }
+.reagendamento__logo { width: 118px; height: auto; }
+.reagendamento__selo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--color-text-secondary); }
+.reagendamento__selo .reagendamento-icone { color: var(--color-icon-active); font-size: 20px; }
+.reagendamento__demo { display: flex; align-items: flex-start; gap: 8px; margin-top: 20px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-muted); font-size: 12px; color: var(--color-text-secondary); }
+.reagendamento__demo .reagendamento-icone { flex-shrink: 0; font-size: 18px; }
+.reagendamento__introducao { margin: 30px 0 24px; }
+.reagendamento__sobretitulo { display: block; margin-bottom: 8px; color: var(--color-eyebrow); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+.reagendamento__introducao h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.8px; line-height: 1.2; color: var(--color-heading); }
+.reagendamento__introducao > p { margin-top: 12px; font-size: 14px; color: var(--color-text-secondary); }
+.reagendamento__conteudo { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
+.reagendamento__painel { background: var(--gradient-card); border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); }
+.reagendamento__lateral { min-width: 0; }
+.reagendamento__aula-atual { padding: 24px; }
+.reagendamento__titulo-secao { display: flex; align-items: center; gap: 12px; }
+.reagendamento__titulo-secao h2 { font-size: 16px; font-weight: 600; color: var(--color-heading); }
+.reagendamento__titulo-secao p { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
+.reagendamento__icone-secao { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--gradient-primary-soft); color: var(--color-icon-active); }
+.reagendamento__icone-secao .reagendamento-icone { font-size: 21px; }
+.reagendamento-resumo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.reagendamento__aula-atual .reagendamento-resumo { margin-top: 20px; padding: 0; border: 0; background: transparent; }
+.reagendamento-resumo__rotulo { color: var(--color-text-secondary); font-size: 11px; font-weight: 600; }
+.reagendamento-resumo__data { font-size: 16px; font-weight: 600; text-transform: capitalize; }
+.reagendamento-resumo__horario { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; }
+.reagendamento-resumo__horario .reagendamento-icone { font-size: 18px; color: var(--color-icon-active); }
+.reagendamento-resumo__detalhe { color: var(--color-text-secondary); font-size: 12px; }
+.reagendamento-resumo--destaque { background: var(--gradient-primary-soft); border-color: var(--color-primary); }
+.reagendamento__aviso { display: flex; align-items: flex-start; gap: 7px; padding-top: 16px; margin-top: 20px; border-top: 1px solid var(--color-border); font-size: 12px; color: var(--color-text-secondary); }
+.reagendamento__aviso .reagendamento-icone { font-size: 17px; flex-shrink: 0; color: var(--color-icon-active); }
+.reagendamento__orientacao { display: flex; align-items: flex-start; gap: 10px; padding: 24px 12px 8px; color: var(--color-text-secondary); }
+.reagendamento__orientacao > .reagendamento-icone { flex-shrink: 0; font-size: 21px; margin-top: 2px; color: var(--color-icon-active); }
+.reagendamento__orientacao strong { color: var(--color-text-primary); font-size: 13px; font-weight: 600; }
+.reagendamento__orientacao p { font-size: 12px; margin-top: 4px; }
+.reagendamento__lateral > .botao-texto { font-size: 13px; }
+.reagendamento__opcoes { padding: 24px; min-width: 0; }
+.reagendamento__passo { width: 30px; height: 30px; border-radius: 50%; background: var(--gradient-primary-soft); border: 1px solid rgba(163, 115, 21, 0.2); display: grid; place-items: center; flex-shrink: 0; color: var(--color-icon-active); font-size: 13px; font-weight: 700; }
+.reagendamento__periodo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 20px 0 12px; }
+.reagendamento__periodo > span { font-size: 13px; font-weight: 500; }
+.reagendamento__navegacao-datas { display: flex; gap: 6px; }
+.reagendamento__navegacao-datas button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--color-surface-muted); color: var(--color-icon-active); }
+.reagendamento__navegacao-datas button:disabled { opacity: 0.4; cursor: not-allowed; }
+.reagendamento__navegacao-datas button:hover:not(:disabled) { background: var(--color-primary-light); }
+.reagendamento__datas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.reagendamento__dia { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 2px; min-height: 90px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-text-primary); transition: border-color 0.2s, background 0.2s; }
+.reagendamento__dia:hover { border-color: var(--color-icon-active); }
+.reagendamento__dia-semana { font-size: 11px; text-transform: capitalize; color: var(--color-text-secondary); }
+.reagendamento__dia strong { font-size: 20px; font-weight: 600; }
+.reagendamento__dia--selecionado { background: var(--color-primary); border-color: var(--color-primary); box-shadow: var(--shadow-button); }
+.reagendamento__dia--selecionado .reagendamento__dia-semana { color: var(--color-text-primary); }
+.reagendamento__dia-indicador { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.reagendamento__dia-indicador--vagas { background: var(--color-icon-active); }
+.reagendamento__dia--selecionado .reagendamento__dia-indicador--vagas { background: var(--color-text-primary); }
+.reagendamento__legenda { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--color-text-secondary); font-size: 11px; }
+.reagendamento__legenda > span { width: 5px; height: 5px; border-radius: 50%; background: var(--color-icon-active); }
+.reagendamento__horarios { border-top: 1px solid var(--color-border); margin-top: 24px; padding-top: 24px; }
+.reagendamento__horarios .reagendamento__titulo-secao p { text-transform: capitalize; }
+.reagendamento__sem-vagas { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 12px 16px; text-align: center; }
+.reagendamento__sem-vagas .reagendamento-icone { font-size: 36px; color: var(--color-icon-active); }
+.reagendamento__sem-vagas strong { font-size: 15px; font-weight: 600; }
+.reagendamento__sem-vagas p { font-size: 12px; color: var(--color-text-secondary); max-width: 320px; }
+.reagendamento__lista-aulas { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-top: 20px; border: 0; }
+.reagendamento__aula { display: flex; align-items: center; gap: 12px; padding: 16px; min-height: 78px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-card); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.reagendamento__aula:hover:not(.reagendamento__aula--lotada) { border-color: var(--color-icon-active); }
+.reagendamento__aula--selecionada { border-color: var(--color-primary); background: var(--gradient-primary-soft); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.reagendamento__aula input { appearance: none; width: 20px; height: 20px; flex-shrink: 0; border: 1.5px solid var(--color-icon-inactive); border-radius: 50%; cursor: inherit; }
+.reagendamento__aula input:checked { border: 6px solid var(--color-icon-active); background: var(--color-card); }
+.reagendamento__aula-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.reagendamento__aula-info > strong { font-weight: 600; font-size: 16px; }
+.reagendamento__aula-info > strong span { font-weight: 500; font-size: 13px; }
+.reagendamento__aula-info > span { font-size: 12px; color: var(--color-text-secondary); }
+.reagendamento__vagas { padding: 4px 8px; border-radius: 8px; background: rgba(42, 145, 102, 0.1); color: #286247; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+.reagendamento__vagas--lotada { background: var(--color-surface-muted); color: var(--color-text-secondary); }
+.reagendamento__aula--lotada { background: var(--color-surface-muted); cursor: not-allowed; }
+.reagendamento__aula--lotada .reagendamento__aula-info > strong { color: var(--color-text-secondary); }
+.reagendamento__confirmar { position: sticky; bottom: 16px; z-index: 10; display: flex; align-items: center; gap: 24px; margin-top: 24px; padding: 20px 24px; box-shadow: var(--shadow-elevated); }
+.reagendamento__confirmar > .botao-primario { width: auto; min-width: 260px; font-size: 14px; }
+.reagendamento__selecao { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.reagendamento__selecao > .reagendamento-icone { color: var(--color-icon-active); font-size: 24px; }
+.reagendamento__selecao strong { font-size: 13px; font-weight: 600; }
+.reagendamento__selecao p { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
+.reagendamento__modal-acoes { display: flex; flex-direction: column; gap: 8px; }
+.reagendamento__modal-acoes > .botao-texto { font-size: 13px; }
+.reagendamento__modal-texto { font-size: 14px; color: var(--color-text-secondary); }
+.reagendamento__troca { text-align: center; color: var(--color-icon-active); line-height: 1; }
+.reagendamento__nota { font-size: 12px; line-height: 1.6; color: var(--color-text-secondary); }
+.reagendamento__estado { max-width: 480px; margin: 32px auto 0; padding: 32px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.reagendamento__estado h1 { font-weight: 600; font-size: 26px; letter-spacing: -0.5px; line-height: 1.25; color: var(--color-heading); }
+.reagendamento__estado > p { font-size: 14px; color: var(--color-text-secondary); }
+.reagendamento__estado > .reagendamento__nota { font-size: 12px; }
+.reagendamento__estado .reagendamento-resumo { width: 100%; text-align: left; }
+.reagendamento__estado-icone { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--gradient-primary-soft); color: var(--color-icon-active); }
+.reagendamento__estado-icone .reagendamento-icone { font-size: 34px; }
+.reagendamento__estado-icone--sucesso { color: #286247; background: rgba(42, 145, 102, 0.12); }
+.reagendamento__rodape { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 32px; color: var(--color-text-secondary); text-align: center; font-size: 11px; }
+.reagendamento__rodape > span { font-size: 10px; }
+.reagendamento__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.reagendamento button:focus-visible, .reagendamento input:focus-visible { outline: 3px solid var(--color-icon-active); outline-offset: 3px; }
+.reagendamento h1[tabindex="-1"]:focus { outline: none; }
+
+@media (max-width: 760px) {
+  .reagendamento__conteudo { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .reagendamento__aula-atual { padding: 20px; }
+  .reagendamento__aula-atual .reagendamento-resumo { margin-top: 16px; }
+  .reagendamento__orientacao { padding: 16px 12px 0; }
+  .reagendamento__lateral > .botao-texto { margin-top: 4px; }
+  .reagendamento__confirmar { gap: 16px; padding: 16px; }
+  .reagendamento__confirmar > .botao-primario { min-width: 210px; }
+}
+
+@media (max-width: 520px) {
+  .reagendamento { padding-left: 16px; padding-right: 16px; }
+  .reagendamento__header { padding-bottom: 20px; gap: 12px; }
+  .reagendamento__logo { width: 100px; }
+  .reagendamento__selo { max-width: 135px; font-size: 11px; gap: 6px; }
+  .reagendamento__selo .reagendamento-icone { flex-shrink: 0; }
+  .reagendamento__introducao { margin-top: 24px; }
+  .reagendamento__introducao h1 { font-size: 28px; }
+  .reagendamento__introducao > p { font-size: 13px; }
+  .reagendamento__opcoes { padding: 20px 16px; }
+  .reagendamento__datas { gap: 5px; }
+  .reagendamento__dia { border-radius: 10px; min-height: 80px; }
+  .reagendamento__dia strong { font-size: 18px; }
+  .reagendamento__dia-semana { font-size: 10px; }
+  .reagendamento__aula { padding: 14px 12px; gap: 10px; }
+  .reagendamento__confirmar { flex-direction: column; align-items: stretch; gap: 12px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); margin-top: 20px; }
+  .reagendamento__confirmar > .botao-primario { min-width: 0; width: 100%; }
+  .reagendamento__estado { padding: 28px 20px; }
+  .reagendamento__demo { padding: 10px 12px; font-size: 11px; }
+}
+
+@media (max-width: 359px) {
+  .reagendamento { padding-left: 12px; padding-right: 12px; }
+  .reagendamento__opcoes { padding-left: 12px; padding-right: 12px; }
+  .reagendamento__aula-info > strong { font-size: 14px; }
+  .reagendamento__aula-info > strong span, .reagendamento__aula-info > span { font-size: 11px; }
+  .reagendamento__vagas { padding: 4px 6px; font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reagendamento .page-enter { animation: none; }
+  .reagendamento__dia, .reagendamento__aula { transition: none; }
+}

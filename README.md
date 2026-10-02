@@ -47,6 +47,16 @@ Remove-Item Env:CAPTURE_VISUAL
 
 As capturas de Alunos, detalhes da aula, dashboard e modal ficam em `artifacts/`, ignorado pelo Git. `test-results/` contém capturas e traces de testes que falharem; esses arquivos servem para diagnóstico, não como evidência de aprovação.
 
+## Reagendamento do aluno (interface pública)
+
+Abra `/reagendar/demo` para conferir a tela com dados fictícios. Ela funciona sem login, sem menu administrativo e sem chamadas à API. A prévia inclui a aula atual, 14 datas, horários com vagas, aulas lotadas desativadas, dias sem vagas, revisão da troca e resultado simulado. A seleção permanece apenas em memória; nenhuma aula real é alterada.
+
+As rotas `/reagendar` e `/reagendar/:token` também são públicas. Sem link, a tela orienta a abrir a mensagem do WhatsApp. Tokens diferentes de `demo` exibem indisponibilidade até a integração; não são considerados válidos pelo frontend. Não há atalho para esta tela na navegação administrativa.
+
+O backend deve resolver o token exclusivo para o aluno e a aula original, retornar datas e vagas elegíveis e confirmar a troca de forma atômica, revalidando disponibilidade, validade e uso do link. A interface está em `src/screens/ReagendamentoAluno/ReagendamentoAlunoScreen.jsx`; o formato dos dados de demonstração está em `reagendamentoDemo.js`. Os horários são `HH:mm`, as datas são `YYYY-MM-DD` e cada opção inclui `id`, `nome`, `professorNome` e `vagasDisponiveis`.
+
+Ao integrar, substituir a fonte demonstrativa e a confirmação local por um serviço público independente de `src/services/api.js`, cujos interceptores usam a sessão administrativa e redirecionam erros 401 para o login. Exibir o resultado somente depois da confirmação do servidor e tratar link inválido/expirado, falha de consulta e vaga ocupada durante a escolha. A automação do WhatsApp e a associação do link ao telefone ficam no backend.
+
 ## Consultor de Pilates (interface)
 
 O botão do consultor aparece nas telas internas, exceto em `/frequencia` e `/frequencia/:aulaId`. Em Alunos, ele compartilha um grupo de ações flutuantes com o cadastro, com espaço reservado no fim da página.

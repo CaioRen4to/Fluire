@@ -19,7 +19,7 @@
 .freq-aula-info-card h3 {
   font-size: var(--fs-title-lg);
   font-weight: var(--fw-bold);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   margin-bottom: var(--sp-md);
   border-bottom: 2px solid rgba(236, 163, 29, 0.25);
   padding-bottom: var(--sp-xs);
@@ -60,7 +60,7 @@
 
 .freq-data {
   font-size: var(--fs-body-md);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   font-weight: var(--fw-bold);
   margin-bottom: var(--sp-xs);
   border-left: 4px solid var(--color-primary);
@@ -177,7 +177,7 @@
 .freq-action-btn--inactive {
   opacity: 0.32;
   filter: grayscale(0.9);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--color-surface-muted);
   color: var(--color-text-secondary);
   box-shadow: none;
   border-color: transparent;
@@ -208,7 +208,7 @@
   background: rgba(48, 44, 29, 0.92);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #fff;
+  color: var(--color-text-light);
   padding: var(--sp-sm) var(--sp-lg);
   border-radius: var(--radius-lg);
   font-size: var(--fs-body-sm);

@@ -4,6 +4,7 @@ import Loading from '../components/Loading/Loading';
 import { authRoutes } from './AuthNavigator';
 import { appRoutes } from './AppNavigator';
 import ConsultorProvider from '../contexts/ConsultorProvider';
+import ReagendamentoAlunoScreen from '../screens/ReagendamentoAluno/ReagendamentoAlunoScreen';
 
 export function ProtectedRoute({ children }) {
   const { autenticado, loading } = useAuth();
@@ -38,6 +39,9 @@ export default function RootNavigator() {
     <BrowserRouter>
       <ConsultorProvider key={usuario?.id ?? 'visitante'}>
         <Routes>
+          <Route path="/reagendar" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />
+          <Route path="/reagendar/:token" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />
+
           {authRoutes.map(({ path, Screen }) => (
             <Route
               key={path}

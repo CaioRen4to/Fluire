@@ -42,7 +42,7 @@
 .estado-titulo {
   font-size: var(--fs-title-lg);
   font-weight: var(--fw-semibold);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   margin-bottom: var(--sp-xs);
 }
 

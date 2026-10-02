@@ -1,11 +1,12 @@
 import { useState, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
+import PlanosAlunoModal from '../../components/PlanosAluno/PlanosAlunoModal';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
-import BotaoPrimario, { BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
+import BotaoPrimario, { BotaoOutline, BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
 import * as alunosService from '../../services/alunosService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as aulasService from '../../services/aulasService';
@@ -41,6 +42,7 @@ export default function DetalheAlunoScreen() {
   const [estado, setEstado] = useState('carregando');
   const [erro, setErro] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [planosOpen, setPlanosOpen] = useState(false);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -231,6 +233,26 @@ export default function DetalheAlunoScreen() {
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
 
+  const recarregarFinanceiro = async () => {
+    const alunoIdInt = Number(id);
+    const referencia = hojeISO();
+    try {
+      const respostas = await Promise.all(iniciosJanelasFinanceiras(referencia).map((inicio) => (
+        financeiroService.listarMensalidades({ inicio, meses: 4, alunoId: alunoIdInt })
+      )));
+      const mensalidades = removerMensalidadesDuplicadas(respostas);
+      setFinanceiro({
+        disponivel: true,
+        plano: planoAtualDoAluno(mensalidades, alunoIdInt, referencia),
+        situacao: situacaoFinanceiraDoAluno(mensalidades, alunoIdInt, referencia),
+      });
+    } catch {
+      setFinanceiro({ disponivel: false, plano: null, situacao: null });
+      return false;
+    }
+    return true;
+  };
+
   const handleEditar = async (e) => {
     e.preventDefault();
     if (salvando) return;
@@ -340,6 +362,10 @@ export default function DetalheAlunoScreen() {
               </div>
             </div>
           )}
+          <div className="detalhe-aluno__plano-acoes">
+            <BotaoOutline texto="Gerenciar plano" icone="tune" onClick={() => setPlanosOpen(true)} />
+            <Link to={`/financeiro?alunoId=${encodeURIComponent(id)}&aba=mensalidades`}>Ver mensalidades<span aria-hidden="true" className="material-icons-outlined">arrow_forward</span></Link>
+          </div>
         </section>
 
         {/* Seção Histórico de Aulas */}
@@ -415,6 +441,8 @@ export default function DetalheAlunoScreen() {
         </div>
       </div>
 
+      {planosOpen && <PlanosAlunoModal alunoId={id} alunoNome={aluno.nome} onFechar={() => setPlanosOpen(false)} onAtualizado={recarregarFinanceiro} />}
+
       <ModalFormulario
         titulo="Editar Aluno"
         aberto={editOpen}
@@ -427,7 +455,7 @@ export default function DetalheAlunoScreen() {
           {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
           <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" />
-          <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" />
+          <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" />
           </fieldset>
         </form>
       </ModalFormulario>

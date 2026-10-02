@@ -64,6 +64,35 @@ export default function AulasScreen() {
   // Toggle do calendário recolhido (desktop e mobile)
   const [calOpen, setCalOpen] = useState(false);
   const calDropdownRef = useRef(null);
+  const diasRef = useRef(null);
+
+  // Mantém o dia selecionado visível ao trocar a data ou redimensionar a faixa.
+  useEffect(() => {
+    const faixa = diasRef.current;
+    if (!faixa) return;
+
+    const mostrarDiaSelecionado = () => {
+      const selecionado = faixa.querySelector('[aria-pressed="true"]');
+      if (!selecionado || !faixa.clientWidth) return;
+
+      const faixaRect = faixa.getBoundingClientRect();
+      const diaRect = selecionado.getBoundingClientRect();
+      const inicioVisivel = faixaRect.left + faixa.clientLeft;
+      const fimVisivel = inicioVisivel + faixa.clientWidth;
+      const margem = 4;
+
+      if (diaRect.left < inicioVisivel + margem) {
+        faixa.scrollLeft += diaRect.left - inicioVisivel - margem;
+      } else if (diaRect.right > fimVisivel - margem) {
+        faixa.scrollLeft += diaRect.right - fimVisivel + margem;
+      }
+    };
+
+    mostrarDiaSelecionado();
+    const observer = new ResizeObserver(mostrarDiaSelecionado);
+    observer.observe(faixa);
+    return () => observer.disconnect();
+  }, [selectedDate]);
 
   // Fecha o calendário ao clicar fora
   useEffect(() => {
@@ -289,7 +318,7 @@ export default function AulasScreen() {
             <span aria-hidden="true" className="material-icons">chevron_left</span>
           </button>
 
-          <div className="aulas-dias">
+          <div className="aulas-dias" ref={diasRef}>
             {DIAS.map((d, i) => {
               const data = new Date(
                 inicioSemanaAtiva.getFullYear(),
@@ -372,8 +401,8 @@ export default function AulasScreen() {
           <fieldset disabled={salvando} className="form-fields">
           {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <InputPadrao label="Nome da aula" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} icone="event_note" />
-          <InputPadrao label="Horário início" hint="08:00" value={form.horarioInicio} onChange={(e) => setForm({ ...form, horarioInicio: e.target.value })} icone="schedule" />
-          <InputPadrao label="Horário fim" hint="09:00" value={form.horarioFim} onChange={(e) => setForm({ ...form, horarioFim: e.target.value })} icone="schedule" />
+          <InputPadrao label="Horário início" value={form.horarioInicio} onChange={(e) => setForm({ ...form, horarioInicio: e.target.value })} icone="schedule" mask="horario" />
+          <InputPadrao label="Horário fim" value={form.horarioFim} onChange={(e) => setForm({ ...form, horarioFim: e.target.value })} icone="schedule" mask="horario" />
 
           {/* Data da aula com seletor via CalendarioMini */}
           <div className="input-padrao">

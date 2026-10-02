@@ -52,7 +52,7 @@
 .card-aula__nome {
   font-weight: var(--fw-semibold);
   font-size: var(--fs-body-lg);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   overflow-wrap: anywhere;
 }
 
