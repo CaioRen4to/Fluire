@@ -35,11 +35,6 @@ export default function LoginScreen() {
       <AuthLayout
         titulo="Bem-vindo ao Fluirê"
         subtitulo="Entre para continuar"
-        rodape={
-          <button type="button" className="auth-layout__link" onClick={() => navigate('/cadastro')}>
-            Não tem conta? <span className="auth-layout__link-bold">Cadastre-se</span>
-          </button>
-        }
       >
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
           <InputPadrao label="E-mail" hint="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" />

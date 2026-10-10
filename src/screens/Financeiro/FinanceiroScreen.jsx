@@ -190,19 +190,23 @@ export default function FinanceiroScreen() {
 
   useEffect(() => {
     let active = true;
-    carregar(() => active);
+    Promise.resolve().then(() => {
+      if (active) carregar(() => active);
+    });
     return () => { active = false; };
   }, [inicio, carregar]);
 
   useEffect(() => {
     const abaUrl = searchParams.get('aba');
     if (ABAS.some((item) => item.id === abaUrl)) {
-      setAba(abaUrl);
+      Promise.resolve().then(() => setAba(abaUrl));
     }
   }, [searchParams]);
 
   useEffect(() => {
-    if (alunoFiltro) setAlunoGestaoId(alunoFiltro);
+    if (alunoFiltro) {
+      Promise.resolve().then(() => setAlunoGestaoId(alunoFiltro));
+    }
   }, [alunoFiltro]);
 
   const recarregar = () => {
@@ -480,7 +484,7 @@ export default function FinanceiroScreen() {
     setModalPlano(true);
   };
 
-  const abrirEdicaoPlano = async (planoId) => {
+  const abrirEdicaoPlano = useCallback(async (planoId) => {
     const consulta = ++consultaPlanoRef.current;
     setPlanoEmEdicao(planoId);
     setErroPlano('');
@@ -497,7 +501,7 @@ export default function FinanceiroScreen() {
     } finally {
       if (consulta === consultaPlanoRef.current) setConsultandoPlano(false);
     }
-  };
+  }, []);
 
   const fecharPlano = () => {
     if (envioPlanoRef.current) return;
