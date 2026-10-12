@@ -1,4 +1,4 @@
-export function montarRegistros(alunos, aulas, mapaUsuarios, limite = 50) {
+export function montarRegistros(alunos = [], aulas = [], mapaUsuarios = {}, limite = 50, auditoria = []) {
   const registros = [];
 
   function adicionar(entidade, titulo, subtitulo, createdAt, createdBy, updatedAt, updatedBy) {
@@ -29,19 +29,36 @@ export function montarRegistros(alunos, aulas, mapaUsuarios, limite = 50) {
     }
   }
 
-  for (const aluno of alunos) {
+  for (const aluno of (alunos || [])) {
     adicionar('aluno', aluno.nome, aluno.email || aluno.telefone || '',
       aluno.created_at, aluno.created_by, aluno.updated_at, aluno.updated_by);
   }
 
-  for (const aula of aulas) {
+  for (const aula of (aulas || [])) {
     adicionar('aula', aula.nome, `${aula.horarioInicio} - ${aula.horarioFim}`,
       aula.createdAt, aula.createdBy, aula.updatedAt, aula.updatedBy);
   }
 
-  const dataReferencia = (registro) => (
-    registro.acao === 'criacao' ? registro.dataCriacao : registro.dataAtualizacao
-  );
+  for (const a of (auditoria || [])) {
+    if (a && a.acao === 'exclusao') {
+      const dataExclusao = parseData(a.criado_em);
+      registros.push({
+        entidade: a.entidade || 'aluno',
+        acao: 'exclusao',
+        titulo: a.titulo,
+        subtitulo: a.subtitulo || '',
+        deletadoPor: a.usuario_nome || nomeUsuario(a.usuario_id, mapaUsuarios),
+        dataExclusao,
+      });
+    }
+  }
+
+  const dataReferencia = (registro) => {
+    if (registro.acao === 'criacao') return registro.dataCriacao;
+    if (registro.acao === 'exclusao') return registro.dataExclusao;
+    return registro.dataAtualizacao;
+  };
+
   registros.sort((a, b) => (dataReferencia(b)?.getTime() ?? 0) - (dataReferencia(a)?.getTime() ?? 0));
   return registros.slice(0, limite);
 }

@@ -83,3 +83,66 @@ test('ordena alunos e aulas pela data da ação antes de aplicar o limite', () =
   assert.equal(registros[0].entidade, 'aula');
   assert.equal(registros[0].acao, 'criacao');
 });
+
+test('inclui registros de exclusão da auditoria para alunos e aulas com usuário e data', () => {
+  const dataExclusao = '2026-09-18T10:00:00.000Z';
+  const auditoria = [
+    {
+      id: 1,
+      entidade: 'aluno',
+      acao: 'exclusao',
+      entidade_id: 10,
+      titulo: 'Aluno Removido',
+      subtitulo: 'aluno@fluire.com',
+      usuario_id: 16,
+      usuario_nome: 'Caio',
+      criado_em: dataExclusao,
+    },
+    {
+      id: 2,
+      entidade: 'aula',
+      acao: 'exclusao',
+      entidade_id: 20,
+      titulo: 'Pilates Sexta',
+      subtitulo: '14:00 - 15:00',
+      usuario_id: null,
+      usuario_nome: null,
+      criado_em: '2026-09-18T11:00:00.000Z',
+    },
+  ];
+
+  const registros = montarRegistros([], [], usuarios, 10, auditoria);
+  assert.equal(registros.length, 2);
+  assert.equal(registros[0].acao, 'exclusao');
+  assert.equal(registros[0].titulo, 'Pilates Sexta');
+  assert.equal(registros[0].deletadoPor, 'Não informado');
+  assert.equal(registros[1].acao, 'exclusao');
+  assert.equal(registros[1].titulo, 'Aluno Removido');
+  assert.equal(registros[1].deletadoPor, 'Caio');
+  assert.equal(registros[1].dataExclusao.toISOString(), dataExclusao);
+});
+
+test('ordena exclusões cronologicamente junto com criações e edições', () => {
+  const exclusaoRecente = '2026-09-19T10:00:00.000Z';
+  const auditoria = [
+    {
+      id: 3,
+      entidade: 'aluno',
+      acao: 'exclusao',
+      titulo: 'Aluno Mais Recente',
+      criado_em: exclusaoRecente,
+      usuario_nome: 'Caio',
+    },
+  ];
+  const registros = montarRegistros(
+    [{ nome: 'Aluno Antigo', created_at: criacao, created_by: 16, updated_at: criacao }],
+    [],
+    usuarios,
+    5,
+    auditoria,
+  );
+  assert.equal(registros.length, 2);
+  assert.equal(registros[0].acao, 'exclusao');
+  assert.equal(registros[0].titulo, 'Aluno Mais Recente');
+  assert.equal(registros[1].acao, 'criacao');
+});

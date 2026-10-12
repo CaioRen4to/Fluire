@@ -1,16 +1,28 @@
+import api from './api';
 import * as alunosService from './alunosService';
 import * as aulasService from './aulasService';
 import * as usuariosService from './usuariosService';
 import { montarRegistros } from './historicoRegistros.js';
 
 export async function listarAtividades(limite = 50) {
-  const [alunos, aulas, mapaUsuarios] = await Promise.all([
+  const [alunos, aulas, mapaUsuarios, auditoria] = await Promise.all([
     alunosService.listar(),
     aulasService.listar(),
     carregarUsuarios(),
+    carregarAuditoria(limite),
   ]);
 
-  return montarRegistros(alunos, aulas, mapaUsuarios, limite);
+  return montarRegistros(alunos, aulas, mapaUsuarios, limite, auditoria);
+}
+
+async function carregarAuditoria(limite = 50) {
+  try {
+    const response = await api.get('/auditoria', { params: { limite } });
+    const data = response.data;
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
 }
 
 async function carregarUsuarios() {

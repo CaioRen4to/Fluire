@@ -53,7 +53,7 @@
 
 .hist-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   flex-shrink: 0;
   gap: 4px;
   padding: 4px;
@@ -65,13 +65,15 @@
 .hist-filter {
   min-width: 0;
   min-height: 44px;
-  padding: 10px 15px;
+  padding: 10px 12px;
   border: 1px solid transparent;
   border-radius: 10px;
   color: var(--color-text-secondary);
   font-size: 13px;
   font-weight: var(--fw-medium);
   transition: background 0.2s, color 0.2s, border-color 0.2s;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .hist-filter:hover {
@@ -136,6 +138,12 @@
   border-color: rgba(163, 115, 21, 0.12);
 }
 
+.hist-icon--exclusao {
+  color: #c0392b;
+  background: rgba(220, 53, 69, 0.12);
+  border-color: rgba(220, 53, 69, 0.16);
+}
+
 .hist-content {
   min-width: 0;
 }
@@ -183,6 +191,11 @@
 .hist-action--atualizacao {
   color: var(--color-accent-text);
   background: rgba(236, 163, 29, 0.09);
+}
+
+.hist-action--exclusao {
+  color: #c0392b;
+  background: rgba(220, 53, 69, 0.09);
 }
 
 .hist-user-name {
@@ -236,6 +249,10 @@
 
   .hist-panel-heading h2 {
     font-size: 20px;
+  }
+
+  .hist-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .hist-filter {
