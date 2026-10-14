@@ -302,20 +302,14 @@ export default function FrequenciaScreen() {
         {/* Cabeçalho Limpo e Focado da Turma (Sem seletor de turmas, sem duplicidades) */}
         {aulaInfo ? (
           <section className="freq-class-header fade-slide-up" aria-label="Informações da turma">
-            <div className="freq-class-title-row">
+            <div className="freq-class-header-top">
               <div className="freq-class-icon-badge" aria-hidden="true">
                 <span className="material-icons">groups</span>
               </div>
               <div className="freq-class-title-wrap">
-                <h2 className="freq-class-title">{aulaInfo.nome}</h2>
                 <span className="freq-class-subtext">Chamada de Presença</span>
+                <h2 className="freq-class-title">{aulaInfo.nome}</h2>
               </div>
-              {jaGravadaNoBanco && (
-                <div className="freq-meta-badge freq-meta-badge--recorded" title="Chamada já gravada no sistema">
-                  <span aria-hidden="true" className="material-icons">verified</span>
-                  <span>Chamada realizada</span>
-                </div>
-              )}
             </div>
 
             <div className="freq-class-metadata">
@@ -329,10 +323,17 @@ export default function FrequenciaScreen() {
                 <span>{formatarDataAula(aulaInfo)}</span>
               </div>
 
-              <div className="freq-meta-badge" title="Professor da turma">
+              <div className="freq-meta-badge freq-meta-badge--prof" title="Professor da turma">
                 <span aria-hidden="true" className="material-icons">person</span>
                 <span>{professorNome}</span>
               </div>
+
+              {jaGravadaNoBanco && (
+                <div className="freq-meta-badge freq-meta-badge--recorded" title="Chamada já gravada no sistema">
+                  <span aria-hidden="true" className="material-icons">verified</span>
+                  <span>Chamada realizada</span>
+                </div>
+              )}
             </div>
           </section>
         ) : (
@@ -611,7 +612,8 @@ export default function FrequenciaScreen() {
                   ) : (
                     <>
                       <span aria-hidden="true" className="material-icons">save</span>
-                      <span>Salvar Frequência</span>
+                      <span className="freq-btn-save-label-full">Salvar Frequência</span>
+                      <span className="freq-btn-save-label-short">Salvar</span>
                     </>
                   )}
                 </button>

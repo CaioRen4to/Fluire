@@ -59,7 +59,7 @@
 .freq-class-header {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-sm);
+  gap: 10px;
   background: var(--gradient-card);
   padding: 14px var(--sp-md);
   border-radius: var(--radius-xl);
@@ -68,7 +68,7 @@
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.freq-class-title-row {
+.freq-class-header-top {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -99,32 +99,35 @@
   flex-direction: column;
 }
 
+.freq-class-subtext {
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-eyebrow);
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
 .freq-class-title {
-  font-size: 18.5px;
+  font-size: clamp(16.5px, 4.5vw, 20px);
   font-weight: var(--fw-bold);
   color: var(--color-heading);
   letter-spacing: -0.3px;
-  line-height: 1.2;
+  line-height: 1.25;
   margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
-
-.freq-class-subtext {
-  font-size: 12px;
-  font-weight: var(--fw-medium);
-  color: var(--color-text-secondary);
-  margin-top: 1px;
-}
-
 
 /* Badges de Metadados da Aula */
 .freq-class-metadata {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-xs);
+  gap: 6px;
+  margin-top: 2px;
 }
 
 .freq-meta-badge {
@@ -135,13 +138,14 @@
   border-radius: var(--radius-sm);
   background: rgba(119, 101, 64, 0.08);
   color: var(--color-text-secondary);
-  font-size: var(--fs-body-sm);
+  font-size: 12px;
   font-weight: var(--fw-medium);
   border: 1px solid rgba(119, 101, 64, 0.12);
+  line-height: 1.2;
 }
 
 .freq-meta-badge .material-icons {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--color-icon-inactive);
 }
 
@@ -165,6 +169,11 @@
 .freq-meta-badge--recorded .material-icons {
   color: #2a9166;
 }
+
+.freq-meta-badge--prof {
+  max-width: 100%;
+}
+
 
 /* =========================================================
    2. CARD ESPECIAL: PRESENÇA DO ALUNO LOGADO
@@ -462,13 +471,17 @@
 }
 
 .freq-student-name {
-  font-size: var(--fs-title-md);
+  font-size: clamp(14px, 3.8vw, 15.5px);
   font-weight: var(--fw-bold);
   color: var(--color-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
   letter-spacing: -0.2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 .freq-badge-self {
@@ -860,19 +873,22 @@
    8. MEDIA QUERIES & RESPONSIVIDADE (360px, 390px, 412px, Desktop)
    ========================================================= */
 
-/* Dispositivos pequenos (360px até 375px) */
-@media (max-width: 374px) {
-  .freq-segment-label {
-    display: none; /* No 360px exibe apenas o ícone garantindo target 44px */
-  }
+/* =========================================================
+   8. MEDIA QUERIES & RESPONSIVIDADE (360px, 390px, 412px, Desktop)
+   ========================================================= */
 
-  .freq-segment-btn {
-    padding: 0 10px;
-    min-width: 44px;
-  }
+.freq-btn-save-label-short {
+  display: none;
+}
 
-  .freq-btn-reset-label {
+/* Dispositivos compactos (<= 380px) */
+@media (max-width: 380px) {
+  .freq-btn-save-label-full {
     display: none;
+  }
+
+  .freq-btn-save-label-short {
+    display: inline;
   }
 
   .freq-changes-text {
@@ -882,12 +898,40 @@
   .freq-btn-save {
     padding: 0 14px;
     font-size: 13.5px;
+    min-height: 44px;
+  }
+
+  .freq-btn-reset {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .freq-sticky-inner {
+    padding: 6px 10px;
+    gap: 6px;
   }
 
   .freq-avatar {
     width: 38px;
     height: 38px;
-    font-size: 13px;
+    font-size: 13.5px;
+  }
+
+  .freq-segment-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+    min-width: 44px;
+  }
+}
+
+/* Telas ultra-estreitas (<= 330px) */
+@media (max-width: 330px) {
+  .freq-segment-label {
+    display: none;
+  }
+
+  .freq-btn-reset-label {
+    display: none;
   }
 }
 
@@ -906,3 +950,4 @@
     padding-bottom: 120px;
   }
 }
+
