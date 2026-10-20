@@ -3,50 +3,53 @@
    Migrado de Flutter (tema.dart + tema_app.dart)
    ======================================== */
 
-/* --- CSS Custom Properties --- */
+/* --- CSS Custom Properties (Modo Claro Fluirê enriquecido, quente e sem aspecto esbranquiçado) --- */
 :root {
-  /* Cores Primárias */
-  --color-primary: #eca31d;
-  --color-primary-light: rgba(237, 202, 138, 0.53);
-  --color-bg: #f4dcb4;
-  --color-card: #f8ecd6;
-  --color-surface-muted: #f2e2c6;
+  color-scheme: light;
+
+  /* Cores Primárias e Superfícies */
+  --color-primary: #e59a14;
+  --color-primary-dark: #9c680c;
+  --color-primary-light: rgba(232, 174, 68, 0.5);
+  --color-bg: #ecd09c;
+  --color-card: #f4dfba;
+  --color-surface-muted: #e8cd9e;
   --color-surface: var(--color-surface-muted);
-  --color-shell: rgba(248, 232, 185, 0.96);
-  --color-border: rgba(119, 101, 64, 0.2);
-  --color-bottom-bar: #f8e8b9;
+  --color-shell: rgba(240, 214, 166, 0.96);
+  --color-border: rgba(128, 94, 36, 0.26);
+  --color-bottom-bar: #f0d6a4;
 
   /* Textos */
-  --color-text-primary: #302c1d;
-  --color-text-secondary: #6b604c;
+  --color-text-primary: #2c2315;
+  --color-text-secondary: #635035;
   --color-text-light: #f8f8f8;
-  --color-heading: #61421f;
-  --color-accent-text: #805819;
-  --color-eyebrow: #805c26;
+  --color-heading: #543612;
+  --color-accent-text: #7a4f0e;
+  --color-eyebrow: #7b5316;
 
   /* Popup e Destaques */
-  --color-popup: #aaa365;
-  --color-divider: #f8f2a1;
-  --color-shadow: rgba(48, 48, 39, 0.16);
+  --color-popup: #9e8f52;
+  --color-divider: #eedb82;
+  --color-shadow: rgba(48, 38, 20, 0.18);
 
   /* Ícones Bottom Navigation */
-  --color-icon-active: #a37315;
-  --color-icon-inactive: #776540;
+  --color-icon-active: #9c680c;
+  --color-icon-inactive: #705932;
 
   /* Botões Específicos */
-  --color-btn-presente: rgba(131, 185, 5, 0.86);
-  --color-btn-falta: rgba(237, 114, 20, 0.82);
+  --color-btn-presente: rgba(38, 127, 88, 0.9);
+  --color-btn-falta: rgba(194, 69, 59, 0.88);
 
   /* Status */
-  --color-sucesso: #6db89a;
-  --color-alerta: #e8c57a;
-  --color-erro: #e87a7a;
-  --color-ativo: #35b642;
-  --color-em-andamento: #edc307;
-  --color-lotado: rgba(255, 0, 0, 0.59);
-  --color-finance-ok: #2a9166;
-  --color-finance-overdue: #cd534a;
-  --color-finance-neutral: #b18737;
+  --color-sucesso: #267f58;
+  --color-alerta: #d18615;
+  --color-erro: #c2453b;
+  --color-ativo: #267f58;
+  --color-em-andamento: #d18615;
+  --color-lotado: rgba(194, 69, 59, 0.72);
+  --color-finance-ok: #227651;
+  --color-finance-overdue: #be4137;
+  --color-finance-neutral: #a3731a;
 
   /* Espaçamentos */
   --sp-xs: 4px;
@@ -65,19 +68,19 @@
   --radius-xxl: 24px;
 
   /* Sombras */
-  --shadow-card: 0 4px 10px rgba(0, 0, 0, 0.04);
-  --shadow-card-sm: 0 2px 6px rgba(0, 0, 0, 0.02);
-  --shadow-card-hover: 0 4px 14px rgba(48, 44, 29, 0.08);
-  --shadow-button: 0 2px 4px rgba(0, 0, 0, 0.04);
-  --shadow-button-hover: 0 6px 20px rgba(236, 163, 29, 0.32);
-  --shadow-modal: 0 10px 20px rgba(0, 0, 0, 0.1);
-  --shadow-elevated: 0 5px 15px rgba(0, 0, 0, 0.1);
+  --shadow-card: 0 5px 14px rgba(72, 50, 14, 0.08), 0 2px 5px rgba(72, 50, 14, 0.04);
+  --shadow-card-sm: 0 3px 8px rgba(72, 50, 14, 0.06);
+  --shadow-card-hover: 0 8px 20px rgba(72, 50, 14, 0.13);
+  --shadow-button: 0 2px 6px rgba(72, 50, 14, 0.08);
+  --shadow-button-hover: 0 6px 20px rgba(229, 154, 20, 0.36);
+  --shadow-modal: 0 12px 28px rgba(48, 34, 10, 0.16);
+  --shadow-elevated: 0 6px 18px rgba(48, 34, 10, 0.14);
 
   /* Gradientes derivados da paleta existente */
-  --gradient-bg: linear-gradient(160deg, #f4dcb4 0%, #f6e2b9 60%, #f4dcb4 100%);
-  --gradient-card: linear-gradient(135deg, #f8e9ce 0%, #f5e4c4 100%);
-  --gradient-primary: linear-gradient(135deg, #eca31d 0%, #a37315 100%);
-  --gradient-primary-soft: linear-gradient(135deg, rgba(236,163,29,0.14) 0%, rgba(163,115,21,0.06) 100%);
+  --gradient-bg: linear-gradient(160deg, #ead09c 0%, #f1daa6 55%, #e6c68c 100%);
+  --gradient-card: linear-gradient(135deg, #f6e4c0 0%, #eed4a6 100%);
+  --gradient-primary: linear-gradient(135deg, #eca31d 0%, #9e6b10 100%);
+  --gradient-primary-soft: linear-gradient(135deg, rgba(236, 163, 29, 0.24) 0%, rgba(163, 115, 21, 0.11) 100%);
 
   /* Tipografia */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -755,6 +758,61 @@ button:disabled { cursor: not-allowed; }
 }
 
 .form-fields { border: 0; min-width: 0; display: flex; flex-direction: column; gap: inherit; }
+
+/* --- Harmonização do Modo Claro (remove fundos #ffffff esbranquiçados e aviva badges) --- */
+:root:not([data-theme="dark"]) .card-aula--agendada,
+:root:not([data-theme="dark"]) .aulas-cap-popover {
+  background: linear-gradient(135deg, #f8e8c6 0%, #f1d9ae 100%);
+  border-color: rgba(163, 115, 21, 0.34);
+}
+
+:root:not([data-theme="dark"]) .aulas-cap-stepper__btn,
+:root:not([data-theme="dark"]) .aulas-cap-preset-btn:not(.aulas-cap-preset-btn--ativo) {
+  background: var(--color-card);
+  border-color: rgba(163, 115, 21, 0.32);
+}
+
+:root:not([data-theme="dark"]) .freq-sticky-inner {
+  background: rgba(244, 223, 186, 0.96);
+  border-color: rgba(163, 115, 21, 0.34);
+}
+
+:root:not([data-theme="dark"]) .card-aluno__status--ativo,
+:root:not([data-theme="dark"]) .card-aluno__status--em-dia,
+:root:not([data-theme="dark"]) .detalhe-aluno__badge:not(.detalhe-aluno__badge--inativo),
+:root:not([data-theme="dark"]) .detalhe-aluno__plano-status--em-dia,
+:root:not([data-theme="dark"]) .financeiro-status--pago,
+:root:not([data-theme="dark"]) .financeiro-saldo-chip:not(.financeiro-saldo-chip--negativo),
+:root:not([data-theme="dark"]) .diario-status--andamento,
+:root:not([data-theme="dark"]) .hist-icon--criacao,
+:root:not([data-theme="dark"]) .hist-action--criacao {
+  color: #1d6b48;
+  background: rgba(38, 127, 88, 0.16);
+  border-color: rgba(38, 127, 88, 0.28);
+}
+
+:root:not([data-theme="dark"]) .card-aluno__status--inativo,
+:root:not([data-theme="dark"]) .card-aluno__status--inadimplente,
+:root:not([data-theme="dark"]) .detalhe-aluno__badge--inativo,
+:root:not([data-theme="dark"]) .detalhe-aluno__plano-status--inadimplente,
+:root:not([data-theme="dark"]) .financeiro-status--vencido,
+:root:not([data-theme="dark"]) .financeiro-saldo-chip--negativo,
+:root:not([data-theme="dark"]) .hist-icon--exclusao,
+:root:not([data-theme="dark"]) .hist-action--exclusao {
+  color: #a6332a;
+  background: rgba(194, 69, 59, 0.16);
+  border-color: rgba(194, 69, 59, 0.28);
+}
+
+:root:not([data-theme="dark"]) .diario-status--agendada,
+:root:not([data-theme="dark"]) .financeiro-status--parcial,
+:root:not([data-theme="dark"]) .financeiro-status--pendente,
+:root:not([data-theme="dark"]) .hist-icon--atualizacao,
+:root:not([data-theme="dark"]) .hist-action--atualizacao {
+  color: #82530d;
+  background: rgba(229, 154, 20, 0.2);
+  border-color: rgba(163, 115, 21, 0.3);
+}
 
 /* Ajustes pontuais para elementos com cores fixas quando o tema escuro está ativo */
 :root[data-theme="dark"] .card-aula--agendada,
