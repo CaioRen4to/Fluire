@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import * as authService from '../services/authService';
 import { isAuthenticated } from '../services/api';
 
@@ -6,9 +6,13 @@ import { AuthContext } from './AuthState';
 
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(() => isAuthenticated() ? authService.carregarUsuarioSalvo() : null);
+  const [tema, setTema] = useState(() => authService.carregarTemaSalvo());
   const loading = false;
   const [erro, setErro] = useState(null);
 
+  useEffect(() => {
+    authService.aplicarTema(tema);
+  }, [tema]);
 
   const login = useCallback(async (email, senha) => {
     setErro(null);
@@ -66,8 +70,24 @@ export function AuthProvider({ children }) {
     setErro(null);
   }, []);
 
+  const atualizarUsuario = useCallback((dadosAtualizados) => {
+    setUsuario((atual) => {
+      const proximo = atual ? { ...atual, ...dadosAtualizados } : dadosAtualizados;
+      authService.salvarUsuarioSalvo(proximo);
+      return proximo;
+    });
+  }, []);
+
+  const definirTema = useCallback((novoTema) => {
+    const valor = authService.aplicarTema(novoTema);
+    setTema(valor);
+    return valor;
+  }, []);
+
   const value = {
     usuario,
+    tema,
+    definirTema,
     loading,
     erro,
     autenticado: !!usuario,
@@ -75,6 +95,7 @@ export function AuthProvider({ children }) {
     cadastrar,
     recuperarSenha,
     validarCodigoAlterarSenha,
+    atualizarUsuario,
     logout,
     limparErro,
   };

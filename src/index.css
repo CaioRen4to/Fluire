@@ -101,6 +101,85 @@
   --fs-h4: 24px;
 }
 
+/* --- Tema Escuro Fluirê (Mesma identidade âmbar/espresso quente) --- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Cores Primárias e Superfícies */
+  --color-primary: #eca31d;
+  --color-primary-light: rgba(236, 163, 29, 0.24);
+  --color-bg: #231d14;
+  --color-card: #2f261b;
+  --color-surface-muted: #282016;
+  --color-surface: var(--color-surface-muted);
+  --color-shell: rgba(38, 30, 20, 0.94);
+  --color-border: rgba(236, 163, 29, 0.22);
+  --color-bottom-bar: #282016;
+
+  /* Textos */
+  --color-text-primary: #f6ead4;
+  --color-text-secondary: #ccb999;
+  --color-text-light: #f8f2e6;
+  --color-heading: #f5dfa8;
+  --color-accent-text: #f3bc4f;
+  --color-eyebrow: #e0b152;
+
+  /* Popup e Destaques */
+  --color-popup: #3d3222;
+  --color-divider: rgba(236, 163, 29, 0.25);
+  --color-shadow: rgba(10, 8, 5, 0.45);
+
+  /* Ícones Bottom Navigation */
+  --color-icon-active: #f2b741;
+  --color-icon-inactive: #b09c7b;
+
+  /* Botões Específicos */
+  --color-btn-presente: rgba(94, 179, 138, 0.88);
+  --color-btn-falta: rgba(214, 108, 96, 0.88);
+
+  /* Status e Semântica Harmonizada (tons pastéis quentes, sem contraste agressivo) */
+  --color-primary-dark: #f0c265;
+  --color-sucesso: #78c6a3;
+  --color-alerta: #ebc474;
+  --color-erro: #ea9289;
+  --color-ativo: #78c6a3;
+  --color-em-andamento: #ebc474;
+  --color-lotado: rgba(234, 146, 137, 0.72);
+  --color-finance-ok: #78c6a3;
+  --color-finance-overdue: #e88d84;
+  --color-finance-neutral: #dfc58e;
+
+  --color-status-green-text: #8ad3b3;
+  --color-status-green-bg: rgba(108, 192, 155, 0.16);
+  --color-status-green-border: rgba(138, 211, 179, 0.28);
+  --color-status-green-solid: #3d8e6b;
+
+  --color-status-red-text: #f09e96;
+  --color-status-red-bg: rgba(226, 118, 108, 0.16);
+  --color-status-red-border: rgba(240, 158, 150, 0.28);
+  --color-status-red-solid: #b8544b;
+
+  --color-status-amber-text: #f0c673;
+  --color-status-amber-bg: rgba(236, 163, 29, 0.16);
+  --color-status-amber-border: rgba(240, 198, 115, 0.28);
+  --color-status-orange-text: #eda87d;
+
+  /* Sombras */
+  --shadow-card: 0 6px 18px rgba(10, 8, 4, 0.34);
+  --shadow-card-sm: 0 2px 8px rgba(10, 8, 4, 0.26);
+  --shadow-card-hover: 0 8px 22px rgba(10, 8, 4, 0.44);
+  --shadow-button: 0 2px 6px rgba(10, 8, 4, 0.28);
+  --shadow-button-hover: 0 6px 20px rgba(236, 163, 29, 0.36);
+  --shadow-modal: 0 16px 36px rgba(8, 6, 3, 0.56);
+  --shadow-elevated: 0 8px 24px rgba(8, 6, 3, 0.48);
+
+  /* Gradientes na paleta Fluirê escura */
+  --gradient-bg: linear-gradient(160deg, #211b12 0%, #292116 60%, #211b12 100%);
+  --gradient-card: linear-gradient(135deg, #33291d 0%, #2b2217 100%);
+  --gradient-primary: linear-gradient(135deg, #eca31d 0%, #b57e16 100%);
+  --gradient-primary-soft: linear-gradient(135deg, rgba(236, 163, 29, 0.2) 0%, rgba(163, 115, 21, 0.09) 100%);
+}
+
 /* --- Reset & Base --- */
 *,
 *::before,
@@ -676,3 +755,193 @@ button:disabled { cursor: not-allowed; }
 }
 
 .form-fields { border: 0; min-width: 0; display: flex; flex-direction: column; gap: inherit; }
+
+/* Ajustes pontuais para elementos com cores fixas quando o tema escuro está ativo */
+:root[data-theme="dark"] .card-aula--agendada,
+:root[data-theme="dark"] .aulas-cap-popover,
+:root[data-theme="dark"] .aulas-cap-stepper__btn,
+:root[data-theme="dark"] .aulas-cap-preset-btn:not(.aulas-cap-preset-btn--ativo) {
+  background: var(--gradient-card);
+  color: var(--color-text-primary);
+}
+
+:root[data-theme="dark"] .card-aula--vazio:hover,
+:root[data-theme="dark"] .aulas-cap-stepper,
+:root[data-theme="dark"] .freq-sticky-inner {
+  background: var(--color-surface-muted);
+}
+
+:root[data-theme="dark"] .perfil-avatar,
+:root[data-theme="dark"] .prof-avatar {
+  color: #f6dfaa;
+  background: linear-gradient(135deg, rgba(236, 163, 29, 0.24), rgba(163, 115, 21, 0.14));
+  border-color: rgba(236, 163, 29, 0.32);
+}
+
+:root[data-theme="dark"] .card-aula__title,
+:root[data-theme="dark"] .card-aula__meta-item,
+:root[data-theme="dark"] .diario-horario strong,
+:root[data-theme="dark"] .diario-saldo > span,
+:root[data-theme="dark"] .prof-agenda-titulo h3 {
+  color: var(--color-text-primary);
+}
+
+/* --- Harmonização de Verdes (Sucesso, Em dia, Pago, Presente, Entrada, Criação) no Dark Mode --- */
+:root[data-theme="dark"] .card-aluno__status--ativo,
+:root[data-theme="dark"] .card-aluno__status--em-dia,
+:root[data-theme="dark"] .detalhe-aluno__badge:not(.detalhe-aluno__badge--inativo),
+:root[data-theme="dark"] .detalhe-aluno__plano-status--em-dia,
+:root[data-theme="dark"] .detalhe-aluno__status-badge--presente,
+:root[data-theme="dark"] .diario-status--andamento,
+:root[data-theme="dark"] .financeiro-saldo-chip:not(.financeiro-saldo-chip--negativo),
+:root[data-theme="dark"] .financeiro-status--pago,
+:root[data-theme="dark"] .financeiro-lancamento--entrada .financeiro-lancamento__icone,
+:root[data-theme="dark"] .hist-icon--criacao,
+:root[data-theme="dark"] .hist-action--criacao,
+:root[data-theme="dark"] .freq-meta-badge--recorded,
+:root[data-theme="dark"] .freq-quick-action-btn,
+:root[data-theme="dark"] .perfil-sucesso-banner,
+:root[data-theme="dark"] .matricula__aviso--sucesso {
+  color: var(--color-status-green-text);
+  background: var(--color-status-green-bg);
+  border-color: var(--color-status-green-border);
+}
+
+:root[data-theme="dark"] .financeiro-valor--entrada {
+  color: var(--color-status-green-text) !important;
+}
+
+:root[data-theme="dark"] .financeiro-lancamento--entrada .financeiro-lancamento__valor strong,
+:root[data-theme="dark"] .diario-cobranca:not(.diario-cobranca--atencao),
+:root[data-theme="dark"] .diario-presenca > strong,
+:root[data-theme="dark"] .freq-meta-badge--recorded .material-icons,
+:root[data-theme="dark"] .freq-completed-badge,
+:root[data-theme="dark"] .freq-status-tag--presente,
+:root[data-theme="dark"] .perfil-sucesso-banner .material-icons-outlined,
+:root[data-theme="dark"] .prof-hoje,
+:root[data-theme="dark"] .reagendamento__estado-icone--sucesso {
+  color: var(--color-status-green-text);
+}
+
+:root[data-theme="dark"] .diario-progresso span,
+:root[data-theme="dark"] .freq-stat-dot--presente {
+  background-color: var(--color-sucesso);
+}
+
+:root[data-theme="dark"] .freq-pill--presente,
+:root[data-theme="dark"] .freq-segment-btn--presente.freq-segment-btn--active,
+:root[data-theme="dark"] .toast-sucesso,
+:root[data-theme="dark"] .freq-toast--sucesso {
+  background: var(--color-status-green-solid);
+  color: #f8f5ee;
+}
+
+:root[data-theme="dark"] .freq-card--presente {
+  border-left-color: var(--color-sucesso);
+}
+
+/* --- Harmonização de Vermelhos/Terracota (Erro, Inadimplente, Vencido, Saída, Falta, Exclusão) no Dark Mode --- */
+:root[data-theme="dark"] .card-aluno__status--inativo,
+:root[data-theme="dark"] .card-aluno__status--inadimplente,
+:root[data-theme="dark"] .detalhe-aluno__badge--inativo,
+:root[data-theme="dark"] .detalhe-aluno__plano-status--inadimplente,
+:root[data-theme="dark"] .detalhe-aluno__status-badge--ausente,
+:root[data-theme="dark"] .financeiro-saldo-chip--negativo,
+:root[data-theme="dark"] .financeiro-status--vencido,
+:root[data-theme="dark"] .financeiro-item-card__acao--perigo,
+:root[data-theme="dark"] .financeiro-lancamento--saida .financeiro-lancamento__icone,
+:root[data-theme="dark"] .hist-icon--exclusao,
+:root[data-theme="dark"] .hist-action--exclusao,
+:root[data-theme="dark"] .card-aula__tag-lotada,
+:root[data-theme="dark"] .perfil-modal-alert-icon,
+:root[data-theme="dark"] .matricula__aviso--erro {
+  color: var(--color-status-red-text);
+  background: var(--color-status-red-bg);
+  border-color: var(--color-status-red-border);
+}
+
+:root[data-theme="dark"] .financeiro-valor--saida {
+  color: var(--color-status-red-text) !important;
+}
+
+:root[data-theme="dark"] .form-error,
+:root[data-theme="dark"] .diario-saldo strong.diario-negativo,
+:root[data-theme="dark"] .financeiro-acao-link--perigo,
+:root[data-theme="dark"] .financeiro-lancamento--saida .financeiro-lancamento__valor strong,
+:root[data-theme="dark"] .freq-status-tag--falta,
+:root[data-theme="dark"] .card-aula__alunos--lotada,
+:root[data-theme="dark"] .card-aula__alunos--lotada small,
+:root[data-theme="dark"] .matricula__ocupacao--lotada small,
+:root[data-theme="dark"] .matricula__nome .matricula__tag,
+:root[data-theme="dark"] .perfil-danger-btn,
+:root[data-theme="dark"] .perfil-modal-erro,
+:root[data-theme="dark"] .perfil-modal-confirm-label strong {
+  color: var(--color-status-red-text);
+}
+
+:root[data-theme="dark"] .perfil-danger-btn {
+  border-color: var(--color-status-red-border);
+}
+
+:root[data-theme="dark"] .perfil-danger-btn:hover {
+  background: var(--color-status-red-bg);
+  border-color: var(--color-status-red-text);
+}
+
+:root[data-theme="dark"] .freq-stat-dot--falta {
+  background-color: var(--color-erro);
+}
+
+:root[data-theme="dark"] .freq-pill--falta,
+:root[data-theme="dark"] .freq-segment-btn--falta.freq-segment-btn--active,
+:root[data-theme="dark"] .perfil-modal-delete,
+:root[data-theme="dark"] .freq-toast--erro {
+  background: var(--color-status-red-solid);
+  color: #f8f5ee;
+}
+
+:root[data-theme="dark"] .perfil-modal-delete:not(:disabled):hover {
+  background: #a44840;
+}
+
+:root[data-theme="dark"] .freq-card--falta,
+:root[data-theme="dark"] .card-aula--lotada {
+  border-left-color: var(--color-erro);
+}
+
+/* --- Harmonização de Âmbar/Dourado/Alerta (Parcial, Pendente, Agendada, Atenção) no Dark Mode --- */
+:root[data-theme="dark"] .diario-status--agendada,
+:root[data-theme="dark"] .detalhe-aluno__status-badge--pendente,
+:root[data-theme="dark"] .financeiro-status--parcial,
+:root[data-theme="dark"] .financeiro-status--pendente,
+:root[data-theme="dark"] .hist-icon--atualizacao,
+:root[data-theme="dark"] .hist-action--atualizacao,
+:root[data-theme="dark"] .freq-meta-badge--time,
+:root[data-theme="dark"] .freq-stat-pill--alert {
+  color: var(--color-status-amber-text);
+  background: var(--color-status-amber-bg);
+  border-color: var(--color-status-amber-border);
+}
+
+:root[data-theme="dark"] .diario-proxima,
+:root[data-theme="dark"] .freq-aluno-self-card {
+  color: var(--color-text-primary);
+  background: linear-gradient(125deg, rgba(236, 163, 29, 0.22), rgba(163, 115, 21, 0.1));
+  border-color: var(--color-status-amber-border);
+}
+
+:root[data-theme="dark"] .diario-aula-rodape .diario-chamada--pendente,
+:root[data-theme="dark"] .diario-cobranca--atencao {
+  color: var(--color-status-orange-text);
+}
+
+:root[data-theme="dark"] .diario-titulo > .material-icons-outlined,
+:root[data-theme="dark"] .hist-filter--active,
+:root[data-theme="dark"] .hist-filter--active:hover,
+:root[data-theme="dark"] .hist-panel .estado-icone,
+:root[data-theme="dark"] .prof-agenda-titulo > .material-icons-outlined,
+:root[data-theme="dark"] .prof-aula-icone,
+:root[data-theme="dark"] .prof-aula-seta,
+:root[data-theme="dark"] .prof-expandir {
+  color: var(--color-status-amber-text);
+}

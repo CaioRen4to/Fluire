@@ -109,13 +109,69 @@
   font-size: 25px;
 }
 
+.perfil-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  color: var(--color-icon-active);
+  background: rgba(236, 163, 29, 0.08);
+  border: 1px solid rgba(163, 115, 21, 0.22);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.perfil-edit-btn:hover {
+  background: rgba(236, 163, 29, 0.16);
+  border-color: rgba(163, 115, 21, 0.42);
+  transform: translateY(-1px);
+}
+
+.perfil-edit-btn:active {
+  transform: scale(0.95);
+}
+
+.perfil-edit-btn .material-icons-outlined {
+  font-size: 24px;
+}
+
+.perfil-sucesso-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 15px;
+  color: var(--color-finance-ok, #1f6b4b);
+  background: rgba(109, 184, 154, 0.16);
+  border: 1px solid rgba(42, 145, 102, 0.28);
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+}
+
+.perfil-sucesso-banner .material-icons-outlined {
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--color-finance-ok, #2a9166);
+}
+
+.perfil-dados-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .perfil-email-row {
   display: flex;
   align-items: center;
   gap: 13px;
-  padding: 18px;
+  padding: 16px 18px;
   background: var(--color-surface-muted);
-  border: 1px solid rgba(119, 101, 64, 0.1);
+  border: 1px solid var(--color-border);
   border-radius: 15px;
 }
 
@@ -150,7 +206,7 @@
   gap: 18px;
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid rgba(119, 101, 64, 0.14);
+  border-top: 1px solid var(--color-border);
 }
 
 .perfil-sessao h3 {
@@ -208,7 +264,7 @@
   min-width: 0;
   padding: 20px 24px;
   background: var(--color-surface-muted);
-  border: 1px solid rgba(119, 101, 64, 0.15);
+  border: 1px solid var(--color-border);
   border-radius: 20px;
 }
 
@@ -226,14 +282,222 @@
 }
 
 .perfil-danger-btn {
-  color: #a1453e;
+  color: var(--color-finance-overdue, #a1453e);
   background: transparent;
-  border-color: rgba(161, 69, 62, 0.22);
+  border-color: rgba(205, 83, 74, 0.28);
 }
 
 .perfil-danger-btn:hover {
   background: rgba(232, 122, 122, 0.08);
-  border-color: rgba(161, 69, 62, 0.4);
+  border-color: rgba(205, 83, 74, 0.45);
+}
+
+/* ===== Formulário de edição do perfil ===== */
+.perfil-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.perfil-edit-readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.perfil-edit-readonly-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.perfil-edit-readonly-label {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.perfil-edit-readonly-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-accent-text);
+  font-size: 14px;
+  font-weight: var(--fw-semibold);
+}
+
+.perfil-edit-readonly-value .material-icons-outlined {
+  font-size: 18px;
+}
+
+.perfil-edit-readonly-badge {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  color: var(--color-text-secondary);
+  background: rgba(236, 163, 29, 0.08);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: var(--fw-medium);
+}
+
+.perfil-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.perfil-edit-label {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+}
+
+.perfil-edit-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.perfil-edit-input-wrap:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(236, 163, 29, 0.16);
+}
+
+.perfil-edit-input-wrap--erro {
+  border-color: var(--color-finance-overdue, #a1453e);
+  background: rgba(232, 122, 122, 0.05);
+}
+
+.perfil-edit-input-wrap--erro:focus-within {
+  border-color: var(--color-finance-overdue, #a1453e);
+  box-shadow: 0 0 0 3px rgba(232, 122, 122, 0.14);
+}
+
+.perfil-edit-input-icon {
+  flex-shrink: 0;
+  color: var(--color-icon-active);
+  font-size: 20px;
+}
+
+.perfil-edit-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 0;
+  color: var(--color-text-primary);
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.perfil-edit-input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 0.65;
+}
+
+.perfil-edit-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ===== Seletor de Tema (Claro / Escuro Fluirê) ===== */
+.perfil-theme-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.perfil-theme-option {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px 12px;
+  text-align: left;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+
+.perfil-theme-option:hover:not(:disabled) {
+  border-color: rgba(236, 163, 29, 0.45);
+  background: rgba(236, 163, 29, 0.08);
+}
+
+.perfil-theme-option--active {
+  border-color: var(--color-primary);
+  background: var(--gradient-primary-soft);
+  box-shadow: 0 0 0 2px rgba(236, 163, 29, 0.16);
+}
+
+.perfil-theme-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.perfil-theme-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+
+.perfil-theme-swatch .material-icons-outlined {
+  font-size: 20px;
+}
+
+.perfil-theme-swatch--light {
+  color: #805819;
+  background: linear-gradient(135deg, #f8ecd6, #f4dfa8);
+  border: 1px solid rgba(163, 115, 21, 0.28);
+}
+
+.perfil-theme-swatch--dark {
+  color: #f3bc4f;
+  background: linear-gradient(135deg, #2b2217, #1c160e);
+  border: 1px solid rgba(236, 163, 29, 0.35);
+}
+
+.perfil-theme-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.perfil-theme-title {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+}
+
+.perfil-theme-desc {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  line-height: 1.25;
 }
 
 .perfil-modal-alert-icon {
@@ -244,7 +508,7 @@
   flex-shrink: 0;
   width: 64px;
   height: 64px;
-  color: #a1453e;
+  color: var(--color-finance-overdue, #a1453e);
   background: rgba(232, 122, 122, 0.12);
   border: 1px solid rgba(232, 122, 122, 0.22);
   border-radius: 20px;
@@ -281,7 +545,7 @@
 }
 
 .perfil-modal-confirm-label strong {
-  color: #a1453e;
+  color: var(--color-finance-overdue, #a1453e);
   font-weight: var(--fw-semibold);
 }
 
@@ -300,12 +564,12 @@
 }
 
 .perfil-modal-confirm-input:focus {
-  border-color: #a1453e;
+  border-color: var(--color-finance-overdue, #a1453e);
   box-shadow: 0 0 0 3px rgba(232, 122, 122, 0.14);
 }
 
 .perfil-modal-confirm-input--erro {
-  border-color: #a1453e;
+  border-color: var(--color-finance-overdue, #a1453e);
   background: rgba(232, 122, 122, 0.04);
 }
 
@@ -313,7 +577,7 @@
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  color: #a1453e;
+  color: var(--color-finance-overdue, #a1453e);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -331,7 +595,8 @@
 }
 
 .perfil-modal-cancel,
-.perfil-modal-delete {
+.perfil-modal-delete,
+.perfil-modal-save {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -344,7 +609,7 @@
   font-size: 14px;
   font-weight: var(--fw-semibold);
   cursor: pointer;
-  transition: background 0.2s, opacity 0.2s;
+  transition: background 0.2s, opacity 0.2s, box-shadow 0.2s;
 }
 
 .perfil-modal-cancel {
@@ -354,6 +619,21 @@
 
 .perfil-modal-cancel:not(:disabled):hover {
   background: rgba(236, 163, 29, 0.08);
+}
+
+.perfil-modal-save {
+  color: #fff;
+  background: var(--gradient-primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-button);
+}
+
+.perfil-modal-save .material-icons-outlined {
+  font-size: 20px;
+}
+
+.perfil-modal-save:not(:disabled):hover {
+  box-shadow: var(--shadow-button-hover);
 }
 
 .perfil-modal-delete {
@@ -372,12 +652,14 @@
 
 .perfil-modal-cancel:disabled,
 .perfil-modal-delete:disabled,
+.perfil-modal-save:disabled,
 .perfil-modal-confirm-input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.perfil-modal-delete--loading {
+.perfil-modal-delete--loading,
+.perfil-modal-save--loading {
   pointer-events: none;
 }
 
@@ -496,6 +778,15 @@
 
   .perfil-nome {
     font-size: 20px;
+  }
+
+  .perfil-edit-readonly {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .perfil-theme-options {
+    grid-template-columns: 1fr;
   }
 
   .perfil-modal-actions {

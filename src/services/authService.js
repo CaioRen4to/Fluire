@@ -80,3 +80,36 @@ export function carregarUsuarioSalvo() {
   }
   return null;
 }
+
+// --- Atualizar usuário salvo na sessão ---
+export function salvarUsuarioSalvo(usuario) {
+  if (!usuario || typeof usuario !== 'object') return null;
+  localStorage.setItem(STORAGE_KEYS.USUARIO, JSON.stringify(usuario));
+  return usuario;
+}
+
+// --- Tema da aplicação (Claro / Escuro) ---
+export function carregarTemaSalvo() {
+  try {
+    const salvo = localStorage.getItem(STORAGE_KEYS.THEME);
+    if (salvo === 'dark' || salvo === 'light') {
+      return salvo;
+    }
+  } catch {
+    // ignora
+  }
+  return 'light';
+}
+
+export function aplicarTema(tema) {
+  const valor = tema === 'dark' ? 'dark' : 'light';
+  try {
+    localStorage.setItem(STORAGE_KEYS.THEME, valor);
+  } catch {
+    // ignora
+  }
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.setAttribute('data-theme', valor);
+  }
+  return valor;
+}
