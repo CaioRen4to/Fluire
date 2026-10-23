@@ -3,7 +3,7 @@
    Migrado de Flutter (tema.dart + tema_app.dart)
    ======================================== */
 
-/* --- CSS Custom Properties (Modo Claro Fluirê enriquecido, quente e sem aspecto esbranquiçado) --- */
+/* --- CSS Custom Properties (Modo Claro Fluire enriquecido, quente e sem aspecto esbranquiçado) --- */
 :root {
   color-scheme: light;
 
@@ -104,7 +104,7 @@
   --fs-h4: 24px;
 }
 
-/* --- Tema Escuro Fluirê (Mesma identidade âmbar/espresso quente) --- */
+/* --- Tema Escuro Fluire (Mesma identidade âmbar/espresso quente) --- */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
@@ -176,7 +176,7 @@
   --shadow-modal: 0 16px 36px rgba(8, 6, 3, 0.56);
   --shadow-elevated: 0 8px 24px rgba(8, 6, 3, 0.48);
 
-  /* Gradientes na paleta Fluirê escura */
+  /* Gradientes na paleta Fluire escura */
   --gradient-bg: linear-gradient(160deg, #211b12 0%, #292116 60%, #211b12 100%);
   --gradient-card: linear-gradient(135deg, #33291d 0%, #2b2217 100%);
   --gradient-primary: linear-gradient(135deg, #eca31d 0%, #b57e16 100%);

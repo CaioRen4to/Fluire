@@ -133,7 +133,7 @@ export default function ProfessoresScreen() {
                                 <span className="prof-aula-icone material-icons-outlined" aria-hidden="true">event</span>
                                 <span className="prof-aula-info">
                                   <span className="prof-aula-nome">{aula.nome}</span>
-                                  <span className="prof-aula-dia">{formatarDataAula(aula)}{aula.horarioInicio ? ` · ${aula.horarioInicio}` : ''}</span>
+                                  <span className="prof-aula-dia">{aula.frequencia || formatarDataAula(aula)}{aula.horarioInicio ? ` · ${aula.horarioInicio}` : ''}</span>
                                 </span>
                                 <span className="prof-aula-seta material-icons-outlined" aria-hidden="true">chevron_right</span>
                               </button>

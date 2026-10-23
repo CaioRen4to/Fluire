@@ -33,7 +33,7 @@ export default function LoginScreen() {
   return (
     <>
       <AuthLayout
-        titulo="Bem-vindo ao Fluirê"
+        titulo="Bem-vindo ao Fluire"
         subtitulo="Entre para continuar"
       >
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>

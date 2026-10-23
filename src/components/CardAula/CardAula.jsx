@@ -47,8 +47,17 @@ export default function CardAula({
     );
   }
 
-  const ocupacao = resumoCapacidade(totalAlunos ?? aula?.alunos?.length ?? aula?.alunoIds?.length ?? 0, capacidade);
-  const nomesAlunosTexto = aula?.alunos?.map((a) => a.nome).filter(Boolean).join(', ') ||
+  const capEfetiva = aula?.capacidadeMaxima || capacidade;
+  const totalEfetivo = aula?.vagasOcupadas ?? totalAlunos ?? aula?.alunos?.length ?? aula?.alunoIds?.length ?? 0;
+  const ocupacao = resumoCapacidade(totalEfetivo, capEfetiva);
+  const nomesAlunosTexto = aula?.alunos?.map((a) => {
+    const base = a.nome || a.aluno_nome;
+    if (!base) return '';
+    const tipo = (a.tipoRecorrencia || a.tipo_recorrencia || '').toLowerCase();
+    if (tipo === 'reposicao') return `${base} (Reposição)`;
+    if (tipo === 'avulsa') return `${base} (Avulsa)`;
+    return base;
+  }).filter(Boolean).join(', ') ||
     (Array.isArray(aula?.alunosNomes) ? aula.alunosNomes.join(', ') : '');
 
   return (
@@ -59,7 +68,7 @@ export default function CardAula({
         role="button"
         tabIndex={0}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onDetalhes?.()}
-        aria-label={`Aula ${aula?.nome}. ${ocupacao.texto} alunos.`}
+        aria-label={`Turma ${aula?.nome}. ${ocupacao.texto} alunos.`}
       >
         <div className="card-aula__icon-wrap card-aula__icon-wrap--agendada">
           <span aria-hidden="true" className="material-icons">event_note</span>
@@ -73,7 +82,10 @@ export default function CardAula({
               </span>
             )}
           </div>
-          <span className="card-aula__horario">{aula?.horarioInicio} – {aula?.horarioFim}</span>
+          <span className="card-aula__horario">
+            {aula?.horarioInicio} – {aula?.horarioFim}
+            {aula?.frequencia ? ` · ${aula.frequencia}` : ''}
+          </span>
 
           {aula?.professorNome && (
             <span className="card-aula__professor">

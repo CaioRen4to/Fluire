@@ -96,7 +96,7 @@ export default function DetalheAlunoScreen() {
       });
       (Array.isArray(aulasAluno) ? aulasAluno : []).forEach((a) => {
         if (a) {
-          const aId = String(a.aula_id || a.id);
+          const aId = String(a.turma_id || a.turmaId || a.aula_id || a.id);
           const existente = mapaAulas.get(aId) || {};
           mapaAulas.set(aId, {
             ...existente,
@@ -108,7 +108,7 @@ export default function DetalheAlunoScreen() {
             diaSemana: a.dia_semana || a.diaSemana || existente.diaSemana || '',
             frequencia: a.frequencia || existente.frequencia || 'Semanal',
             usuarioId: a.usuario_id || a.usuarioId || existente.usuarioId,
-            data: a.data || a.data_aula || existente.data || null,
+            data: a.data || a.data_inicio || a.data_aula || existente.data || null,
           });
         }
       });
@@ -132,10 +132,10 @@ export default function DetalheAlunoScreen() {
       const totalFaltas = Math.max(alunoData.faltas || 0, faltasReais);
       const pctCalculado = frequenciaPercentual(totalPresencas, totalFaltas);
 
-      // 2. Quantidade total de aulas em que o aluno se matriculou (soma de aulas únicas)
+      // 2. Quantidade total de turmas em que o aluno se matriculou (soma de turmas únicas)
       const idsAulasMatriculadas = new Set([
-        ...(Array.isArray(aulasAluno) ? aulasAluno.map((a) => String(a.aula_id || a.id)) : []),
-        ...freqsAluno.map((f) => String(f.aulaId)),
+        ...(Array.isArray(aulasAluno) ? aulasAluno.map((a) => String(a.turma_id || a.turmaId || a.aula_id || a.id)) : []),
+        ...freqsAluno.map((f) => String(f.turmaId || f.aulaId)),
       ]);
       const totalAulasMatriculadas = idsAulasMatriculadas.size;
 
@@ -151,9 +151,9 @@ export default function DetalheAlunoScreen() {
 
       // 1. Processa frequências registradas com status real persistido (Presente ou Ausente)
       freqsAluno.forEach((freq, idx) => {
-        const aId = String(freq.aulaId);
+        const aId = String(freq.turmaId || freq.aulaId);
         aulasComFrequencia.add(aId);
-        const aula = mapaAulas.get(aId) || { id: aId, nome: `Aula #${aId}` };
+        const aula = mapaAulas.get(aId) || { id: aId, nome: `Turma #${aId}` };
         const prof = mapaProfessores.get(String(aula.usuarioId));
         const profNome = prof?.nome || aula.professorNome || 'Professor não informado';
         const isPresente = freq.presente === 1 || freq.presente === true;
@@ -169,7 +169,7 @@ export default function DetalheAlunoScreen() {
         listaHistorico.push({
           key: `freq-${freq.id || `${aId}-${dataRaw}-${idx}`}`,
           aulaId: aId,
-          nome: aula.nome || `Aula #${aId}`,
+          nome: aula.nome || `Turma #${aId}`,
           professor: profNome,
           horario: aula.horarioInicio && aula.horarioFim ? `${aula.horarioInicio} - ${aula.horarioFim}` : (aula.horarioInicio || ''),
           frequencia: aula.frequencia || 'Semanal',
@@ -181,16 +181,16 @@ export default function DetalheAlunoScreen() {
         });
       });
 
-      // 2. Processa aulas vinculadas ao aluno sem registro de chamada (aulas futuras / pendentes)
+      // 2. Processa turmas vinculadas ao aluno sem registro de chamada (aulas futuras / pendentes)
       (Array.isArray(aulasAluno) ? aulasAluno : []).forEach((a, idx) => {
-        const aId = String(a.aula_id || a.id);
+        const aId = String(a.turma_id || a.turmaId || a.aula_id || a.id);
         const aula = mapaAulas.get(aId) || a;
         const prof = mapaProfessores.get(String(aula.usuarioId));
         const profNome = prof?.nome || aula.professorNome || 'Professor não informado';
 
-        // Se ainda não houver frequência registrada para esta aula
+        // Se ainda não houver frequência registrada para esta turma
         if (!aulasComFrequencia.has(aId)) {
-          let dataTexto = 'A definir';
+          let dataTexto = aula.frequencia || 'A definir';
           let timestamp = Date.now() + 1000000; // Prioriza na ordenação como agendada/futura
 
           if (aula.data || aula.dataAula) {
@@ -205,7 +205,7 @@ export default function DetalheAlunoScreen() {
           listaHistorico.push({
             key: `pendente-${aId}-${idx}`,
             aulaId: aId,
-            nome: aula.nome || `Aula #${aId}`,
+            nome: aula.nome || `Turma #${aId}`,
             professor: profNome,
             horario: aula.horarioInicio && aula.horarioFim ? `${aula.horarioInicio} - ${aula.horarioFim}` : (aula.horarioInicio || ''),
             frequencia: aula.frequencia || 'Semanal',

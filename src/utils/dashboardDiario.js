@@ -1,4 +1,4 @@
-import { aulasNaData } from './dataAula.js';
+import { aulasNaData, vinculoAtivoNaData } from './dataAula.js';
 import { valorEmCentavos } from './situacaoFinanceira.js';
 
 export function relogioDoEstudio(agora = new Date()) {
@@ -24,9 +24,10 @@ export function montarAgenda({ aulas, vinculos, frequencias, professores }, hoje
   if (!Array.isArray(aulas)) return null;
   return aulasNaData(aulas, hoje).map((aula) => {
     const ids = Array.isArray(vinculos) ? new Set(vinculos
-      .filter((v) => String(v.aulaId) === String(aula.id)).map((v) => String(v.alunoId))) : null;
+      .filter((v) => String(v.turmaId ?? v.aulaId) === String(aula.id) && vinculoAtivoNaData(v, hoje))
+      .map((v) => String(v.alunoId))) : null;
     const registros = Array.isArray(frequencias) ? new Map(frequencias
-      .filter((f) => String(f.aulaId) === String(aula.id) && dataCivil(f.dataPresenca) === hoje && marcado(f))
+      .filter((f) => String(f.turmaId ?? f.aulaId) === String(aula.id) && dataCivil(f.dataPresenca) === hoje && marcado(f))
       .map((f) => [String(f.alunoId), f])) : null;
     const inicio = horario(aula.horarioInicio);
     const fim = horario(aula.horarioFim);
@@ -47,7 +48,7 @@ export function frequenciaDaSemana(frequencias, alunos, hoje) {
   const inicio = data.toISOString().slice(0, 10);
   const registros = [...new Map(frequencias
     .filter((f) => dataCivil(f.dataPresenca) >= inicio && dataCivil(f.dataPresenca) <= hoje && marcado(f))
-    .map((f) => [`${f.aulaId}:${f.alunoId}:${dataCivil(f.dataPresenca)}`, f])).values()];
+    .map((f) => [`${f.turmaId ?? f.aulaId}:${f.alunoId}:${dataCivil(f.dataPresenca)}`, f])).values()];
   const presencas = registros.filter(presente).length;
   const porAluno = new Map();
   for (const registro of registros) {

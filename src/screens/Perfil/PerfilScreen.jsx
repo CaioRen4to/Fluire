@@ -231,7 +231,7 @@ export default function PerfilScreen() {
               </span>
               <div>
                 <span className="perfil-campo-label">Tema do sistema</span>
-                <p className="perfil-email">{isTemaEscuro ? 'Escuro (Âmbar Noturno)' : 'Claro (Padrão Fluirê)'}</p>
+                <p className="perfil-email">{isTemaEscuro ? 'Escuro (Âmbar Noturno)' : 'Claro (Padrão Fluire)'}</p>
               </div>
             </div>
           </div>

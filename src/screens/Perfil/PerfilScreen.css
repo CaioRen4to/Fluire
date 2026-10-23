@@ -417,7 +417,7 @@
   cursor: not-allowed;
 }
 
-/* ===== Seletor de Tema (Claro / Escuro Fluirê) ===== */
+/* ===== Seletor de Tema (Claro / Escuro Fluire) ===== */
 .perfil-theme-options {
   display: grid;
   grid-template-columns: 1fr 1fr;

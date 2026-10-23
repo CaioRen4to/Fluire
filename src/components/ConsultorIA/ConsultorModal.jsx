@@ -39,7 +39,7 @@ export default function ConsultorModal({
         <header className="consultor-header">
           <div className="consultor-avatar" aria-hidden="true"><ConsultorIcon nome="auto_awesome" /></div>
           <div className="consultor-header__texto">
-            <h2 id={tituloId}>Consultor Fluirê</h2>
+            <h2 id={tituloId}>Consultor Fluire</h2>
           </div>
           <button type="button" className="consultor-fechar" aria-label="Fechar consultor" onClick={onFechar}>
             <ConsultorIcon className="material-icons" nome="close" />

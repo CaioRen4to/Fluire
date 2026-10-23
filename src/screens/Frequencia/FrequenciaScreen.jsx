@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
@@ -11,7 +11,8 @@ import * as frequenciaService from '../../services/frequenciaService';
 import * as usuariosService from '../../services/usuariosService';
 import api from '../../services/api';
 import { hojeISO } from '../../utils';
-import { dataAulaISO, dataLocal, formatarDataAula } from '../../utils/dataAula.js';
+import { aulaNaData, dataAulaISO, dataLocal, formatarDataAula, vinculoAtivoNaData } from '../../utils/dataAula.js';
+import { dataDoParametro } from '../../utils/agendaAulas.js';
 import {
   getIniciais,
   getAvatarColor,
@@ -26,6 +27,7 @@ import './FrequenciaScreen.css';
 export default function FrequenciaScreen() {
   const { aulaId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { usuario } = useAuth();
 
   const [aulas, setAulas] = useState([]);
@@ -41,14 +43,18 @@ export default function FrequenciaScreen() {
   const [snack, setSnack] = useState(null);
   const [modalResetAberto, setModalResetAberto] = useState(false);
 
-  // Carrega alunos e frequências da aula
-  const carregarAlunos = useCallback(async (id, isCurrent = () => true) => {
+  const dataParam = dataDoParametro(searchParams.get('data'));
+
+  // Carrega alunos e frequências da turma na data de referência
+  const carregarAlunos = useCallback(async (id, dataReferencia, isCurrent = () => true) => {
     const idAulaInt = parseInt(id, 10);
-    if (isNaN(idAulaInt)) throw new Error('Identificador de aula inválido.');
+    if (isNaN(idAulaInt)) throw new Error('Identificador de turma inválido.');
+
+    const dataAlvo = dataReferencia || hojeISO();
 
     const [alunos, freqs] = await Promise.all([
       aulaAlunoService.obterAlunosDeUmaAula(idAulaInt),
-      frequenciaService.listarPorAula(idAulaInt),
+      frequenciaService.listarPorTurma(idAulaInt, dataAlvo),
     ]);
 
     if (!isCurrent()) return;
@@ -60,14 +66,20 @@ export default function FrequenciaScreen() {
       dbIdsMap[f.alunoId.toString()] = f.id;
     }
 
-    setAlunosDaAula(alunos);
+    const listaAlunos = Array.isArray(alunos) ? alunos : [];
+    const alunosDoDia = listaAlunos.filter((al) => {
+      const idStr = String(al.aluno_id || al.id);
+      return map[idStr] !== undefined || vinculoAtivoNaData(al, dataAlvo);
+    });
+
+    setAlunosDaAula(alunosDoDia.length > 0 ? alunosDoDia : listaAlunos);
     setFrequencias(map);
     setFrequenciasTemporarias({ ...map });
     setFrequenciaDbIds(dbIdsMap);
     setEstado('sucesso');
   }, []);
 
-  // Carga inicial de aulas e usuários
+  // Carga inicial de turmas e usuários
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const [aulasData, usersData] = await Promise.all([
@@ -80,18 +92,21 @@ export default function FrequenciaScreen() {
       setAulas(aulasData);
       setProfessores(usersData);
 
-      const id = aulaId || aulasData.find((a) => dataAulaISO(a) === hojeISO())?.id || aulasData[0]?.id;
+      const hoje = hojeISO();
+      const id = aulaId || aulasData.find((a) => aulaNaData(a, hoje))?.id || aulasData[0]?.id;
       setAulaSelecionada(id || null);
 
       if (id) {
-        await carregarAlunos(id, isCurrent);
+        const turmaAlvo = aulasData.find((a) => String(a.id) === String(id));
+        const dataRef = dataParam || (turmaAlvo?.tipoRecorrencia === 'pontual' ? dataAulaISO(turmaAlvo) : null) || hoje;
+        await carregarAlunos(id, dataRef, isCurrent);
       } else {
         setEstado('sucesso');
       }
     } catch {
       if (isCurrent()) setEstado('erro');
     }
-  }, [aulaId, carregarAlunos]);
+  }, [aulaId, dataParam, carregarAlunos]);
 
   useInitialLoad(carregar);
   const recarregar = () => {
@@ -158,16 +173,21 @@ export default function FrequenciaScreen() {
     setSnack({ tipo: 'info', texto: 'Marcações redefinidas para o estado salvo ✓' });
   };
 
+  // Cálculos de resumo e estado
+  const aulaInfo = aulas.find((a) => String(a.id) === String(aulaSelecionada));
+  const dataPresencaAtiva = dataParam
+    || (aulaInfo?.tipoRecorrencia === 'pontual' ? dataAulaISO(aulaInfo) : null)
+    || hojeISO();
+
   // Salva toda a frequência do lote de uma vez
   const salvarFrequenciaGeral = async () => {
     if (salvandoGeral) return;
     const idAulaInt = parseInt(aulaSelecionada, 10);
     if (isNaN(idAulaInt)) return;
 
-    const aulaAtual = aulas.find((a) => String(a.id) === String(aulaSelecionada));
-    const dataPresenca = dataAulaISO(aulaAtual);
+    const dataPresenca = dataPresencaAtiva;
     if (!dataLocal(dataPresenca)) {
-      setSnack({ tipo: 'erro', texto: 'Defina a data da aula antes de registrar a frequência.' });
+      setSnack({ tipo: 'erro', texto: 'Defina a data da chamada antes de registrar a frequência.' });
       return;
     }
 
@@ -185,14 +205,17 @@ export default function FrequenciaScreen() {
           if (dbId) {
             registros.push(
               api.put(`/frequencias/${dbId}`, {
+                turma_id: idAulaInt,
                 aula_id: idAulaInt,
                 aluno_id: idAlunoInt,
+                data_presenca: dataPresenca,
                 presente,
               })
             );
           } else {
             registros.push(
               frequenciaService.registrar({
+                turmaId: idAulaInt,
                 aulaId: idAulaInt,
                 alunoId: idAlunoInt,
                 presente,
@@ -207,7 +230,7 @@ export default function FrequenciaScreen() {
         await Promise.all(registros);
       }
 
-      await carregarAlunos(aulaSelecionada);
+      await carregarAlunos(aulaSelecionada, dataPresenca);
       setSalvoComSucesso(true);
       setSnack({ tipo: 'sucesso', texto: 'Frequência salva com sucesso! ✓' });
     } catch (err) {
@@ -218,8 +241,6 @@ export default function FrequenciaScreen() {
     }
   };
 
-  // Cálculos de resumo e estado
-  const aulaInfo = aulas.find((a) => String(a.id) === String(aulaSelecionada));
   const prof = aulaInfo ? professores.find((u) => String(u.id) === String(aulaInfo.usuarioId)) : null;
   const professorNome = prof ? prof.nome : (aulaInfo?.professorNome || 'Professor não atribuído');
 
@@ -318,9 +339,9 @@ export default function FrequenciaScreen() {
                 <strong>{horarioFormatado || 'Horário a definir'}</strong>
               </div>
 
-              <div className="freq-meta-badge" title="Data da aula">
+              <div className="freq-meta-badge" title="Data da chamada">
                 <span aria-hidden="true" className="material-icons">calendar_today</span>
-                <span>{formatarDataAula(aulaInfo)}</span>
+                <span>{formatarDataAula({ data: dataPresencaAtiva })}</span>
               </div>
 
               <div className="freq-meta-badge freq-meta-badge--prof" title="Professor da turma">

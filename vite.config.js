@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: 'Fluirê',
-        short_name: 'Fluirê',
+        name: 'Fluire',
+        short_name: 'Fluire',
         description: 'Sistema de Gestão de Aulas',
         theme_color: '#eca31d',
         background_color: '#f4dcb4',

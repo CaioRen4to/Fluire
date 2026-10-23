@@ -30,7 +30,7 @@ function offsetInicioSemana(date) {
   return dow === 0 ? 6 : dow - 1;
 }
 
-export default function CalendarioMini({ selectedDate, onSelect, diasComAula = new Set() }) {
+export default function CalendarioMini({ selectedDate, onSelect, diasComAula = new Set(), possuiAulaNaData = null }) {
   const [prevTime, setPrevTime] = useState(selectedDate.getTime());
   const [viewAno, setViewAno] = useState(selectedDate.getFullYear());
   const [viewMes, setViewMes] = useState(selectedDate.getMonth());
@@ -87,7 +87,9 @@ export default function CalendarioMini({ selectedDate, onSelect, diasComAula = n
           const isHoje = isSameDay(date, hoje);
           const nomeDia = DOW_NOMES[date.getDay()];
           const isoDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-          const temAula = diasComAula.has(isoDate) || diasComAula.has(nomeDia);
+          const temAula = typeof possuiAulaNaData === 'function'
+            ? possuiAulaNaData(isoDate)
+            : (diasComAula.has(isoDate) || diasComAula.has(nomeDia));
 
           const classes = [
             'cal-mini__dia',
