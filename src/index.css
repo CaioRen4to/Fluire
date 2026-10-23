@@ -1,5 +1,5 @@
 /* ========================================
-   FLUIRÊ — Design System
+   Fluire — Design System
    Migrado de Flutter (tema.dart + tema_app.dart)
    ======================================== */
 
@@ -77,10 +77,10 @@
   --shadow-elevated: 0 6px 18px rgba(48, 34, 10, 0.14);
 
   /* Gradientes derivados da paleta existente */
-  --gradient-bg: linear-gradient(160deg, #ead09c 0%, #f1daa6 55%, #e6c68c 100%);
-  --gradient-card: linear-gradient(135deg, #f6e4c0 0%, #eed4a6 100%);
-  --gradient-primary: linear-gradient(135deg, #eca31d 0%, #9e6b10 100%);
-  --gradient-primary-soft: linear-gradient(135deg, rgba(236, 163, 29, 0.24) 0%, rgba(163, 115, 21, 0.11) 100%);
+  --gradient-bg: linear-gradient(160deg, #f4dcb4 0%, #f6e2b9 60%, #f4dcb4 100%);
+  --gradient-card: linear-gradient(135deg, #f8e9ce 0%, #f5e4c4 100%);
+  --gradient-primary: linear-gradient(135deg, #eca31d 0%, #a37315 100%);
+  --gradient-primary-soft: linear-gradient(135deg, rgba(236, 163, 29, 0.14) 0%, rgba(163, 115, 21, 0.06) 100%);
 
   /* Tipografia */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -277,6 +277,7 @@ img {
     opacity: 0;
     transform: translateY(12px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -284,31 +285,61 @@ img {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
 }
 
 /* Shimmer para skeleton screens */
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 /* Scale pop para confirmação de presença */
 @keyframes scaleIn {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.08); }
-  70%  { transform: scale(0.96); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.08);
+  }
+
+  70% {
+    transform: scale(0.96);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Slide up para modais/sheets */
@@ -317,6 +348,7 @@ img {
     opacity: 0;
     transform: translateY(32px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -329,6 +361,7 @@ img {
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -349,12 +382,10 @@ img {
 
 /* Skeleton loading */
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    rgba(236, 163, 29, 0.08) 25%,
-    rgba(236, 163, 29, 0.18) 50%,
-    rgba(236, 163, 29, 0.08) 75%
-  );
+  background: linear-gradient(90deg,
+      rgba(236, 163, 29, 0.08) 25%,
+      rgba(236, 163, 29, 0.18) 50%,
+      rgba(236, 163, 29, 0.08) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
   border-radius: var(--radius-md);
@@ -366,11 +397,25 @@ img {
 }
 
 /* Delays escalonados para listas */
-.stagger-1 { animation-delay: 40ms; }
-.stagger-2 { animation-delay: 80ms; }
-.stagger-3 { animation-delay: 120ms; }
-.stagger-4 { animation-delay: 160ms; }
-.stagger-5 { animation-delay: 200ms; }
+.stagger-1 {
+  animation-delay: 40ms;
+}
+
+.stagger-2 {
+  animation-delay: 80ms;
+}
+
+.stagger-3 {
+  animation-delay: 120ms;
+}
+
+.stagger-4 {
+  animation-delay: 160ms;
+}
+
+.stagger-5 {
+  animation-delay: 200ms;
+}
 
 /* ===== Select Wrapper — Select Estilizado (componente global) ===== */
 /* Uso: <div class="select-wrapper"> + ícone + <select class="select-wrapper__select"> */
@@ -448,20 +493,63 @@ img {
 
 
 /* --- Utility Classes --- */
-.text-center { text-align: center; }
-.text-right { text-align: right; }
-.flex { display: flex; }
-.flex-col { display: flex; flex-direction: column; }
-.items-center { align-items: center; }
-.justify-center { justify-content: center; }
-.justify-between { justify-content: space-between; }
-.gap-xs { gap: var(--sp-xs); }
-.gap-sm { gap: var(--sp-sm); }
-.gap-md { gap: var(--sp-md); }
-.gap-lg { gap: var(--sp-lg); }
-.gap-xl { gap: var(--sp-xl); }
-.w-full { width: 100%; }
-.flex-1 { flex: 1; }
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.gap-xs {
+  gap: var(--sp-xs);
+}
+
+.gap-sm {
+  gap: var(--sp-sm);
+}
+
+.gap-md {
+  gap: var(--sp-md);
+}
+
+.gap-lg {
+  gap: var(--sp-lg);
+}
+
+.gap-xl {
+  gap: var(--sp-xl);
+}
+
+.w-full {
+  width: 100%;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
 .truncate {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -498,6 +586,7 @@ img {
     transform: translate(-50%, -100px);
     opacity: 0;
   }
+
   to {
     transform: translate(-50%, 0);
     opacity: 1;
@@ -509,6 +598,7 @@ img {
     transform: translate(-50%, 0);
     opacity: 1;
   }
+
   to {
     transform: translate(-50%, -100px);
     opacity: 0;
@@ -567,7 +657,7 @@ img {
   box-shadow: var(--shadow-elevated);
   z-index: 9999;
   animation: toastSlideDown 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-             toastFadeOut 0.35s ease 4.6s forwards;
+    toastFadeOut 0.35s ease 4.6s forwards;
   max-width: 90vw;
 }
 
@@ -585,7 +675,7 @@ img {
 .toast-info--stacked {
   top: 110px;
   animation: toastSlideDown 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both,
-             toastFadeOut 0.35s ease 2.6s forwards;
+    toastFadeOut 0.35s ease 2.6s forwards;
 }
 
 /* --- Overlay/Backdrop --- */
@@ -749,15 +839,18 @@ img {
   outline: 3px solid var(--color-icon-active);
   outline-offset: 3px;
 }
-button:disabled { cursor: not-allowed; }
-.form-error { color: #9d3030; font-size: var(--fs-body-md); overflow-wrap: anywhere; }
-:where(input, textarea, select) { min-width: 0; max-width: 100%; }
-@media (max-width: 899px) { input, textarea, select, .input-padrao__field, .alunos-search-input, .select-wrapper__select { font-size: 16px; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+
+button:disabled {
+  cursor: not-allowed;
 }
 
-.form-fields { border: 0; min-width: 0; display: flex; flex-direction: column; gap: inherit; }
+.form-fields {
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
 
 /* --- Harmonização do Modo Claro (remove fundos #ffffff esbranquiçados e aviva badges) --- */
 :root:not([data-theme="dark"]) .card-aula--agendada,
@@ -839,7 +932,7 @@ button:disabled { cursor: not-allowed; }
 :root[data-theme="dark"] .card-aula__title,
 :root[data-theme="dark"] .card-aula__meta-item,
 :root[data-theme="dark"] .diario-horario strong,
-:root[data-theme="dark"] .diario-saldo > span,
+:root[data-theme="dark"] .diario-saldo>span,
 :root[data-theme="dark"] .prof-agenda-titulo h3 {
   color: var(--color-text-primary);
 }
@@ -871,7 +964,7 @@ button:disabled { cursor: not-allowed; }
 
 :root[data-theme="dark"] .financeiro-lancamento--entrada .financeiro-lancamento__valor strong,
 :root[data-theme="dark"] .diario-cobranca:not(.diario-cobranca--atencao),
-:root[data-theme="dark"] .diario-presenca > strong,
+:root[data-theme="dark"] .diario-presenca>strong,
 :root[data-theme="dark"] .freq-meta-badge--recorded .material-icons,
 :root[data-theme="dark"] .freq-completed-badge,
 :root[data-theme="dark"] .freq-status-tag--presente,
@@ -993,11 +1086,11 @@ button:disabled { cursor: not-allowed; }
   color: var(--color-status-orange-text);
 }
 
-:root[data-theme="dark"] .diario-titulo > .material-icons-outlined,
+:root[data-theme="dark"] .diario-titulo>.material-icons-outlined,
 :root[data-theme="dark"] .hist-filter--active,
 :root[data-theme="dark"] .hist-filter--active:hover,
 :root[data-theme="dark"] .hist-panel .estado-icone,
-:root[data-theme="dark"] .prof-agenda-titulo > .material-icons-outlined,
+:root[data-theme="dark"] .prof-agenda-titulo>.material-icons-outlined,
 :root[data-theme="dark"] .prof-aula-icone,
 :root[data-theme="dark"] .prof-aula-seta,
 :root[data-theme="dark"] .prof-expandir {
