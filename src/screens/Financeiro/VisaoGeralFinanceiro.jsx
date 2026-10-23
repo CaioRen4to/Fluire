@@ -1,4 +1,4 @@
-import { Component, useMemo, useState } from 'react';
+import { Component, useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   CartesianGrid,
@@ -93,14 +93,28 @@ function EstadoCardVazio({ mensagem = 'Sem movimentações neste período', deta
   );
 }
 
-function formatarEixoCurto(valor) {
+function formatarEixoCurto(valor, compacto = false) {
   const numero = Number(valor) || 0;
   const abs = Math.abs(numero);
   const sinal = numero < 0 ? '-' : '';
+  const prefixo = compacto ? '' : 'R$ ';
   if (abs >= 1000) {
-    return `${sinal}R$ ${(abs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k`;
+    return `${sinal}${prefixo}${(abs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k`;
   }
-  return `${sinal}R$ ${abs.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+  return `${sinal}${prefixo}${abs.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+}
+
+function useLarguraJanela() {
+  const [largura, setLargura] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1200));
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const aoRedimensionar = () => setLargura(window.innerWidth);
+    window.addEventListener('resize', aoRedimensionar, { passive: true });
+    return () => window.removeEventListener('resize', aoRedimensionar);
+  }, []);
+
+  return largura;
 }
 
 function TooltipFluxoCaixa({ active, payload }) {
@@ -172,6 +186,9 @@ export default function VisaoGeralFinanceiro({
   onNavegarAba,
 }) {
   const [exibirTabelaFluxo, setExibirTabelaFluxo] = useState(false);
+  const larguraJanela = useLarguraJanela();
+  const isMobile = larguraJanela < 600;
+  const isCompacto = larguraJanela < 400;
 
   const kpis = useMemo(
     () => calcularKpisResumo(resumo, resumoMeta),
@@ -370,12 +387,17 @@ export default function VisaoGeralFinanceiro({
                     role="img"
                     aria-label={`Gráfico de fluxo de caixa de ${serieFluxo[0]?.mesRotulo || ''} a ${serieFluxo[serieFluxo.length - 1]?.mesRotulo || ''}. Total de entradas realizadas: ${kpis.entradasRealizadasTexto}. Total de saídas realizadas: ${kpis.saidasRealizadasTexto}. Saldo projetado: ${kpis.saldoProjetadoTexto}.`}
                   >
-                    <ResponsiveContainer width="100%" height={290}>
+                    <ResponsiveContainer width="100%" height={isMobile ? 255 : 300}>
                       <ComposedChart
                         data={serieFluxo}
-                        margin={{ top: 12, right: 12, left: 4, bottom: 8 }}
-                        barGap={6}
-                        barCategoryGap="22%"
+                        margin={{
+                          top: 18,
+                          right: isMobile ? 10 : 18,
+                          left: isMobile ? -4 : 4,
+                          bottom: 10,
+                        }}
+                        barGap={isMobile ? 3 : 6}
+                        barCategoryGap={isMobile ? '16%' : '22%'}
                       >
                         <defs>
                           <pattern
@@ -402,16 +424,20 @@ export default function VisaoGeralFinanceiro({
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(119, 101, 64, 0.16)" vertical={false} />
                         <XAxis
                           dataKey="mesCurto"
-                          tick={{ fill: 'var(--color-text-secondary)', fontSize: 12, fontWeight: 600 }}
+                          interval={0}
+                          tickMargin={6}
+                          padding={{ left: isMobile ? 8 : 16, right: isMobile ? 8 : 16 }}
+                          tick={{ fill: 'var(--color-text-secondary)', fontSize: isMobile ? 11 : 12, fontWeight: 600 }}
                           axisLine={{ stroke: 'rgba(119, 101, 64, 0.24)' }}
                           tickLine={false}
                         />
                         <YAxis
-                          tickFormatter={formatarEixoCurto}
-                          tick={{ fill: 'var(--color-text-secondary)', fontSize: 11 }}
+                          tickFormatter={(valor) => formatarEixoCurto(valor, isCompacto)}
+                          tickMargin={4}
+                          tick={{ fill: 'var(--color-text-secondary)', fontSize: isMobile ? 10 : 11 }}
                           axisLine={false}
                           tickLine={false}
-                          width={68}
+                          width={isCompacto ? 44 : isMobile ? 56 : 70}
                         />
                         <ReferenceLine y={0} stroke="rgba(119, 101, 64, 0.35)" />
                         <Tooltip content={<TooltipFluxoCaixa />} />
@@ -421,7 +447,7 @@ export default function VisaoGeralFinanceiro({
                           stackId="entradas"
                           fill="#2f725b"
                           radius={[0, 0, 4, 4]}
-                          maxBarSize={34}
+                          maxBarSize={isMobile ? 22 : 34}
                         />
                         <Bar
                           dataKey="entradasPrevistas"
@@ -431,7 +457,7 @@ export default function VisaoGeralFinanceiro({
                           stroke="#2f725b"
                           strokeDasharray="3 2"
                           radius={[6, 6, 0, 0]}
-                          maxBarSize={34}
+                          maxBarSize={isMobile ? 22 : 34}
                         />
                         <Bar
                           dataKey="saidasRealizadas"
@@ -439,7 +465,7 @@ export default function VisaoGeralFinanceiro({
                           stackId="saidas"
                           fill="#9d3030"
                           radius={[0, 0, 4, 4]}
-                          maxBarSize={34}
+                          maxBarSize={isMobile ? 22 : 34}
                         />
                         <Bar
                           dataKey="saidasPrevistas"
@@ -449,16 +475,16 @@ export default function VisaoGeralFinanceiro({
                           stroke="#9d3030"
                           strokeDasharray="3 2"
                           radius={[6, 6, 0, 0]}
-                          maxBarSize={34}
+                          maxBarSize={isMobile ? 22 : 34}
                         />
                         <Line
                           type="monotone"
                           dataKey="saldoProjetado"
                           name="Saldo projetado"
                           stroke="#eca31d"
-                          strokeWidth={3}
-                          dot={{ r: 5, fill: '#eca31d', stroke: 'var(--color-card)', strokeWidth: 2 }}
-                          activeDot={{ r: 7 }}
+                          strokeWidth={isMobile ? 2.5 : 3}
+                          dot={{ r: isMobile ? 4 : 5, fill: '#eca31d', stroke: 'var(--color-card)', strokeWidth: 2 }}
+                          activeDot={{ r: isMobile ? 6 : 7 }}
                         />
                       </ComposedChart>
                     </ResponsiveContainer>
@@ -546,16 +572,16 @@ export default function VisaoGeralFinanceiro({
                   role="img"
                   aria-label={`Gráfico de rosca de entradas realizadas. Total: ${composicaoEntradas.totalTexto}. ${composicaoEntradas.itens.map((i) => `${i.nome}: ${i.valorTexto} (${i.percentual}%)`).join('. ')}.`}
                 >
-                  <ResponsiveContainer width="100%" height={210}>
-                    <PieChart>
+                  <ResponsiveContainer width="100%" height={isMobile ? 210 : 228}>
+                    <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
                       <Pie
                         data={composicaoEntradas.itens}
                         dataKey="valor"
                         nameKey="nome"
                         cx="50%"
                         cy="50%"
-                        innerRadius={62}
-                        outerRadius={86}
+                        innerRadius={isMobile ? 58 : 66}
+                        outerRadius={isMobile ? 80 : 92}
                         paddingAngle={3}
                         stroke="var(--color-card)"
                         strokeWidth={2}
