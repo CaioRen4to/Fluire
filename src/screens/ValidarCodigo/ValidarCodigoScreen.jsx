@@ -6,7 +6,7 @@ import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import BotaoPrimario from '../../components/BotaoPrimario/BotaoPrimario';
 import Loading from '../../components/Loading/Loading';
 
-const TIMER_DURATION = 120; // 2 minutos em segundos
+const TIMER_DURATION = 300; // 5 minutos em segundos pro codigo
 
 function formatTimer(seconds) {
   const m = Math.floor(seconds / 60);
@@ -27,7 +27,7 @@ export default function ValidarCodigoScreen() {
   const [showToast, setShowToast] = useState(false);
   const [toastExit, setToastExit] = useState(false);
 
-  // Timer de 2 minutos
+  // Timer de 5 minutos
   const [timer, setTimer] = useState(TIMER_DURATION);
   const timerExpirado = timer === 0;
   const [reenviando, setReenviando] = useState(false);
@@ -46,6 +46,7 @@ export default function ValidarCodigoScreen() {
     try {
       const ok = await recuperarSenha(emailFromState);
       if (ok) {
+        setCodigo('');
         setTimer(TIMER_DURATION);
       }
     } finally {
@@ -57,9 +58,26 @@ export default function ValidarCodigoScreen() {
     e.preventDefault();
     if (isLoading) return;
     if (showToast || reenviando || timerExpirado) return;
+    
     setErroLocal('');
-    if (senha !== confirm) { setErroLocal('As senhas não coincidem.'); return; }
+
+    if (!/^\d{6}$/.test(codigo)) {
+      setErroLocal('Digite o código de 6 dígitos.');
+      return;
+    }
+
+    if (!senha.trim()) {
+      setErroLocal('Digite a nova senha.');
+      return;
+    }
+
+    if (senha !== confirm) {
+      setErroLocal('As senhas não coincidem.');
+      return;
+    }
+
     limparErro();
+
     setIsLoading(true);
     try {
       const ok = await validarCodigoAlterarSenha(emailFromState, codigo, senha);
