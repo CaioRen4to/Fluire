@@ -1,4 +1,4 @@
-﻿# Fluirê
+﻿# Fluire
 
 Aplicação React web/PWA com Vite. O frontend consome a API Flask; esta revisão mantém os endpoints e os formatos das requisições existentes.
 

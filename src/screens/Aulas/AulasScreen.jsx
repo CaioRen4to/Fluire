@@ -13,14 +13,22 @@ import * as aulasService from '../../services/aulasService';
 import * as alunosService from '../../services/alunosService';
 import * as usuariosService from '../../services/usuariosService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
-import { dataLocal, dataAulaISO } from '../../utils/dataAula.js';
+import {
+  DIAS_SEMANA_OPCOES,
+  aulaNaData,
+  calcularHorarioFimPadrao,
+  dataAulaISO,
+  dataLocal,
+  diaSemanaIndice,
+  normalizarDiasSemana,
+} from '../../utils/dataAula.js';
 import {
   CAPACIDADE_MAXIMA_AULA,
   CAPACIDADE_MINIMA_CONFIG,
   CAPACIDADE_MAXIMA_CONFIG,
   PERIODOS_AGENDA,
 } from '../../constants/agenda.js';
-import { montarAgendaDoDia } from '../../utils/agendaAulas.js';
+import { montarAgendaDoDia, rotaDetalheAula, rotaFrequenciaAula } from '../../utils/agendaAulas.js';
 import './AulasScreen.css';
 
 const DIAS = [
@@ -68,6 +76,8 @@ export default function AulasScreen() {
     const hoje = new Date();
     return new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
   }, [dataParam]);
+
+  const selectedDateISO = useMemo(() => formatarDataISO(selectedDate), [selectedDate]);
 
   const atualizarData = (novaData) => {
     const iso = formatarDataISO(novaData);
@@ -182,7 +192,10 @@ export default function AulasScreen() {
     nome: '',
     horarioInicio: '',
     horarioFim: '',
-    frequencia: 'Semanal',
+    tipoRecorrencia: 'semanal',
+    diasSemana: [0],
+    diaMes: 1,
+    capacidadeMaxima: CAPACIDADE_MAXIMA_AULA,
     usuarioId: '',
   });
   const [professores, setProfessores] = useState([]);
@@ -192,21 +205,22 @@ export default function AulasScreen() {
   const [erroFormulario, setErroFormulario] = useState('');
   const [avisoCapacidadeModal, setAvisoCapacidadeModal] = useState('');
 
-  // Modal para gestão direta de alunos em aula persistida
+  // Modal para gestão direta de alunos em turma persistida
   const [aulaParaAlunos, setAulaParaAlunos] = useState(null);
 
   const [todasAulas, setTodasAulas] = useState([]);
+  const [turmasAgendaDia, setTurmasAgendaDia] = useState([]);
   const [estado, setEstado] = useState('carregando');
   const [erro, setErro] = useState(null);
 
-  // Carregamento de dados unificado
+  // Carregamento de dados unificado usando /turmas/agenda e /turmas
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
-      const [resAulas, resProfessores, resAlunos, resAulaAlunos] = await Promise.all([
-        aulasService.listar(),
+      const [resAgenda, resTurmas, resProfessores, resAlunos] = await Promise.all([
+        aulasService.listarAgendaPorData(selectedDateISO),
+        aulasService.listar().catch(() => []),
         usuariosService.listar().catch(() => []),
         alunosService.listar().catch(() => []),
-        aulaAlunoService.listar().catch(() => []),
       ]);
 
       if (!isCurrent()) return;
@@ -214,40 +228,31 @@ export default function AulasScreen() {
       const profMap = new Map();
       resProfessores.forEach((p) => profMap.set(p.id?.toString(), p.nome));
 
-      const alunosMap = new Map();
-      resAlunos.forEach((a) => alunosMap.set(a.id?.toString(), a.nome));
-
-      // Mapeia alunos associados por aula_id
-      const aulaAlunosMap = new Map();
-      (Array.isArray(resAulaAlunos) ? resAulaAlunos : []).forEach((rel) => {
-        const aId = rel.aulaId?.toString();
-        if (!aId) return;
-        if (!aulaAlunosMap.has(aId)) aulaAlunosMap.set(aId, []);
-        const nomeAluno = alunosMap.get(rel.alunoId?.toString()) || `Aluno #${rel.alunoId}`;
-        aulaAlunosMap.get(aId).push({ id: rel.alunoId, nome: nomeAluno });
-      });
-
-      const aulasCompletas = (Array.isArray(resAulas) ? resAulas : []).map((a) => {
-        const alunosDaTurma = aulaAlunosMap.get(a.id?.toString()) || [];
+      const enriquecer = (a) => {
+        const alunosDaTurma = Array.isArray(a.alunos) ? a.alunos : [];
         return {
           ...a,
-          professorNome: profMap.get(a.usuarioId?.toString()) || `Professor #${a.usuarioId}`,
+          professorNome: profMap.get(a.usuarioId?.toString()) || a.professorNome || `Professor #${a.usuarioId}`,
           alunos: alunosDaTurma,
-          alunoIds: alunosDaTurma.map((al) => al.id.toString()),
-          alunosNomes: alunosDaTurma.map((al) => al.nome),
+          alunoIds: alunosDaTurma.map((al) => (al.aluno_id ?? al.id).toString()),
+          alunosNomes: alunosDaTurma.map((al) => al.nome || al.aluno_nome).filter(Boolean),
         };
-      });
+      };
 
-      setTodasAulas(aulasCompletas);
+      const doDiaCompletas = (Array.isArray(resAgenda?.turmas) ? resAgenda.turmas : []).map(enriquecer);
+      const todasCompletas = (Array.isArray(resTurmas) && resTurmas.length > 0 ? resTurmas : doDiaCompletas).map(enriquecer);
+
+      setTurmasAgendaDia(doDiaCompletas);
+      setTodasAulas(todasCompletas);
       setProfessores(resProfessores);
       setAlunos(resAlunos);
       setEstado('sucesso');
     } catch (e) {
       if (!isCurrent()) return;
-      setErro(e.message || 'Erro ao carregar a grade de aulas.');
+      setErro(e.message || 'Erro ao carregar a grade de turmas.');
       setEstado('erro');
     }
-  }, []);
+  }, [selectedDateISO]);
 
   const recarregar = () => {
     setEstado('carregando');
@@ -256,14 +261,17 @@ export default function AulasScreen() {
 
   useInitialLoad(carregar);
 
-  const selectedDateISO = useMemo(() => formatarDataISO(selectedDate), [selectedDate]);
-
-  // Mapeia todas as aulas na grade fixa de 12 slots do dia selecionado
+  // Mapeia as turmas resolvidas na grade fixa de 12 slots do dia selecionado
   const agendaDoDia = useMemo(() => {
-    return montarAgendaDoDia(todasAulas, selectedDateISO, capacidadePadrao);
-  }, [todasAulas, selectedDateISO, capacidadePadrao]);
+    return montarAgendaDoDia(turmasAgendaDia, selectedDateISO, capacidadePadrao);
+  }, [turmasAgendaDia, selectedDateISO, capacidadePadrao]);
 
-  // Set de datas que têm aulas para marcar no calendário e na semana rápida
+  // Verifica se uma data possui alguma turma recorrente ou pontual ativa
+  const possuiAulaNaData = useCallback((isoDia) => {
+    return todasAulas.some((a) => aulaNaData(a, isoDia));
+  }, [todasAulas]);
+
+  // Set de datas com aulas para compatibilidade
   const diasComAulaSet = useMemo(() => {
     const s = new Set();
     todasAulas.forEach((a) => {
@@ -303,16 +311,22 @@ export default function AulasScreen() {
     setShowModalCal(false);
 
     if (aula) {
+      const dataIso = aula.dataInicio || dataAulaISO(aula) || selectedDateISO;
+      const parsed = dataLocal(dataIso) || selectedDate;
+      const dowPadrao = diaSemanaIndice(parsed) ?? 0;
+      const diasIniciais = normalizarDiasSemana(aula.diasSemana);
+
       setForm({
         nome: aula.nome || '',
         horarioInicio: aula.horarioInicio || '',
-        horarioFim: aula.horarioFim || '',
-        frequencia: aula.frequencia || 'Semanal',
+        horarioFim: aula.horarioFim || calcularHorarioFimPadrao(aula.horarioInicio),
+        tipoRecorrencia: aula.tipoRecorrencia || 'semanal',
+        diasSemana: diasIniciais.length > 0 ? diasIniciais : [dowPadrao],
+        diaMes: aula.diaMes || parsed.getDate(),
+        capacidadeMaxima: aula.capacidadeMaxima || capacidadePadrao,
         usuarioId: aula.usuarioId?.toString() || '',
       });
-      const dataIso = dataAulaISO(aula);
-      const parsed = dataLocal(dataIso);
-      setModalDate(parsed || selectedDate);
+      setModalDate(parsed);
 
       try {
         const vinculados = await aulaAlunoService.obterAlunosDeUmaAula(aula.id);
@@ -322,11 +336,17 @@ export default function AulasScreen() {
         setAlunosSelecionados([]);
       }
     } else {
+      const dowSelecionado = diaSemanaIndice(selectedDate) ?? 0;
+      const inicioPadrao = slotPadrao?.inicio || '09:00';
+      const fimPadrao = slotPadrao?.fim || calcularHorarioFimPadrao(inicioPadrao) || '10:00';
       setForm({
         nome: slotPadrao ? `Turma ${slotPadrao.inicio}` : 'Nova Turma',
-        horarioInicio: slotPadrao?.inicio || '09:00',
-        horarioFim: slotPadrao?.fim || '10:00',
-        frequencia: 'Semanal',
+        horarioInicio: inicioPadrao,
+        horarioFim: fimPadrao,
+        tipoRecorrencia: 'semanal',
+        diasSemana: [dowSelecionado],
+        diaMes: selectedDate.getDate(),
+        capacidadeMaxima: capacidadePadrao,
         usuarioId: professores[0]?.id?.toString() || '',
       });
       setModalDate(selectedDate);
@@ -345,15 +365,40 @@ export default function AulasScreen() {
     setAvisoCapacidadeModal('');
   };
 
+  const toggleDiaSemanaForm = (valorDia) => {
+    setForm((prev) => {
+      const atual = Array.isArray(prev.diasSemana) ? prev.diasSemana : [];
+      if (atual.includes(valorDia)) {
+        if (atual.length === 1) return prev; // mantém ao menos 1 dia
+        return { ...prev, diasSemana: atual.filter((d) => d !== valorDia) };
+      }
+      return { ...prev, diasSemana: [...atual, valorDia].sort((a, b) => a - b) };
+    });
+  };
+
+  const handleChangeHorarioInicio = (novoInicio) => {
+    setForm((prev) => {
+      const fimCalculado = calcularHorarioFimPadrao(novoInicio);
+      const fimAnteriorPadrao = calcularHorarioFimPadrao(prev.horarioInicio);
+      const deveAtualizarFim = !prev.horarioFim || prev.horarioFim === fimAnteriorPadrao;
+      return {
+        ...prev,
+        horarioInicio: novoInicio,
+        horarioFim: deveAtualizarFim && fimCalculado ? fimCalculado : prev.horarioFim,
+      };
+    });
+  };
+
   // Alterna aluno selecionado respeitando a capacidade máxima configurada
   const toggleAluno = (aId) => {
+    const limite = Number(form.capacidadeMaxima) || capacidadePadrao;
     setAlunosSelecionados((prev) => {
       if (prev.includes(aId)) {
         setAvisoCapacidadeModal('');
         return prev.filter((x) => x !== aId);
       }
-      if (prev.length >= capacidadePadrao) {
-        setAvisoCapacidadeModal(`Capacidade máxima de ${capacidadePadrao} alunos por horário atingida.`);
+      if (prev.length >= limite) {
+        setAvisoCapacidadeModal(`Capacidade máxima de ${limite} alunos por horário atingida.`);
         return prev;
       }
       setAvisoCapacidadeModal('');
@@ -367,22 +412,40 @@ export default function AulasScreen() {
     if (salvando) return;
     setErroFormulario('');
 
-    if (alunosSelecionados.length > capacidadePadrao) {
-      setErroFormulario(`Capacidade máxima excedida: limite de ${capacidadePadrao} alunos por horário.`);
+    const limite = Number(form.capacidadeMaxima) || capacidadePadrao;
+    if (alunosSelecionados.length > limite) {
+      setErroFormulario(`Capacidade máxima excedida: limite de ${limite} alunos por horário.`);
+      return;
+    }
+
+    if (form.tipoRecorrencia === 'semanal' && (!form.diasSemana || form.diasSemana.length === 0)) {
+      setErroFormulario('Selecione pelo menos um dia da semana para a turma.');
       return;
     }
 
     setSalvando(true);
     try {
       const dataIso = formatarDataISO(modalDate);
+      const horarioInicio = form.horarioInicio.trim();
+      const horarioFim = form.horarioFim.trim() || calcularHorarioFimPadrao(horarioInicio);
       const payload = {
         nome: form.nome.trim(),
-        horarioInicio: form.horarioInicio.trim(),
-        horarioFim: form.horarioFim.trim(),
-        frequencia: form.frequencia,
+        horarioInicio,
+        horarioFim,
+        tipoRecorrencia: form.tipoRecorrencia,
+        diasSemana: form.tipoRecorrencia === 'semanal' ? form.diasSemana : [],
+        diaMes: form.tipoRecorrencia === 'mensal' ? (Number(form.diaMes) || modalDate.getDate()) : null,
+        capacidadeMaxima: limite,
         usuarioId: form.usuarioId || null,
+        dataInicio: dataIso,
         data: dataIso,
-        data_aula: dataIso,
+      };
+
+      const opcoesMatricula = {
+        tipoRecorrencia: form.tipoRecorrencia === 'pontual' ? 'pontual' : (form.tipoRecorrencia === 'diaria' ? 'diaria' : (form.tipoRecorrencia === 'mensal' ? 'mensal' : 'semanal')),
+        diasSemana: form.tipoRecorrencia === 'semanal' ? form.diasSemana : undefined,
+        diaMes: form.tipoRecorrencia === 'mensal' ? (Number(form.diaMes) || modalDate.getDate()) : undefined,
+        dataInicio: dataIso,
       };
 
       let aulaSalvaId;
@@ -402,7 +465,7 @@ export default function AulasScreen() {
         }
         for (const idNovo of novos) {
           if (!idsExistentes.has(idNovo)) {
-            await aulaAlunoService.associar(aulaSalvaId, parseInt(idNovo, 10));
+            await aulaAlunoService.associar(aulaSalvaId, parseInt(idNovo, 10), opcoesMatricula);
           }
         }
       } else {
@@ -410,7 +473,7 @@ export default function AulasScreen() {
         aulaSalvaId = criada.id;
 
         for (const aId of alunosSelecionados) {
-          await aulaAlunoService.associar(aulaSalvaId, parseInt(aId, 10));
+          await aulaAlunoService.associar(aulaSalvaId, parseInt(aId, 10), opcoesMatricula);
         }
       }
 
@@ -467,6 +530,7 @@ export default function AulasScreen() {
                   setCalOpen(false);
                 }}
                 diasComAula={diasComAulaSet}
+                possuiAulaNaData={possuiAulaNaData}
               />
             </div>
           )}
@@ -492,7 +556,7 @@ export default function AulasScreen() {
               );
               const sel = isSameDay(data, selectedDate);
               const isoDia = formatarDataISO(data);
-              const temAulasNesteDia = diasComAulaSet.has(isoDia);
+              const temAulasNesteDia = possuiAulaNaData(isoDia);
 
               return (
                 <button
@@ -734,10 +798,10 @@ export default function AulasScreen() {
                               <div key={aula.id} className="fade-slide-up">
                                 <CardAula
                                   aula={aula}
-                                  totalAlunos={aula.alunoIds?.length ?? 0}
-                                  capacidade={capacidadePadrao}
-                                  onDetalhes={() => navigate(`/aulas/${aula.id}`)}
-                                  onFrequencia={() => navigate(`/frequencia/${aula.id}`)}
+                                  totalAlunos={aula.vagasOcupadas ?? aula.alunoIds?.length ?? 0}
+                                  capacidade={aula.capacidadeMaxima || capacidadePadrao}
+                                  onDetalhes={() => navigate(rotaDetalheAula(aula.id, selectedDateISO))}
+                                  onFrequencia={() => navigate(rotaFrequenciaAula(aula.id, selectedDateISO))}
                                   onEditar={() => openModal(aula, horarioSlot)}
                                   onAlunos={() => setAulaParaAlunos(aula)}
                                 />
@@ -777,10 +841,10 @@ export default function AulasScreen() {
                     <div key={aula.id} className="fade-slide-up">
                       <CardAula
                         aula={aula}
-                        totalAlunos={aula.alunoIds?.length ?? 0}
-                        capacidade={capacidadePadrao}
-                        onDetalhes={() => navigate(`/aulas/${aula.id}`)}
-                        onFrequencia={() => navigate(`/frequencia/${aula.id}`)}
+                        totalAlunos={aula.vagasOcupadas ?? aula.alunoIds?.length ?? 0}
+                        capacidade={aula.capacidadeMaxima || capacidadePadrao}
+                        onDetalhes={() => navigate(rotaDetalheAula(aula.id, selectedDateISO))}
+                        onFrequencia={() => navigate(rotaFrequenciaAula(aula.id, selectedDateISO))}
                         onEditar={() => openModal(aula)}
                         onAlunos={() => setAulaParaAlunos(aula)}
                       />
@@ -797,8 +861,9 @@ export default function AulasScreen() {
       {aulaParaAlunos && (
         <GerenciarAlunosAulaModal
           aula={aulaParaAlunos}
+          dataReferencia={selectedDateISO}
           aberto={Boolean(aulaParaAlunos)}
-          capacidadeMaxima={capacidadePadrao}
+          capacidadeMaxima={aulaParaAlunos.capacidadeMaxima || capacidadePadrao}
           onFechar={() => setAulaParaAlunos(null)}
           onAlterado={() => carregar()}
           onAtualizado={() => carregar()}
@@ -850,23 +915,81 @@ export default function AulasScreen() {
                 label="Horário Início"
                 type="time"
                 value={form.horarioInicio}
-                onChange={(e) => setForm({ ...form, horarioInicio: e.target.value })}
+                onChange={(e) => handleChangeHorarioInicio(e.target.value)}
                 required
                 icone="schedule"
               />
               <InputPadrao
-                label="Horário Fim"
+                label="Horário Fim (padrão +1h)"
                 type="time"
                 value={form.horarioFim}
                 onChange={(e) => setForm({ ...form, horarioFim: e.target.value })}
-                required
                 icone="schedule"
               />
             </div>
 
-            {/* Seletor de Data no Modal */}
+            {/* Tipo de Recorrência da Turma */}
             <div className="input-padrao">
-              <label className="input-padrao__label">Data da Turma</label>
+              <label className="input-padrao__label" htmlFor="select-recorrencia-turma">Recorrência da Turma</label>
+              <div className="select-wrapper">
+                <span aria-hidden="true" className="material-icons select-wrapper__icon">repeat</span>
+                <select
+                  id="select-recorrencia-turma"
+                  className="select-wrapper__select"
+                  value={form.tipoRecorrencia}
+                  onChange={(e) => setForm({ ...form, tipoRecorrencia: e.target.value })}
+                >
+                  <option value="semanal">Semanal (dias fixos da semana)</option>
+                  <option value="diaria">Diária (todos os dias)</option>
+                  <option value="mensal">Mensal (dia fixo do mês)</option>
+                  <option value="pontual">Pontual (apenas em uma data)</option>
+                </select>
+                <span aria-hidden="true" className="material-icons select-wrapper__arrow">expand_more</span>
+              </div>
+            </div>
+
+            {/* Seletor multi-dias da semana quando Recorrência = Semanal */}
+            {form.tipoRecorrencia === 'semanal' && (
+              <div className="input-padrao">
+                <label className="input-padrao__label">Dias da Semana da Turma</label>
+                <div className="aulas-dias-pills" role="group" aria-label="Dias da semana da turma">
+                  {DIAS_SEMANA_OPCOES.map((d) => {
+                    const sel = Array.isArray(form.diasSemana) && form.diasSemana.includes(d.valor);
+                    return (
+                      <button
+                        key={d.valor}
+                        type="button"
+                        aria-pressed={sel}
+                        aria-label={d.rotulo}
+                        className={`aulas-dia-pill ${sel ? 'aulas-dia-pill--sel' : ''}`}
+                        onClick={() => toggleDiaSemanaForm(d.valor)}
+                      >
+                        {d.sigla}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Dia do mês quando Recorrência = Mensal */}
+            {form.tipoRecorrencia === 'mensal' && (
+              <InputPadrao
+                label="Dia do Mês (1 a 31)"
+                type="number"
+                min="1"
+                max="31"
+                value={String(form.diaMes || 1)}
+                onChange={(e) => setForm({ ...form, diaMes: Number(e.target.value) || 1 })}
+                icone="today"
+              />
+            )}
+
+            {/* Seletor de Data de Início no Modal */}
+            <div className="input-padrao">
+              <label className="input-padrao__label">
+                {form.tipoRecorrencia === 'pontual' ? 'Data da Aula' : 'Data de Início da Turma'}
+              </label>
               <button
                 type="button"
                 className={`aulas-modal-date-trigger ${showModalCal ? 'aulas-modal-date-trigger--active' : ''}`}
@@ -915,21 +1038,14 @@ export default function AulasScreen() {
               </div>
             </div>
 
-            <InputPadrao
-              label="Frequência"
-              value={form.frequencia}
-              onChange={(e) => setForm({ ...form, frequencia: e.target.value })}
-              icone="repeat"
-            />
-
             {/* Seleção de Alunos com Limite Dinâmico configurado */}
             {alunosAtivos.length > 0 && (
               <div className="input-padrao">
                 <div className="aulas-modal-aviso-capacidade">
                   <label className="input-padrao__label" style={{ margin: 0 }}>
-                    Alunos Matriculados ({alunosSelecionados.length}/{capacidadePadrao})
+                    Alunos Matriculados ({alunosSelecionados.length}/{form.capacidadeMaxima || capacidadePadrao})
                   </label>
-                  {alunosSelecionados.length >= capacidadePadrao && (
+                  {alunosSelecionados.length >= (form.capacidadeMaxima || capacidadePadrao) && (
                     <span style={{ color: 'var(--color-primary-dark)', fontWeight: 'bold' }}>
                       Turma Lotada
                     </span>
@@ -938,8 +1054,9 @@ export default function AulasScreen() {
 
                 <div className="aulas-alunos-chips">
                   {alunosAtivos.map((a) => {
+                    const limite = form.capacidadeMaxima || capacidadePadrao;
                     const sel = alunosSelecionados.includes(a.id?.toString());
-                    const bloqueado = !sel && alunosSelecionados.length >= capacidadePadrao;
+                    const bloqueado = !sel && alunosSelecionados.length >= limite;
 
                     return (
                       <button
@@ -947,7 +1064,7 @@ export default function AulasScreen() {
                         type="button"
                         className={`aulas-aluno-chip ${sel ? 'aulas-aluno-chip--sel' : ''} ${bloqueado ? 'aulas-aluno-chip--bloqueado' : ''}`}
                         onClick={() => toggleAluno(a.id?.toString())}
-                        title={bloqueado ? `Limite de ${capacidadePadrao} alunos atingido` : ''}
+                        title={bloqueado ? `Limite de ${limite} alunos atingido` : ''}
                       >
                         <span className="aulas-aluno-chip__avatar">
                           {(a.nome || '?')[0].toUpperCase()}

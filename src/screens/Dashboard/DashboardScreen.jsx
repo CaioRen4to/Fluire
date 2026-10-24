@@ -72,7 +72,7 @@ export default function DashboardScreen() {
 
       <div className="diario-colunas">
         <section className="diario-painel diario-agenda" aria-labelledby="diario-agenda-titulo">
-          <header className="diario-titulo"><div><span className="diario-sobretitulo">Sua rotina</span><h2 id="diario-agenda-titulo">Agenda de hoje</h2></div><Link to="/aulas">Ver agenda <Icone>arrow_forward</Icone></Link></header>
+          <header className="diario-titulo"><div><span className="diario-sobretitulo">Sua rotina</span><h2 id="diario-agenda-titulo">Agenda de hoje</h2></div></header>
           {destaque && <Link to={'/aulas/' + destaque.id} className="diario-proxima"><Icone>{destaque.status === 'andamento' ? 'play_circle' : 'schedule'}</Icone><div><small>{destaque.status === 'andamento' ? 'Acontecendo agora' : 'Próxima aula'} · {destaque.inicio}</small><strong>{destaque.nome}</strong></div><Icone>chevron_right</Icone></Link>}
           {!agenda ? <p className="diario-vazio" role="status">Não foi possível consultar a agenda. Tente atualizar.</p> : agenda.length === 0 ? <div className="diario-vazio"><Icone>event_available</Icone><h3>Hoje está livre na agenda</h3><p>Consulte as próximas aulas ou organize uma nova turma.</p><Link to="/aulas">Abrir agenda <Icone>arrow_forward</Icone></Link></div> : <>
             <ol className="diario-aulas">{visiveis.map((aula) => <li key={aula.id}>

@@ -30,6 +30,13 @@ export async function listarMensalidades({ inicio, meses = 4, alunoId, status } 
   );
 }
 
+export async function excluirMensalidade(id) {
+  return executar(
+    () => api.delete(`/financeiro/mensalidades/${id}`),
+    'Erro ao cancelar/excluir a mensalidade',
+  );
+}
+
 export async function registrarPagamento(alunoId, payload) {
   return executar(
     () => api.post(`/financeiro/alunos/${alunoId}/pagamentos`, payload),
@@ -61,6 +68,20 @@ export async function realizarLancamento(id, payload) {
   return executar(
     () => api.patch(`/financeiro/lancamentos/${id}/realizar`, payload),
     'Erro ao realizar o lançamento',
+  );
+}
+
+export async function atualizarLancamento(id, payload) {
+  return executar(
+    () => api.put(`/financeiro/lancamentos/${id}`, payload),
+    'Erro ao atualizar o lançamento',
+  );
+}
+
+export async function excluirLancamento(id) {
+  return executar(
+    () => api.delete(`/financeiro/lancamentos/${id}`),
+    'Erro ao excluir o lançamento',
   );
 }
 

@@ -39,10 +39,10 @@ export default function SideMenu({ open, onClose, permanente = false }) {
       <aside ref={ref} role={permanente ? undefined : "dialog"} aria-modal={permanente ? undefined : true} aria-label="Menu principal" tabIndex={-1} className={`side-menu ${permanente ? 'side-menu--permanente' : ''} ${open ? 'side-menu--open' : ''}`}>
         <div className="side-menu__header">
           <div className="side-menu__logo">
-            <img src={logoFluire} alt="Fluirê" className="side-menu__logo-img" />
+            <img src={logoFluire} alt="Fluire" className="side-menu__logo-img" />
           </div>
           <div className="side-menu__brand">
-            <span className="side-menu__title">Fluirê</span>
+            <span className="side-menu__title">Fluire</span>
             <span className="side-menu__caption">Gestão do estúdio</span>
           </div>
           {!permanente && <button type="button" className="modal-fechar" aria-label="Fechar menu" onClick={onClose}><span aria-hidden="true" className="material-icons">close</span></button>}

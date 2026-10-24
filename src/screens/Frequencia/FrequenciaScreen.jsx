@@ -1,123 +1,200 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
-import BotaoPrimario, { BotaoOutline } from '../../components/BotaoPrimario/BotaoPrimario';
+import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import * as aulasService from '../../services/aulasService';
 import * as aulaAlunoService from '../../services/aulaAlunoService';
 import * as frequenciaService from '../../services/frequenciaService';
 import * as usuariosService from '../../services/usuariosService';
 import api from '../../services/api';
 import { hojeISO } from '../../utils';
-import { dataAulaISO, dataLocal, formatarDataAula } from '../../utils/dataAula.js';
+import { aulaNaData, dataAulaISO, dataLocal, formatarDataAula, vinculoAtivoNaData } from '../../utils/dataAula.js';
+import { dataDoParametro } from '../../utils/agendaAulas.js';
+import {
+  getIniciais,
+  getAvatarColor,
+  formatarHorarioCurto,
+  calcularResumoFrequencia,
+  calcularAlteracoesNaoSalvas,
+  marcarTodosPresenca,
+  verificarChamadaPrevia,
+} from '../../utils/frequenciaUtils';
 import './FrequenciaScreen.css';
 
 export default function FrequenciaScreen() {
   const { aulaId } = useParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { usuario } = useAuth();
+
   const [aulas, setAulas] = useState([]);
   const [aulaSelecionada, setAulaSelecionada] = useState(aulaId || null);
   const [alunosDaAula, setAlunosDaAula] = useState([]);
-  const [frequencias, setFrequencias] = useState({}); // Frequência baseline carregada do banco
-  const [frequenciasTemporarias, setFrequenciasTemporarias] = useState({}); // Frequência em alteração no lote (Totem)
-  const [frequenciaDbIds, setFrequenciaDbIds] = useState({}); // Mapeia alunoId para ID do registro de frequência
-  const [professores, setProfessores] = useState([]); // Lista de professores (usuários)
+  const [frequencias, setFrequencias] = useState({}); // Baseline salvo no banco
+  const [frequenciasTemporarias, setFrequenciasTemporarias] = useState({}); // Alterações locais em lote
+  const [frequenciaDbIds, setFrequenciaDbIds] = useState({}); // alunoId -> id no DB
+  const [professores, setProfessores] = useState([]);
   const [estado, setEstado] = useState('carregando');
   const [salvandoGeral, setSalvandoGeral] = useState(false);
+  const [salvoComSucesso, setSalvoComSucesso] = useState(false);
   const [snack, setSnack] = useState(null);
+  const [modalResetAberto, setModalResetAberto] = useState(false);
 
-  const carregarAlunos = useCallback(async (id, isCurrent = () => true) => {
+  const dataParam = dataDoParametro(searchParams.get('data'));
+
+  // Carrega alunos e frequências da turma na data de referência
+  const carregarAlunos = useCallback(async (id, dataReferencia, isCurrent = () => true) => {
     const idAulaInt = parseInt(id, 10);
-    if (isNaN(idAulaInt)) throw new Error('Identificador de aula inválido.');
+    if (isNaN(idAulaInt)) throw new Error('Identificador de turma inválido.');
+
+    const dataAlvo = dataReferencia || hojeISO();
+
     const [alunos, freqs] = await Promise.all([
       aulaAlunoService.obterAlunosDeUmaAula(idAulaInt),
-      frequenciaService.listarPorAula(idAulaInt),
+      frequenciaService.listarPorTurma(idAulaInt, dataAlvo),
     ]);
+
     if (!isCurrent()) return;
+
     const map = {};
     const dbIdsMap = {};
     for (const f of freqs) {
       map[f.alunoId.toString()] = f.presente;
       dbIdsMap[f.alunoId.toString()] = f.id;
     }
-    setAlunosDaAula(alunos);
+
+    const listaAlunos = Array.isArray(alunos) ? alunos : [];
+    const alunosDoDia = listaAlunos.filter((al) => {
+      const idStr = String(al.aluno_id || al.id);
+      return map[idStr] !== undefined || vinculoAtivoNaData(al, dataAlvo);
+    });
+
+    setAlunosDaAula(alunosDoDia.length > 0 ? alunosDoDia : listaAlunos);
     setFrequencias(map);
     setFrequenciasTemporarias({ ...map });
     setFrequenciaDbIds(dbIdsMap);
     setEstado('sucesso');
   }, []);
 
+  // Carga inicial de turmas e usuários
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const [aulasData, usersData] = await Promise.all([
-        aulasService.listar(), usuariosService.listar().catch(() => []),
+        aulasService.listar(),
+        usuariosService.listar().catch(() => []),
       ]);
+
       if (!isCurrent()) return;
+
       setAulas(aulasData);
       setProfessores(usersData);
-      const id = aulaId || aulasData.find(a => dataAulaISO(a) === hojeISO())?.id;
+
+      const hoje = hojeISO();
+      const id = aulaId || aulasData.find((a) => aulaNaData(a, hoje))?.id || aulasData[0]?.id;
       setAulaSelecionada(id || null);
-      if (id) await carregarAlunos(id, isCurrent);
-      else setEstado('sucesso');
+
+      if (id) {
+        const turmaAlvo = aulasData.find((a) => String(a.id) === String(id));
+        const dataRef = dataParam || (turmaAlvo?.tipoRecorrencia === 'pontual' ? dataAulaISO(turmaAlvo) : null) || hoje;
+        await carregarAlunos(id, dataRef, isCurrent);
+      } else {
+        setEstado('sucesso');
+      }
     } catch {
       if (isCurrent()) setEstado('erro');
     }
-  }, [aulaId, carregarAlunos]);
-  useInitialLoad(carregar);
-  const recarregar = () => { setEstado('carregando'); carregar(); };
+  }, [aulaId, dataParam, carregarAlunos]);
 
-  // Efeito para gerenciar auto-limpeza do snackbar/toast de forma limpa
+  useInitialLoad(carregar);
+  const recarregar = () => {
+    setEstado('carregando');
+    carregar();
+  };
+
+  // Auto-limpeza do toast
   useEffect(() => {
     if (snack) {
-      const t = setTimeout(() => setSnack(null), 2500);
+      const t = setTimeout(() => setSnack(null), 3000);
       return () => clearTimeout(t);
     }
   }, [snack]);
 
-  const handleSelectAula = async (id) => {
-    if (salvandoGeral) return;
-    setAulaSelecionada(id);
-    if (id) {
-      setEstado('carregando');
-      try { await carregarAlunos(id); } catch { setEstado('erro'); }
-    } else {
-      setAlunosDaAula([]);
-      setFrequencias({});
-      setFrequenciasTemporarias({});
+  // Limpa feedback de sucesso após delay
+  useEffect(() => {
+    if (salvoComSucesso) {
+      const t = setTimeout(() => setSalvoComSucesso(false), 2400);
+      return () => clearTimeout(t);
     }
+  }, [salvoComSucesso]);
+
+  // Alterna o status do aluno (Presente: 1, Falta: 0, ou se clicar no já ativo, desmarca)
+  const toggleStatusAluno = (alunoId, novoStatus) => {
+    if (salvandoGeral) return;
+    const key = String(alunoId);
+    setFrequenciasTemporarias((prev) => {
+      const atual = prev[key];
+      // Se clicar no mesmo status já ativo, desmarca para pending (undefined)
+      const valorFinal = atual === novoStatus ? undefined : novoStatus;
+      return {
+        ...prev,
+        [key]: valorFinal,
+      };
+    });
   };
 
-  // Marca status localmente no lote (sem fazer requisição imediata)
-  const marcarFrequenciaLocal = (alunoId, presente) => {
-    const key = alunoId.toString();
+  // Ação rápida: marcar todos os alunos como presentes
+  const handleMarcarTodosPresentes = () => {
+    if (salvandoGeral || alunosDaAula.length === 0) return;
+    const novoMapa = marcarTodosPresenca(alunosDaAula, 1);
     setFrequenciasTemporarias((prev) => ({
       ...prev,
-      [key]: presente
+      ...novoMapa,
     }));
+    setSnack({ tipo: 'info', texto: 'Todos os alunos marcados como presentes! ✓' });
   };
 
-  // Reseta as marcações do totem de volta para as que estão salvas no banco
-  const resetarFrequenciaGeral = () => {
+  // Solicita confirmação antes de resetar
+  const handlePedirConfirmacaoResetar = () => {
+    const alteracoes = calcularAlteracoesNaoSalvas(alunosDaAula, frequenciasTemporarias, frequencias);
+    if (alteracoes === 0) {
+      setSnack({ tipo: 'info', texto: 'Nenhuma alteração para redefinir.' });
+      return;
+    }
+    setModalResetAberto(true);
+  };
+
+  // Confirmação do reset
+  const handleConfirmarReset = () => {
     setFrequenciasTemporarias({ ...frequencias });
-    setSnack('Marcações redefinidas ✓');
+    setModalResetAberto(false);
+    setSnack({ tipo: 'info', texto: 'Marcações redefinidas para o estado salvo ✓' });
   };
 
-  // Salva toda a frequência do lote de uma vez (PUT/POST no backend em lote)
+  // Cálculos de resumo e estado
+  const aulaInfo = aulas.find((a) => String(a.id) === String(aulaSelecionada));
+  const dataPresencaAtiva = dataParam
+    || (aulaInfo?.tipoRecorrencia === 'pontual' ? dataAulaISO(aulaInfo) : null)
+    || hojeISO();
+
+  // Salva toda a frequência do lote de uma vez
   const salvarFrequenciaGeral = async () => {
     if (salvandoGeral) return;
     const idAulaInt = parseInt(aulaSelecionada, 10);
     if (isNaN(idAulaInt)) return;
 
-    const dataPresenca = dataAulaISO(aulas.find((a) => String(a.id) === String(aulaSelecionada)));
+    const dataPresenca = dataPresencaAtiva;
     if (!dataLocal(dataPresenca)) {
-      setSnack('Defina a data da aula antes de registrar a frequência.');
+      setSnack({ tipo: 'erro', texto: 'Defina a data da chamada antes de registrar a frequência.' });
       return;
     }
 
     setSalvandoGeral(true);
     try {
       const registros = [];
-      // Passa por todos os alunos marcados no lote
+
       for (const aluno of alunosDaAula) {
         const idAlunoInt = parseInt(aluno.aluno_id || aluno.id, 10);
         const key = idAlunoInt.toString();
@@ -126,19 +203,19 @@ export default function FrequenciaScreen() {
 
         if (presente !== undefined && presente !== null) {
           if (dbId) {
-            // Sempre envia PUT se já existe no banco, mesmo que o status não tenha mudado visualmente
-            // Isso garante que qualquer metadado (ex: updated_at) seja atualizado no banco
             registros.push(
               api.put(`/frequencias/${dbId}`, {
+                turma_id: idAulaInt,
                 aula_id: idAulaInt,
                 aluno_id: idAlunoInt,
+                data_presenca: dataPresenca,
                 presente,
               })
             );
           } else {
-            // Não existe no banco, envia POST para registrar
             registros.push(
               frequenciaService.registrar({
+                turmaId: idAulaInt,
                 aulaId: idAulaInt,
                 alunoId: idAlunoInt,
                 presente,
@@ -149,197 +226,465 @@ export default function FrequenciaScreen() {
         }
       }
 
-      // Envia as requisições em lote/paralelo
       if (registros.length > 0) {
         await Promise.all(registros);
       }
 
-      // Recarrega do banco para sincronizar os dados e obter os IDs corretos dos registros inseridos
-      await carregarAlunos(aulaSelecionada);
-      setSnack('Frequência salva com sucesso! ✓');
+      await carregarAlunos(aulaSelecionada, dataPresenca);
+      setSalvoComSucesso(true);
+      setSnack({ tipo: 'sucesso', texto: 'Frequência salva com sucesso! ✓' });
     } catch (err) {
       console.error('Erro ao salvar frequência geral:', err);
-      setSnack('Erro ao salvar frequência.');
+      setSnack({ tipo: 'erro', texto: 'Erro ao salvar frequência. Verifique a conexão e tente novamente.' });
     } finally {
       setSalvandoGeral(false);
     }
   };
 
+  const prof = aulaInfo ? professores.find((u) => String(u.id) === String(aulaInfo.usuarioId)) : null;
+  const professorNome = prof ? prof.nome : (aulaInfo?.professorNome || 'Professor não atribuído');
+
+  const resumo = useMemo(
+    () => calcularResumoFrequencia(alunosDaAula, frequenciasTemporarias),
+    [alunosDaAula, frequenciasTemporarias]
+  );
+
+  const alteracoesPendentes = useMemo(
+    () => calcularAlteracoesNaoSalvas(alunosDaAula, frequenciasTemporarias, frequencias),
+    [alunosDaAula, frequenciasTemporarias, frequencias]
+  );
+
+  const jaGravadaNoBanco = useMemo(
+    () => verificarChamadaPrevia(frequencias),
+    [frequencias]
+  );
+
+  // Aluno logado (se houver correspondência com a conta atual)
+  const alunoUsuario = useMemo(() => {
+    if (!usuario) return null;
+    return alunosDaAula.find(
+      (a) =>
+        String(a.id) === String(usuario.id) ||
+        String(a.aluno_id) === String(usuario.id) ||
+        (a.email && usuario.email && a.email.toLowerCase() === usuario.email.toLowerCase())
+    );
+  }, [usuario, alunosDaAula]);
+
+  const horarioFormatado = useMemo(() => {
+    if (!aulaInfo) return '';
+    const inicio = formatarHorarioCurto(aulaInfo.horarioInicio || aulaInfo.horario_inicio);
+    const fim = formatarHorarioCurto(aulaInfo.horarioFim || aulaInfo.horario_fim);
+    return inicio && fim ? `${inicio} – ${fim}` : (inicio || fim || '');
+  }, [aulaInfo]);
+
   if (estado === 'carregando') {
     return (
-      <AppLayout titulo="Frequência">
-        <EstadoCarregando mensagem="Carregando..." />
+      <AppLayout
+        titulo="Frequência"
+        compactHeader
+        subtitulo={false}
+        mostrarBottomNav={false}
+        onVoltar={() => navigate(-1)}
+        className="app-layout--frequencia app-layout--without-nav"
+      >
+        <EstadoCarregando mensagem="Carregando dados da frequência..." />
       </AppLayout>
     );
   }
 
   if (estado === 'erro') {
     return (
-      <AppLayout titulo="Frequência">
-        <EstadoErro mensagem="Erro ao carregar dados de frequência." onTentarNovamente={recarregar} />
+      <AppLayout
+        titulo="Frequência"
+        compactHeader
+        subtitulo={false}
+        mostrarBottomNav={false}
+        onVoltar={() => navigate(-1)}
+        className="app-layout--frequencia app-layout--without-nav"
+      >
+        <EstadoErro
+          mensagem="Erro ao carregar dados de frequência. Verifique sua conexão."
+          onTentarNovamente={recarregar}
+        />
       </AppLayout>
     );
   }
 
-  // Localiza detalhes da aula selecionada para exibir no painel do topo
-  const aulaInfo = aulas.find((a) => a.id.toString() === aulaSelecionada?.toString());
-  const prof = aulaInfo ? professores.find((u) => u.id?.toString() === aulaInfo.usuarioId?.toString()) : null;
-  const professorNome = prof ? prof.nome : 'Professor não atribuído';
-
   return (
-    <AppLayout titulo="Frequência">
-      <div className="freq-content">
-        {/* Seletor de Aula */}
-        <div className="freq-select-wrap" style={{ marginBottom: 'var(--sp-md)' }}>
-          <label className="input-padrao__label">Selecione a Aula</label>
-          <div className="select-wrapper">
-            <span aria-hidden="true" className="material-icons select-wrapper__icon">school</span>
-            <select
-              className="select-wrapper__select"
-              disabled={salvandoGeral}
-              aria-label="Selecione a aula"
-              value={aulaSelecionada || ''}
-              onChange={(e) => handleSelectAula(e.target.value)}
-            >
-              <option value="">Selecione uma aula...</option>
-              {aulas.map((aula) => {
-                const p = professores.find((u) => u.id?.toString() === aula.usuarioId?.toString());
-                const pNome = p ? p.nome : 'Professor não atribuído';
-                return (
-                  <option key={aula.id} value={aula.id}>
-                    {aula.nome} - Prof. {pNome} ({formatarDataAula(aula)})
-                  </option>
-                );
-              })}
-            </select>
-            <span aria-hidden="true" className="material-icons select-wrapper__arrow">expand_more</span>
-          </div>
-        </div>
+    <AppLayout
+      titulo="Frequência"
+      subtitulo={false}
+      compactHeader
+      mostrarBottomNav={false}
+      onVoltar={() => navigate(-1)}
+      className="app-layout--frequencia app-layout--without-nav"
+    >
+      <div className="freq-container">
+        {/* Cabeçalho Limpo e Focado da Turma (Sem seletor de turmas, sem duplicidades) */}
+        {aulaInfo ? (
+          <section className="freq-class-header fade-slide-up" aria-label="Informações da turma">
+            <div className="freq-class-header-top">
+              <div className="freq-class-icon-badge" aria-hidden="true">
+                <span className="material-icons">groups</span>
+              </div>
+              <div className="freq-class-title-wrap">
+                <span className="freq-class-subtext">Chamada de Presença</span>
+                <h2 className="freq-class-title">{aulaInfo.nome}</h2>
+              </div>
+            </div>
 
-        {/* Professor Responsável Elegante */}
-        {aulaSelecionada && (
-          <div className="freq-prof-res-badge" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: 'var(--radius-md)', background: 'rgba(236, 163, 29, 0.08)', color: 'var(--color-primary)', marginBottom: 'var(--sp-md)', fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-medium)', border: '1px solid rgba(236, 163, 29, 0.15)' }}>
-            <span aria-hidden="true" className="material-icons" style={{ fontSize: '18px' }}>verified_user</span>
-            <span>Professor Responsável: <strong>{professorNome}</strong></span>
-          </div>
-        )}
+            <div className="freq-class-metadata">
+              <div className="freq-meta-badge freq-meta-badge--time" title="Horário da aula">
+                <span aria-hidden="true" className="material-icons">schedule</span>
+                <strong>{horarioFormatado || 'Horário a definir'}</strong>
+              </div>
 
-        {/* Detalhes da Aula (Painel do Topo) */}
-        {aulaSelecionada && aulaInfo && (
-          <div className="freq-aula-info-card fade-slide-up">
-            <h3>{aulaInfo.nome}</h3>
-            <div className="freq-aula-info-grid">
-              <div className="freq-aula-info-item">
+              <div className="freq-meta-badge" title="Data da chamada">
+                <span aria-hidden="true" className="material-icons">calendar_today</span>
+                <span>{formatarDataAula({ data: dataPresencaAtiva })}</span>
+              </div>
+
+              <div className="freq-meta-badge freq-meta-badge--prof" title="Professor da turma">
                 <span aria-hidden="true" className="material-icons">person</span>
                 <span>{professorNome}</span>
               </div>
-              <div className="freq-aula-info-item">
-                <span aria-hidden="true" className="material-icons">schedule</span>
-                <span>{aulaInfo.horarioInicio} - {aulaInfo.horarioFim}</span>
-              </div>
-              <div className="freq-aula-info-item">
-                <span aria-hidden="true" className="material-icons">calendar_today</span>
-                <span>{formatarDataAula(aulaInfo)}</span>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {!aulaSelecionada && (
+              {jaGravadaNoBanco && (
+                <div className="freq-meta-badge freq-meta-badge--recorded" title="Chamada já gravada no sistema">
+                  <span aria-hidden="true" className="material-icons">verified</span>
+                  <span>Chamada realizada</span>
+                </div>
+              )}
+            </div>
+          </section>
+        ) : (
           <EstadoVazio
-            titulo="Selecione uma aula"
-            subtitulo="Escolha a aula para registrar frequência"
-            icone="fact_check"
+            titulo="Turma não encontrada"
+            subtitulo="A turma selecionada não existe ou foi removida."
+            icone="event_busy"
           />
         )}
 
+        {/* Notificação especial caso o usuário logado seja um aluno nesta aula */}
+        {alunoUsuario && (
+          <section className="freq-aluno-self-card fade-slide-up" aria-label="Sua frequência">
+            <div className="freq-aluno-self-header">
+              <span aria-hidden="true" className="material-icons">account_circle</span>
+              <div>
+                <span className="freq-aluno-self-title">Sua presença nesta aula</span>
+                <span className="freq-aluno-self-subtitle">{alunoUsuario.nome}</span>
+              </div>
+            </div>
+            <div className="freq-aluno-self-status">
+              {frequenciasTemporarias[String(alunoUsuario.aluno_id || alunoUsuario.id)] === 1 && (
+                <span className="freq-pill freq-pill--presente">
+                  <span aria-hidden="true" className="material-icons">check_circle</span>
+                  Presente confirmada
+                </span>
+              )}
+              {frequenciasTemporarias[String(alunoUsuario.aluno_id || alunoUsuario.id)] === 0 && (
+                <span className="freq-pill freq-pill--falta">
+                  <span aria-hidden="true" className="material-icons">cancel</span>
+                  Falta registrada
+                </span>
+              )}
+              {frequenciasTemporarias[String(alunoUsuario.aluno_id || alunoUsuario.id)] === undefined && (
+                <span className="freq-pill freq-pill--pendente">
+                  <span aria-hidden="true" className="material-icons">schedule</span>
+                  Aguardando chamada
+                </span>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Estado vazio: turma sem alunos matriculados */}
         {aulaSelecionada && alunosDaAula.length === 0 && (
           <EstadoVazio
-            titulo="Nenhum aluno nesta aula"
-            subtitulo="Associe alunos à aula primeiro"
+            titulo="Nenhum aluno matriculado"
+            subtitulo="Esta turma ainda não possui alunos vinculados para controle de frequência."
             icone="person_off"
           />
         )}
 
+        {/* Conteúdo da chamada com alunos matriculados */}
         {aulaSelecionada && alunosDaAula.length > 0 && (
-          <div className="freq-alunos">
-            <p className="freq-data">Alunos Matriculados</p>
-            {alunosDaAula.map((aluno, i) => {
-              const id = (aluno.aluno_id || aluno.id)?.toString();
-              const nome = aluno.nome || `Aluno #${id}`;
-              const status = frequenciasTemporarias[id]; // Estado local do lote (1 ou 0 ou undefined)
-              
-              // Determina as classes para efeito de inatividade (desbotado)
-              let classPresente = 'freq-action-btn freq-action-btn--presente';
-              let classFalta = 'freq-action-btn freq-action-btn--falta';
-
-              if (status === 1) {
-                classPresente += ' freq-action-btn--presente-active';
-                classFalta += ' freq-action-btn--inactive';
-              } else if (status === 0) {
-                classPresente += ' freq-action-btn--inactive';
-                classFalta += ' freq-action-btn--falta-active';
-              }
-
-              return (
-                <div
-                  key={id || i}
-                  className={`freq-aluno-card fade-slide-up${status === 1 ? ' freq-aluno-card--presente' : status === 0 ? ' freq-aluno-card--falta' : ''}`}
-                  style={{ animationDelay: `${i * 30}ms` }}
-                >
-                  <div className="freq-aluno-header">
-                    <div className="freq-aluno-avatar">{nome[0]?.toUpperCase() || '?'}</div>
-                    <span className="freq-aluno-nome">{nome}</span>
-                  </div>
-                  <div className="freq-actions">
-                    <button
-                      aria-pressed={status === 1}
-                      className={classPresente}
-                      onClick={() => marcarFrequenciaLocal(id, 1)}
-                      disabled={salvandoGeral}
-                    >
-                      <span aria-hidden="true" className="material-icons">check_circle</span>
-                      <span>Presente</span>
-                    </button>
-                    <button
-                      aria-pressed={status === 0}
-                      className={classFalta}
-                      onClick={() => marcarFrequenciaLocal(id, 0)}
-                      disabled={salvandoGeral}
-                    >
-                      <span aria-hidden="true" className="material-icons">cancel</span>
-                      <span>Falta</span>
-                    </button>
-                  </div>
+          <>
+            {/* Barra de Resumo e Ação Rápida */}
+            <section className="freq-summary-bar fade-slide-up" aria-label="Resumo da presença">
+              <div className="freq-summary-counters">
+                <div className="freq-stat-pill freq-stat-pill--presente" title="Alunos presentes">
+                  <span aria-hidden="true" className="freq-stat-dot freq-stat-dot--presente" />
+                  <span className="freq-stat-num">{resumo.presentes}</span>
+                  <span className="freq-stat-label">presentes</span>
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="freq-stat-pill freq-stat-pill--falta" title="Alunos ausentes">
+                  <span aria-hidden="true" className="freq-stat-dot freq-stat-dot--falta" />
+                  <span className="freq-stat-num">{resumo.ausentes}</span>
+                  <span className="freq-stat-label">faltas</span>
+                </div>
+
+                <div
+                  className={`freq-stat-pill freq-stat-pill--pendente ${resumo.pendentes > 0 ? 'freq-stat-pill--alert' : ''}`}
+                  title="Alunos pendentes de marcação"
+                >
+                  <span aria-hidden="true" className="freq-stat-dot freq-stat-dot--pendente" />
+                  <span className="freq-stat-num">{resumo.pendentes}</span>
+                  <span className="freq-stat-label">pendentes</span>
+                </div>
+              </div>
+
+              {/* Ação rápida: Marcar todos como presentes */}
+              <button
+                type="button"
+                className="freq-quick-action-btn"
+                onClick={handleMarcarTodosPresentes}
+                disabled={salvandoGeral}
+                title="Marcar todos os alunos da turma como presentes"
+                aria-label="Marcar todos os alunos como presentes"
+              >
+                <span aria-hidden="true" className="material-icons">done_all</span>
+                <span>Todos presentes</span>
+              </button>
+            </section>
+
+            {/* Lista de Alunos com Toggle Segmentado */}
+            <section className="freq-student-list" aria-label="Lista de alunos matriculados">
+              <header className="freq-list-header">
+                <span className="freq-list-title">Alunos Matriculados ({alunosDaAula.length})</span>
+                {resumo.chamadaConcluida && (
+                  <span className="freq-completed-badge" aria-label="Todos os alunos avaliados">
+                    <span aria-hidden="true" className="material-icons">task_alt</span>
+                    Chamada preenchida
+                  </span>
+                )}
+              </header>
+
+              <div className="freq-cards-container">
+                {alunosDaAula.map((aluno, index) => {
+                  const id = String(aluno.aluno_id || aluno.id);
+                  const nome = aluno.nome || `Aluno #${id}`;
+                  const status = frequenciasTemporarias[id]; // 1 = Presente, 0 = Falta, undefined = Pendente
+                  const isCurrentUser = alunoUsuario && String(alunoUsuario.aluno_id || alunoUsuario.id) === id;
+                  const iniciais = getIniciais(nome);
+                  const avatarColor = getAvatarColor(id || nome);
+
+                  let cardStatusClass = 'freq-card--pendente';
+                  if (status === 1) cardStatusClass = 'freq-card--presente';
+                  else if (status === 0) cardStatusClass = 'freq-card--falta';
+
+                  return (
+                    <article
+                      key={id || index}
+                      className={`freq-student-card fade-slide-up ${cardStatusClass} ${isCurrentUser ? 'freq-student-card--self' : ''}`}
+                      style={{ animationDelay: `${Math.min(index * 25, 250)}ms` }}
+                    >
+                      <div className="freq-card-main">
+                        {/* Avatar com Iniciais distintas ou Foto */}
+                        <div
+                          className="freq-avatar"
+                          style={{
+                            backgroundColor: avatarColor.bg,
+                            color: avatarColor.text,
+                            borderColor: avatarColor.border,
+                          }}
+                          aria-hidden="true"
+                        >
+                          {aluno.foto || aluno.avatar ? (
+                            <img
+                              src={aluno.foto || aluno.avatar}
+                              alt=""
+                              className="freq-avatar-img"
+                              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                            />
+                          ) : (
+                            <span>{iniciais}</span>
+                          )}
+                        </div>
+
+                        {/* Nome do Aluno e Tags */}
+                        <div className="freq-card-info">
+                          <div className="freq-name-row">
+                            <span className="freq-student-name" title={nome}>{nome}</span>
+                            {isCurrentUser && <span className="freq-badge-self">Você</span>}
+                          </div>
+
+                          {/* Indicador de Status com Ícone */}
+                          <div className="freq-status-indicator">
+                            {status === 1 && (
+                              <span className="freq-status-tag freq-status-tag--presente">
+                                <span aria-hidden="true" className="material-icons">check_circle</span>
+                                Presente
+                              </span>
+                            )}
+                            {status === 0 && (
+                              <span className="freq-status-tag freq-status-tag--falta">
+                                <span aria-hidden="true" className="material-icons">cancel</span>
+                                Ausente
+                              </span>
+                            )}
+                            {status === undefined && (
+                              <span className="freq-status-tag freq-status-tag--pendente">
+                                <span aria-hidden="true" className="material-icons">radio_button_unchecked</span>
+                                Pendente
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Controle Segmentado de Frequência (Presente / Falta) */}
+                        <div
+                          className="freq-segmented-control"
+                          role="group"
+                          aria-label={`Frequência de ${nome}`}
+                        >
+                          <button
+                            type="button"
+                            className={`freq-segment-btn freq-segment-btn--presente ${status === 1 ? 'freq-segment-btn--active' : ''}`}
+                            onClick={() => toggleStatusAluno(id, 1)}
+                            disabled={salvandoGeral}
+                            aria-pressed={status === 1}
+                            aria-label={`Marcar ${nome} como presente`}
+                          >
+                            <span aria-hidden="true" className="material-icons">
+                              {status === 1 ? 'check_circle' : 'check'}
+                            </span>
+                            <span className="freq-segment-label">Presente</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`freq-segment-btn freq-segment-btn--falta ${status === 0 ? 'freq-segment-btn--active' : ''}`}
+                            onClick={() => toggleStatusAluno(id, 0)}
+                            disabled={salvandoGeral}
+                            aria-pressed={status === 0}
+                            aria-label={`Marcar ${nome} como falta`}
+                          >
+                            <span aria-hidden="true" className="material-icons">
+                              {status === 0 ? 'cancel' : 'close'}
+                            </span>
+                            <span className="freq-segment-label">Falta</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          </>
         )}
 
-        {/* Botões do Rodapé (Lote) */}
+        {/* Barra de Ações Fixa/Sticky no Rodapé (Salvar e Resetar) */}
         {aulaSelecionada && alunosDaAula.length > 0 && (
-          <div className="freq-bottom-actions fade-slide-up">
-            <BotaoPrimario
-              texto="Salvar Frequência"
-              icone="save"
-              carregando={salvandoGeral}
-              onClick={salvarFrequenciaGeral}
-            />
-            <BotaoOutline
-              texto="Resetar Frequência"
-              icone="restart_alt"
-              onClick={resetarFrequenciaGeral}
-              disabled={salvandoGeral}
-            />
-          </div>
+          <aside
+            className="freq-sticky-bar freq-sticky-bar--no-nav"
+            aria-label="Ações de salvar frequência"
+          >
+            <div className="freq-sticky-inner">
+              <div className="freq-sticky-left">
+                {alteracoesPendentes > 0 ? (
+                  <span className="freq-changes-pill" title={`${alteracoesPendentes} alterações não salvas`}>
+                    <span aria-hidden="true" className="freq-pulsing-dot" />
+                    <strong>{alteracoesPendentes}</strong>
+                    <span className="freq-changes-text">
+                      {alteracoesPendentes === 1 ? 'alteração' : 'alterações'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="freq-synced-pill" title="Todas as presenças sincronizadas com o banco">
+                    <span aria-hidden="true" className="material-icons">check</span>
+                    <span>Salvo</span>
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  className="freq-btn-reset"
+                  onClick={handlePedirConfirmacaoResetar}
+                  disabled={salvandoGeral || alteracoesPendentes === 0}
+                  title="Descartar alterações e restaurar as frequências salvas"
+                  aria-label="Resetar frequência para a última versão salva"
+                >
+                  <span aria-hidden="true" className="material-icons">restart_alt</span>
+                  <span className="freq-btn-reset-label">Resetar</span>
+                </button>
+              </div>
+
+              <div className="freq-sticky-right">
+                <button
+                  type="button"
+                  className={`freq-btn-save ${salvoComSucesso ? 'freq-btn-save--success' : ''}`}
+                  onClick={salvarFrequenciaGeral}
+                  disabled={salvandoGeral}
+                  aria-label="Salvar frequência da turma"
+                >
+                  {salvandoGeral ? (
+                    <>
+                      <span aria-hidden="true" className="freq-spinner" />
+                      <span>Salvando...</span>
+                    </>
+                  ) : salvoComSucesso ? (
+                    <>
+                      <span aria-hidden="true" className="material-icons">check_circle</span>
+                      <span>Salvo!</span>
+                    </>
+                  ) : (
+                    <>
+                      <span aria-hidden="true" className="material-icons">save</span>
+                      <span className="freq-btn-save-label-full">Salvar Frequência</span>
+                      <span className="freq-btn-save-label-short">Salvar</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </aside>
         )}
       </div>
 
+      {/* Modal de Confirmação para Resetar */}
+      <ModalFormulario
+        titulo="Descartar alterações?"
+        aberto={modalResetAberto}
+        onFechar={() => setModalResetAberto(false)}
+        rodape={
+          <div className="freq-modal-actions">
+            <button
+              type="button"
+              className="freq-modal-btn freq-modal-btn--cancel"
+              onClick={() => setModalResetAberto(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="freq-modal-btn freq-modal-btn--confirm"
+              onClick={handleConfirmarReset}
+            >
+              Sim, descartar
+            </button>
+          </div>
+        }
+      >
+        <p className="freq-modal-message">
+          Você tem <strong>{alteracoesPendentes}</strong> alterações não salvas na turma.
+          Deseja reverter todas as marcações para os dados gravados no banco de dados?
+        </p>
+      </ModalFormulario>
+
+      {/* Toast Flutuante com feedback de estados */}
       {snack && (
-        <div className="freq-toast" role="status" aria-live="polite">
-          <span aria-hidden="true" className="material-icons">check_circle</span>
-          <span>{snack}</span>
+        <div
+          className={`freq-toast freq-toast--${snack.tipo || 'info'} freq-toast--no-nav`}
+          role="status"
+          aria-live="polite"
+        >
+          <span aria-hidden="true" className="material-icons">
+            {snack.tipo === 'sucesso' ? 'check_circle' : snack.tipo === 'erro' ? 'error_outline' : 'info'}
+          </span>
+          <span>{snack.texto}</span>
         </div>
       )}
     </AppLayout>

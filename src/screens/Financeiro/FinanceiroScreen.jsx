@@ -14,6 +14,7 @@ import {
   valorParaApi, valorParaCampo,
 } from '../../utils/financeiro';
 import { isoToMaskedDate, maskedDateToISO } from '../../utils/inputMasks';
+import VisaoGeralFinanceiro from './VisaoGeralFinanceiro';
 import './FinanceiroScreen.css';
 
 const ABAS = [
@@ -55,48 +56,6 @@ function StatusPagamento({ status }) {
   return <span className={`financeiro-status financeiro-status--${normalizado}`}>{STATUS_PAGAMENTO[normalizado]}</span>;
 }
 
-function ResumoMensal({ item }) {
-  return (
-    <article className="financeiro-resumo-card">
-      <header className="financeiro-resumo-card__header">
-        <div>
-          <span className="financeiro-resumo-card__eyebrow">Fluxo mensal</span>
-          <h3>{rotuloMes(item.mes)}</h3>
-        </div>
-        <span className={`financeiro-saldo-chip ${centavosDe(item.saldo_projetado) < 0 ? 'financeiro-saldo-chip--negativo' : ''}`}>
-          {formatarMoeda(item.saldo_projetado)} projetado
-        </span>
-      </header>
-
-      <div className="financeiro-bloco financeiro-bloco--realizado">
-        <div className="financeiro-bloco__titulo">
-          <span aria-hidden="true" className="material-icons-outlined">check_circle</span>
-          Realizado
-        </div>
-        <dl className="financeiro-valores">
-          <div><dt>Entradas</dt><dd className="financeiro-valor--entrada">{formatarMoeda(item.entradas_realizadas)}</dd></div>
-          <div><dt>Saídas</dt><dd className="financeiro-valor--saida">{formatarMoeda(item.saidas_realizadas)}</dd></div>
-          <div className="financeiro-valores__saldo"><dt>Saldo realizado</dt><dd>{formatarMoeda(item.saldo_realizado)}</dd></div>
-        </dl>
-        <p className="financeiro-bloco__nota">Mensalidades recebidas: {formatarMoeda(item.pagamentos_recebidos)}</p>
-      </div>
-
-      <div className="financeiro-bloco financeiro-bloco--previsto">
-        <div className="financeiro-bloco__titulo">
-          <span aria-hidden="true" className="material-icons-outlined">event_upcoming</span>
-          Previsto
-        </div>
-        <dl className="financeiro-valores">
-          <div><dt>Entradas</dt><dd className="financeiro-valor--entrada">{formatarMoeda(item.entradas_previstas)}</dd></div>
-          <div><dt>Saídas</dt><dd className="financeiro-valor--saida">{formatarMoeda(item.saidas_previstas)}</dd></div>
-          <div className="financeiro-valores__saldo"><dt>Saldo projetado</dt><dd>{formatarMoeda(item.saldo_projetado)}</dd></div>
-        </dl>
-        <p className="financeiro-bloco__nota">Mensalidades em aberto: {formatarMoeda(item.mensalidades_em_aberto)}</p>
-      </div>
-    </article>
-  );
-}
-
 export default function FinanceiroScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
   const alunoFiltro = searchParams.get('alunoId') || '';
@@ -106,13 +65,20 @@ export default function FinanceiroScreen() {
   const consultaPlanoRef = useRef(0);
   const [aba, setAba] = useState(() => ABAS.some((item) => item.id === searchParams.get('aba')) ? searchParams.get('aba') : 'resumo');
   const [inicio, setInicio] = useState(mesAtualEmSaoPaulo);
-  const [estado, setEstado] = useState('carregando');
-  const [erro, setErro] = useState('');
   const [resumo, setResumo] = useState([]);
+  const [resumoMeta, setResumoMeta] = useState(null);
+  const [estadoResumo, setEstadoResumo] = useState('carregando');
+  const [erroResumo, setErroResumo] = useState('');
   const [mensalidades, setMensalidades] = useState([]);
+  const [estadoMensalidades, setEstadoMensalidades] = useState('carregando');
+  const [erroMensalidades, setErroMensalidades] = useState('');
   const [lancamentos, setLancamentos] = useState([]);
+  const [estadoLancamentos, setEstadoLancamentos] = useState('carregando');
+  const [erroLancamentos, setErroLancamentos] = useState('');
   const [planos, setPlanos] = useState([]);
   const [alunos, setAlunos] = useState([]);
+  const [estadoPlanos, setEstadoPlanos] = useState('carregando');
+  const [erroPlanos, setErroPlanos] = useState('');
   const [buscaMensalidade, setBuscaMensalidade] = useState('');
   const [mesMensalidade, setMesMensalidade] = useState('todos');
   const [statusMensalidade, setStatusMensalidade] = useState('todos');
@@ -125,11 +91,17 @@ export default function FinanceiroScreen() {
   const [salvandoPagamento, setSalvandoPagamento] = useState(false);
 
   const [modalLancamento, setModalLancamento] = useState(false);
+  const [lancamentoEmEdicao, setLancamentoEmEdicao] = useState(null);
   const [formLancamento, setFormLancamento] = useState({ tipo: 'entrada', descricao: '', valor: '', dataPrevista: isoToMaskedDate(hojeEmSaoPaulo()) });
   const [erroLancamento, setErroLancamento] = useState('');
   const [salvandoLancamento, setSalvandoLancamento] = useState(false);
   const [lancamentoParaRealizar, setLancamentoParaRealizar] = useState(null);
   const [dataRealizacao, setDataRealizacao] = useState(isoToMaskedDate(hojeEmSaoPaulo()));
+
+  const [lancamentoParaExcluir, setLancamentoParaExcluir] = useState(null);
+  const [mensalidadeParaExcluir, setMensalidadeParaExcluir] = useState(null);
+  const [salvandoExclusao, setSalvandoExclusao] = useState(false);
+  const [erroExclusao, setErroExclusao] = useState('');
 
   const [modalPlano, setModalPlano] = useState(false);
   const [planoEmEdicao, setPlanoEmEdicao] = useState(null);
@@ -147,46 +119,80 @@ export default function FinanceiroScreen() {
   const [erroVinculo, setErroVinculo] = useState('');
   const [salvandoVinculo, setSalvandoVinculo] = useState(false);
 
-  const buscarDados = useCallback(async () => {
-    const fim = `${adicionarMeses(inicio, 4)}-01`;
-    const [resumoData, mensalidadesData, lancamentosData, planosData, alunosData] = await Promise.all([
-      financeiroService.buscarResumo(inicio),
-      financeiroService.listarMensalidades({ inicio, meses: 4 }),
-      financeiroService.listarLancamentos({ inicio: `${inicio}-01`, fim }),
-      financeiroService.listarPlanos(),
-      alunosService.listar(),
-    ]);
-
-    return {
-      resumo: Array.isArray(resumoData?.meses) ? resumoData.meses : [],
-      mensalidades: Array.isArray(mensalidadesData?.mensalidades) ? mensalidadesData.mensalidades : [],
-      lancamentos: Array.isArray(lancamentosData?.lancamentos) ? lancamentosData.lancamentos : [],
-      planos: Array.isArray(planosData) ? planosData : [],
-      alunos: Array.isArray(alunosData) ? alunosData : [],
-    };
+  const carregarResumo = useCallback(async (isCurrent = () => true) => {
+    setEstadoResumo('carregando');
+    setErroResumo('');
+    try {
+      const resumoData = await financeiroService.buscarResumo(inicio);
+      if (!isCurrent()) return;
+      setResumo(Array.isArray(resumoData?.meses) ? resumoData.meses : []);
+      setResumoMeta(resumoData || null);
+      setEstadoResumo('sucesso');
+    } catch (e) {
+      if (!isCurrent()) return;
+      setErroResumo(e.message || 'Não foi possível carregar o resumo financeiro.');
+      setEstadoResumo('erro');
+    }
   }, [inicio]);
 
-  const aplicarDados = useCallback((dados) => {
-    setResumo(dados.resumo);
-    setMensalidades(dados.mensalidades);
-    setLancamentos(dados.lancamentos);
-    setPlanos(dados.planos);
-    setAlunos(dados.alunos);
+  const carregarMensalidades = useCallback(async (isCurrent = () => true) => {
+    setEstadoMensalidades('carregando');
+    setErroMensalidades('');
+    try {
+      const mensalidadesData = await financeiroService.listarMensalidades({ inicio, meses: 4 });
+      if (!isCurrent()) return;
+      setMensalidades(Array.isArray(mensalidadesData?.mensalidades) ? mensalidadesData.mensalidades : []);
+      setEstadoMensalidades('sucesso');
+    } catch (e) {
+      if (!isCurrent()) return;
+      setErroMensalidades(e.message || 'Não foi possível carregar as mensalidades.');
+      setEstadoMensalidades('erro');
+    }
+  }, [inicio]);
+
+  const carregarLancamentos = useCallback(async (isCurrent = () => true) => {
+    setEstadoLancamentos('carregando');
+    setErroLancamentos('');
+    try {
+      const fim = `${adicionarMeses(inicio, 4)}-01`;
+      const lancamentosData = await financeiroService.listarLancamentos({ inicio: `${inicio}-01`, fim });
+      if (!isCurrent()) return;
+      setLancamentos(Array.isArray(lancamentosData?.lancamentos) ? lancamentosData.lancamentos : []);
+      setEstadoLancamentos('sucesso');
+    } catch (e) {
+      if (!isCurrent()) return;
+      setErroLancamentos(e.message || 'Não foi possível carregar os lançamentos.');
+      setEstadoLancamentos('erro');
+    }
+  }, [inicio]);
+
+  const carregarPlanosEAlunos = useCallback(async (isCurrent = () => true) => {
+    setEstadoPlanos('carregando');
+    setErroPlanos('');
+    try {
+      const [planosData, alunosData] = await Promise.all([
+        financeiroService.listarPlanos(),
+        alunosService.listar(),
+      ]);
+      if (!isCurrent()) return;
+      setPlanos(Array.isArray(planosData) ? planosData : []);
+      setAlunos(Array.isArray(alunosData) ? alunosData : []);
+      setEstadoPlanos('sucesso');
+    } catch (e) {
+      if (!isCurrent()) return;
+      setErroPlanos(e.message || 'Não foi possível carregar planos e alunos.');
+      setEstadoPlanos('erro');
+    }
   }, []);
 
   const carregar = useCallback(async (isCurrent = () => true) => {
-    try {
-      const dados = await buscarDados();
-      if (!isCurrent()) return;
-      aplicarDados(dados);
-      setErro('');
-      setEstado('sucesso');
-    } catch (e) {
-      if (!isCurrent()) return;
-      setErro(e.message || 'Não foi possível carregar a gestão financeira.');
-      setEstado('erro');
-    }
-  }, [aplicarDados, buscarDados]);
+    await Promise.allSettled([
+      carregarResumo(isCurrent),
+      carregarMensalidades(isCurrent),
+      carregarLancamentos(isCurrent),
+      carregarPlanosEAlunos(isCurrent),
+    ]);
+  }, [carregarResumo, carregarMensalidades, carregarLancamentos, carregarPlanosEAlunos]);
 
   useEffect(() => {
     let active = true;
@@ -209,18 +215,18 @@ export default function FinanceiroScreen() {
     }
   }, [alunoFiltro]);
 
-  const recarregar = () => {
-    setEstado('carregando');
-    carregar();
-  };
-
   const atualizarResumoEMensalidades = async () => {
     const [resumoData, mensalidadesData] = await Promise.all([
       financeiroService.buscarResumo(inicio),
       financeiroService.listarMensalidades({ inicio, meses: 4 }),
     ]);
     setResumo(Array.isArray(resumoData?.meses) ? resumoData.meses : []);
+    setResumoMeta(resumoData || null);
+    setEstadoResumo('sucesso');
+    setErroResumo('');
     setMensalidades(Array.isArray(mensalidadesData?.mensalidades) ? mensalidadesData.mensalidades : []);
+    setEstadoMensalidades('sucesso');
+    setErroMensalidades('');
   };
 
   const atualizarResumoELancamentos = async () => {
@@ -229,7 +235,12 @@ export default function FinanceiroScreen() {
       financeiroService.listarLancamentos({ inicio: `${inicio}-01`, fim: `${adicionarMeses(inicio, 4)}-01` }),
     ]);
     setResumo(Array.isArray(resumoData?.meses) ? resumoData.meses : []);
+    setResumoMeta(resumoData || null);
+    setEstadoResumo('sucesso');
+    setErroResumo('');
     setLancamentos(Array.isArray(lancamentosData?.lancamentos) ? lancamentosData.lancamentos : []);
+    setEstadoLancamentos('sucesso');
+    setErroLancamentos('');
   };
 
   const mostrarFeedback = (mensagem) => {
@@ -414,6 +425,67 @@ export default function FinanceiroScreen() {
     }
   };
 
+  const abrirNovoLancamento = () => {
+    setLancamentoEmEdicao(null);
+    setFormLancamento({ tipo: 'entrada', descricao: '', valor: '', dataPrevista: isoToMaskedDate(hojeEmSaoPaulo()) });
+    setErroLancamento('');
+    setModalLancamento(true);
+  };
+
+  const abrirEdicaoLancamento = (item) => {
+    setLancamentoEmEdicao(item.id);
+    setFormLancamento({
+      tipo: item.tipo,
+      descricao: item.descricao,
+      valor: valorParaCampo(item.valor),
+      dataPrevista: isoToMaskedDate(item.data_prevista || item.realizado_em || hojeEmSaoPaulo()),
+    });
+    setErroLancamento('');
+    setModalLancamento(true);
+  };
+
+  const abrirExclusaoLancamento = (item) => {
+    setLancamentoParaExcluir(item);
+    setErroExclusao('');
+  };
+
+  const confirmarExclusaoLancamento = async () => {
+    if (!lancamentoParaExcluir || salvandoExclusao) return;
+    setSalvandoExclusao(true);
+    setErroExclusao('');
+    try {
+      await financeiroService.excluirLancamento(lancamentoParaExcluir.id);
+      setLancamentoParaExcluir(null);
+      await atualizarResumoELancamentos();
+      mostrarFeedback('Lançamento excluído com sucesso.');
+    } catch (e) {
+      setErroExclusao(e.message || 'Não foi possível excluir o lançamento.');
+    } finally {
+      setSalvandoExclusao(false);
+    }
+  };
+
+  const abrirExclusaoMensalidade = (item) => {
+    setMensalidadeParaExcluir(item);
+    setErroExclusao('');
+  };
+
+  const confirmarExclusaoMensalidade = async () => {
+    if (!mensalidadeParaExcluir || salvandoExclusao) return;
+    setSalvandoExclusao(true);
+    setErroExclusao('');
+    try {
+      await financeiroService.excluirMensalidade(mensalidadeParaExcluir.id);
+      setMensalidadeParaExcluir(null);
+      await atualizarResumoEMensalidades();
+      mostrarFeedback('Cobrança cancelada com sucesso.');
+    } catch (e) {
+      setErroExclusao(e.message || 'Não foi possível cancelar a cobrança.');
+    } finally {
+      setSalvandoExclusao(false);
+    }
+  };
+
   const salvarLancamento = async (evento) => {
     evento.preventDefault();
     if (salvandoLancamento) return;
@@ -425,26 +497,33 @@ export default function FinanceiroScreen() {
 
     setSalvandoLancamento(true);
     setErroLancamento('');
+    const payload = {
+      tipo: formLancamento.tipo,
+      descricao: formLancamento.descricao.trim(),
+      valor,
+      data_prevista: maskedDateToISO(formLancamento.dataPrevista),
+    };
     try {
-      await financeiroService.criarLancamento({
-        tipo: formLancamento.tipo,
-        descricao: formLancamento.descricao.trim(),
-        valor,
-        data_prevista: maskedDateToISO(formLancamento.dataPrevista),
-      });
+      if (lancamentoEmEdicao != null) {
+        await financeiroService.atualizarLancamento(lancamentoEmEdicao, payload);
+      } else {
+        await financeiroService.criarLancamento(payload);
+      }
     } catch (e) {
-      setErroLancamento(e.message || 'Não foi possível criar o lançamento.');
+      setErroLancamento(e.message || (lancamentoEmEdicao != null ? 'Não foi possível atualizar o lançamento.' : 'Não foi possível criar o lançamento.'));
       setSalvandoLancamento(false);
       return;
     }
 
     setModalLancamento(false);
+    const eraEdicao = lancamentoEmEdicao != null;
+    setLancamentoEmEdicao(null);
     setFormLancamento({ tipo: 'entrada', descricao: '', valor: '', dataPrevista: isoToMaskedDate(hojeEmSaoPaulo()) });
     try {
       await atualizarResumoELancamentos();
-      mostrarFeedback('Lançamento previsto criado com sucesso.');
+      mostrarFeedback(eraEdicao ? 'Lançamento atualizado com sucesso.' : 'Lançamento previsto criado com sucesso.');
     } catch {
-      mostrarFeedback('Lançamento criado. Recarregue a página para atualizar a lista.');
+      mostrarFeedback(eraEdicao ? 'Lançamento atualizado. Recarregue a página para atualizar a lista.' : 'Lançamento criado. Recarregue a página para atualizar a lista.');
     } finally {
       setSalvandoLancamento(false);
     }
@@ -639,18 +718,24 @@ export default function FinanceiroScreen() {
     <section className="financeiro-painel" role="tabpanel" id="painel-resumo" aria-labelledby="aba-resumo">
       <div className="financeiro-section-heading">
         <div>
-          <span className="financeiro-section-heading__eyebrow">Realizado e previsto</span>
-          <h2>Fluxo dos próximos quatro meses</h2>
-          <p>Os pagamentos aparecem no mês em que o dinheiro foi recebido.</p>
+          <span className="financeiro-section-heading__eyebrow">Painel executivo · Somente leitura</span>
+          <h2>Visão geral financeira</h2>
+          <p>Acompanhe entradas, saídas, projeções e resultados realizados do estúdio.</p>
         </div>
       </div>
-      {resumo.length === 0 ? (
-        <EstadoVazio titulo="Sem dados para o período" subtitulo="Não há movimentações financeiras nos quatro meses selecionados." icone="account_balance_wallet" />
-      ) : (
-        <div className="financeiro-resumo-grid">
-          {resumo.map((item) => <ResumoMensal key={item.mes} item={item} />)}
-        </div>
-      )}
+
+      <VisaoGeralFinanceiro
+        resumo={resumo}
+        resumoMeta={resumoMeta}
+        estadoResumo={estadoResumo}
+        erroResumo={erroResumo}
+        onTentarNovamenteResumo={() => carregarResumo()}
+        lancamentos={lancamentos}
+        estadoLancamentos={estadoLancamentos}
+        erroLancamentos={erroLancamentos}
+        onTentarNovamenteLancamentos={() => carregarLancamentos()}
+        onNavegarAba={mudarAba}
+      />
     </section>
   );
 
@@ -687,7 +772,11 @@ export default function FinanceiroScreen() {
         </SelectFinanceiro>
       </div>
 
-      {mensalidadesFiltradas.length === 0 ? (
+      {estadoMensalidades === 'carregando' ? (
+        <EstadoCarregando mensagem="Carregando mensalidades..." />
+      ) : estadoMensalidades === 'erro' ? (
+        <EstadoErro mensagem={erroMensalidades} onTentarNovamente={() => carregarMensalidades()} />
+      ) : mensalidadesFiltradas.length === 0 ? (
         <EstadoVazio titulo="Nenhuma mensalidade encontrada" subtitulo="Ajuste os filtros ou vincule um plano a um aluno." icone="receipt_long" />
       ) : (
         <>
@@ -704,7 +793,16 @@ export default function FinanceiroScreen() {
                     <td>{formatarMoeda(item.valor_pago)}</td>
                     <td><strong>{formatarMoeda(item.saldo)}</strong></td>
                     <td><StatusPagamento status={item.status_pagamento} /></td>
-                    <td>{item.status_pagamento !== 'pago' && (centavosDe(item.saldo) ?? 0) > 0 && <button type="button" className="financeiro-acao-link" onClick={() => abrirPagamento(item)}>Registrar pagamento</button>}</td>
+                    <td>
+                      <div className="financeiro-tabela-acoes">
+                        {item.status_pagamento !== 'pago' && (centavosDe(item.saldo) ?? 0) > 0 && (
+                          <button type="button" className="financeiro-acao-link" onClick={() => abrirPagamento(item)}>Registrar pagamento</button>
+                        )}
+                        {item.status_pagamento !== 'pago' && (
+                          <button type="button" className="financeiro-acao-link financeiro-acao-link--perigo" onClick={() => abrirExclusaoMensalidade(item)}>Cancelar cobrança</button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -721,7 +819,14 @@ export default function FinanceiroScreen() {
                   <div><dt>Pago</dt><dd>{formatarMoeda(item.valor_pago)}</dd></div>
                   <div><dt>Saldo</dt><dd><strong>{formatarMoeda(item.saldo)}</strong></dd></div>
                 </dl>
-                {item.status_pagamento !== 'pago' && (centavosDe(item.saldo) ?? 0) > 0 && <button type="button" className="financeiro-item-card__acao" onClick={() => abrirPagamento(item)}>Registrar pagamento</button>}
+                <div className="financeiro-item-card__acoes-wrap">
+                  {item.status_pagamento !== 'pago' && (centavosDe(item.saldo) ?? 0) > 0 && (
+                    <button type="button" className="financeiro-item-card__acao" onClick={() => abrirPagamento(item)}>Registrar pagamento</button>
+                  )}
+                  {item.status_pagamento !== 'pago' && (
+                    <button type="button" className="financeiro-item-card__acao financeiro-item-card__acao--perigo" onClick={() => abrirExclusaoMensalidade(item)}>Cancelar cobrança</button>
+                  )}
+                </div>
               </article>
             ))}
           </div>
@@ -738,7 +843,7 @@ export default function FinanceiroScreen() {
           <h2>Entradas e saídas</h2>
           <p>Cadastre previsões e marque como realizado quando a movimentação acontecer.</p>
         </div>
-        <button type="button" className="financeiro-btn-principal" onClick={() => { setErroLancamento(''); setModalLancamento(true); }}><span aria-hidden="true" className="material-icons">add</span>Novo lançamento</button>
+        <button type="button" className="financeiro-btn-principal" onClick={abrirNovoLancamento}><span aria-hidden="true" className="material-icons">add</span>Novo lançamento</button>
       </div>
 
       <div className="financeiro-filtro-curto">
@@ -747,8 +852,12 @@ export default function FinanceiroScreen() {
         </SelectFinanceiro>
       </div>
 
-      {lancamentosFiltrados.length === 0 ? (
-        <EstadoVazio titulo="Nenhum lançamento no período" subtitulo="Crie uma entrada ou saída prevista para acompanhar o caixa." icone="swap_vert" onAcao={() => setModalLancamento(true)} textoAcao="Novo lançamento" />
+      {estadoLancamentos === 'carregando' ? (
+        <EstadoCarregando mensagem="Carregando lançamentos..." />
+      ) : estadoLancamentos === 'erro' ? (
+        <EstadoErro mensagem={erroLancamentos} onTentarNovamente={() => carregarLancamentos()} />
+      ) : lancamentosFiltrados.length === 0 ? (
+        <EstadoVazio titulo="Nenhum lançamento no período" subtitulo="Crie uma entrada ou saída prevista para acompanhar o caixa." icone="swap_vert" onAcao={abrirNovoLancamento} textoAcao="Novo lançamento" />
       ) : (
         <div className="financeiro-lancamentos-lista">
           {lancamentosFiltrados.map((item) => (
@@ -756,7 +865,15 @@ export default function FinanceiroScreen() {
               <div className="financeiro-lancamento__icone"><span aria-hidden="true" className="material-icons-outlined">{item.tipo === 'entrada' ? 'south_west' : 'north_east'}</span></div>
               <div className="financeiro-lancamento__info"><h3>{item.descricao}</h3><p>{item.situacao === 'realizado' ? `Realizado em ${formatarDataCivil(item.realizado_em)}` : `Previsto para ${formatarDataCivil(item.data_prevista)}`}</p></div>
               <div className="financeiro-lancamento__valor"><strong>{item.tipo === 'entrada' ? '+' : '−'} {formatarMoeda(item.valor)}</strong><span className={`financeiro-status financeiro-status--${item.situacao === 'realizado' ? 'pago' : 'pendente'}`}>{item.situacao === 'realizado' ? 'Realizado' : 'Previsto'}</span></div>
-              {item.situacao === 'previsto' && <button type="button" className="financeiro-acao-link" onClick={() => { setErroLancamento(''); setDataRealizacao(isoToMaskedDate(hojeEmSaoPaulo())); setLancamentoParaRealizar(item); }}>Marcar como realizado</button>}
+              <div className="financeiro-lancamento__acoes">
+                {item.situacao === 'previsto' && (
+                  <>
+                    <button type="button" className="financeiro-acao-link" onClick={() => { setErroLancamento(''); setDataRealizacao(isoToMaskedDate(hojeEmSaoPaulo())); setLancamentoParaRealizar(item); }}>Marcar como realizado</button>
+                    <button type="button" className="financeiro-acao-link" onClick={() => abrirEdicaoLancamento(item)}>Editar</button>
+                  </>
+                )}
+                <button type="button" className="financeiro-acao-link financeiro-acao-link--perigo" onClick={() => abrirExclusaoLancamento(item)}>Excluir</button>
+              </div>
             </article>
           ))}
         </div>
@@ -789,7 +906,11 @@ export default function FinanceiroScreen() {
         </button>
       </div>
 
-      {planos.length === 0 ? (
+      {estadoPlanos === 'carregando' ? (
+        <EstadoCarregando mensagem="Carregando planos..." />
+      ) : estadoPlanos === 'erro' ? (
+        <EstadoErro mensagem={erroPlanos} onTentarNovamente={() => carregarPlanosEAlunos()} />
+      ) : planos.length === 0 ? (
         <EstadoVazio titulo="Nenhum plano cadastrado" subtitulo="Crie o primeiro plano para vinculá-lo aos alunos." icone="loyalty" onAcao={() => { setErroPlano(''); abrirNovoPlano(); }} textoAcao="Criar plano" />
       ) : (
         <div className="financeiro-planos-grid">
@@ -812,9 +933,6 @@ export default function FinanceiroScreen() {
       )}
     </section>
   );
-
-  if (estado === 'carregando') return <AppLayout titulo="Gestão Financeira"><EstadoCarregando mensagem="Carregando dados financeiros..." /></AppLayout>;
-  if (estado === 'erro') return <AppLayout titulo="Gestão Financeira"><EstadoErro mensagem={erro} onTentarNovamente={recarregar} /></AppLayout>;
 
   const mensalidadesSelecionadas = pagamento ? mensalidadesDoPagamento.filter((item) => Object.prototype.hasOwnProperty.call(pagamento.alocacoes, item.id)) : [];
 
@@ -892,7 +1010,21 @@ export default function FinanceiroScreen() {
         )}
       </ModalFormulario>
 
-      <ModalFormulario titulo="Novo lançamento previsto" aberto={modalLancamento} ocupado={salvandoLancamento} onFechar={() => setModalLancamento(false)} rodape={<BotaoPrimario texto="Criar lançamento" tipo="submit" form="form-lancamento" icone="add" carregando={salvandoLancamento} />}>
+      <ModalFormulario
+        titulo={lancamentoEmEdicao != null ? 'Editar lançamento' : 'Novo lançamento previsto'}
+        aberto={modalLancamento}
+        ocupado={salvandoLancamento}
+        onFechar={() => { if (!salvandoLancamento) { setModalLancamento(false); setLancamentoEmEdicao(null); } }}
+        rodape={(
+          <BotaoPrimario
+            texto={lancamentoEmEdicao != null ? 'Salvar lançamento' : 'Criar lançamento'}
+            tipo="submit"
+            form="form-lancamento"
+            icone={lancamentoEmEdicao != null ? 'save' : 'add'}
+            carregando={salvandoLancamento}
+          />
+        )}
+      >
         <form id="form-lancamento" className="financeiro-form" onSubmit={salvarLancamento}>
           <fieldset disabled={salvandoLancamento} className="form-fields">
             {erroLancamento && <p className="form-error" role="alert">{erroLancamento}</p>}
@@ -902,6 +1034,53 @@ export default function FinanceiroScreen() {
             <InputPadrao label="Data prevista" required value={formLancamento.dataPrevista} onChange={(evento) => setFormLancamento((atual) => ({ ...atual, dataPrevista: evento.target.value }))} icone="event" mask="data" />
           </fieldset>
         </form>
+      </ModalFormulario>
+
+      <ModalFormulario
+        titulo="Excluir lançamento"
+        aberto={Boolean(lancamentoParaExcluir)}
+        ocupado={salvandoExclusao}
+        onFechar={() => { if (!salvandoExclusao) setLancamentoParaExcluir(null); }}
+        rodape={(
+          <div className="financeiro-modal-actions">
+            <BotaoOutline texto="Cancelar" disabled={salvandoExclusao} onClick={() => setLancamentoParaExcluir(null)} />
+            <BotaoPrimario texto="Excluir lançamento" cor="erro" icone="delete" carregando={salvandoExclusao} onClick={confirmarExclusaoLancamento} />
+          </div>
+        )}
+      >
+        {lancamentoParaExcluir && (
+          <div className="financeiro-form">
+            {erroExclusao && <p className="form-error" role="alert">{erroExclusao}</p>}
+            <div className="financeiro-info-box">
+              <span aria-hidden="true" className="material-icons-outlined">warning</span>
+              <p>Deseja realmente excluir o lançamento <strong>{lancamentoParaExcluir.descricao}</strong> de {formatarMoeda(lancamentoParaExcluir.valor)}? Esta ação não pode ser desfeita.</p>
+            </div>
+          </div>
+        )}
+      </ModalFormulario>
+
+      <ModalFormulario
+        titulo="Cancelar cobrança de mensalidade"
+        aberto={Boolean(mensalidadeParaExcluir)}
+        ocupado={salvandoExclusao}
+        onFechar={() => { if (!salvandoExclusao) setMensalidadeParaExcluir(null); }}
+        rodape={(
+          <div className="financeiro-modal-actions">
+            <BotaoOutline texto="Voltar" disabled={salvandoExclusao} onClick={() => setMensalidadeParaExcluir(null)} />
+            <BotaoPrimario texto="Cancelar cobrança" cor="erro" icone="delete" carregando={salvandoExclusao} onClick={confirmarExclusaoMensalidade} />
+          </div>
+        )}
+      >
+        {mensalidadeParaExcluir && (
+          <div className="financeiro-form">
+            {erroExclusao && <p className="form-error" role="alert">{erroExclusao}</p>}
+            <div className="financeiro-info-box">
+              <span aria-hidden="true" className="material-icons-outlined">warning</span>
+              <p>Deseja realmente cancelar a mensalidade de <strong>{mensalidadeParaExcluir.aluno_nome}</strong> referente a <strong>{rotuloMes(mesDaDataCivil(mensalidadeParaExcluir.competencia))}</strong> no valor de {formatarMoeda(mensalidadeParaExcluir.valor)}?</p>
+            </div>
+            <p className="financeiro-form-hint">Mensalidades com pagamentos já vinculados não podem ser excluídas.</p>
+          </div>
+        )}
       </ModalFormulario>
 
       <ModalFormulario titulo="Marcar como realizado" aberto={Boolean(lancamentoParaRealizar)} ocupado={salvandoLancamento} onFechar={() => setLancamentoParaRealizar(null)} rodape={<BotaoPrimario texto="Confirmar realização" tipo="submit" form="form-realizar-lancamento" icone="check" carregando={salvandoLancamento} />}>
