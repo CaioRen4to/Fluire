@@ -18,11 +18,22 @@ const DESCRICOES = {
   perfil: 'Sua conta de trabalho',
 };
 
-export default function AppLayout({ titulo, children, mostrarBottomNav = true, acaoFlutuante }) {
+export default function AppLayout({
+  titulo,
+  subtitulo,
+  children,
+  mostrarBottomNav = true,
+  acaoFlutuante,
+  headerAcoes,
+  compactHeader = false,
+  className = '',
+  onVoltar,
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [consultorOpen, setConsultorOpen] = useState(false);
   const { pathname } = useLocation();
-  const descricao = DESCRICOES[pathname.split('/')[1]];
+  const descricaoPadrao = DESCRICOES[pathname.split('/')[1]];
+  const descricao = subtitulo === false ? null : (subtitulo ?? descricaoPadrao);
   const { rascunho, setRascunho } = useConsultor();
   const mostrarConsultor = pathname !== '/frequencia' && !pathname.startsWith('/frequencia/');
   const temFlutuante = acaoFlutuante || mostrarConsultor;
@@ -38,7 +49,7 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
   }, []);
 
   return (
-    <div className={`app-layout ${isDesktop ? 'app-layout--desktop' : ''} ${temFlutuante ? 'app-layout--with-fab' : ''} ${acaoFlutuante && mostrarConsultor ? 'app-layout--two-fabs' : ''} ${!mostrarBottomNav ? 'app-layout--without-nav' : ''}`}>
+    <div className={`app-layout ${isDesktop ? 'app-layout--desktop' : ''} ${temFlutuante ? 'app-layout--with-fab' : ''} ${acaoFlutuante && mostrarConsultor ? 'app-layout--two-fabs' : ''} ${!mostrarBottomNav ? 'app-layout--without-nav' : ''} ${className}`}>
       {/* Sidebar permanente no desktop */}
       {isDesktop && mostrarBottomNav && (
         <SideMenu permanente open />
@@ -51,17 +62,27 @@ export default function AppLayout({ titulo, children, mostrarBottomNav = true, a
 
       <div className="app-layout__main">
         {/* Header */}
-        <header className="app-layout__header">
-          {!isDesktop && mostrarBottomNav && (
-            <button type="button" aria-label="Abrir menu" aria-expanded={menuOpen} className="app-layout__menu-btn" onClick={() => setMenuOpen(true)}>
-              <span aria-hidden="true" className="material-icons">menu</span>
+        <header className={`app-layout__header ${compactHeader ? 'app-layout__header--compact' : ''}`}>
+          {onVoltar ? (
+            <button type="button" aria-label="Voltar" className="app-layout__menu-btn app-layout__back-btn" onClick={onVoltar}>
+              <span aria-hidden="true" className="material-icons">arrow_back</span>
             </button>
+          ) : (
+            !isDesktop && mostrarBottomNav && (
+              <button type="button" aria-label="Abrir menu" aria-expanded={menuOpen} className="app-layout__menu-btn" onClick={() => setMenuOpen(true)}>
+                <span aria-hidden="true" className="material-icons">menu</span>
+              </button>
+            )
           )}
           <div className="app-layout__heading">
             <h1 className="app-layout__title">{titulo}</h1>
             {descricao && <p className="app-layout__subtitle">{descricao}</p>}
           </div>
-          <div className="app-layout__header-spacer" />
+          {headerAcoes ? (
+            <div className="app-layout__header-acoes">{headerAcoes}</div>
+          ) : (
+            <div className="app-layout__header-spacer" />
+          )}
         </header>
 
         {/* Content */}

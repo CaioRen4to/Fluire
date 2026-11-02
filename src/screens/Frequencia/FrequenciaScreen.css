@@ -1,231 +1,953 @@
-/* === Frequência Page Styles (Totem Layout) === */
+/* =========================================================
+   FLUIRE — TELA DE FREQUÊNCIA (ATTENDANCE REDESIGN)
+   Mobile-First • Touch-Optimized • WCAG AA Accessible
+   ========================================================= */
 
-.freq-content {
+/* --- Container Principal --- */
+.freq-container {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-lg);
-}
-
-/* Painel de Informações da Aula (Topo) */
-.freq-aula-info-card {
-  background: var(--gradient-card);
-  padding: var(--sp-lg);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card);
-  border: 1px solid rgba(236, 163, 29, 0.14);
-  animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.freq-aula-info-card h3 {
-  font-size: var(--fs-title-lg);
-  font-weight: var(--fw-bold);
-  color: var(--color-heading);
-  margin-bottom: var(--sp-md);
-  border-bottom: 2px solid rgba(236, 163, 29, 0.25);
-  padding-bottom: var(--sp-xs);
-  letter-spacing: -0.2px;
-}
-
-.freq-aula-info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: var(--sp-md);
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
-.freq-aula-info-item {
+/* Espaçamento dinâmico para garantir que nenhum conteúdo fique atrás da barra fixa */
+.app-layout--frequencia .app-layout__content {
+  padding: var(--sp-md);
+  padding-bottom: calc(164px + max(10px, env(safe-area-inset-bottom, 0px)));
+  box-sizing: border-box;
+}
+
+.app-layout--frequencia.app-layout--without-nav .app-layout__content {
+  padding-bottom: calc(96px + max(12px, env(safe-area-inset-bottom, 0px)));
+}
+
+/* Botão de alternância de visualização no cabeçalho */
+.freq-header-controls {
   display: flex;
   align-items: center;
-  gap: var(--sp-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--fs-body-md);
-  font-weight: var(--fw-medium);
+  gap: 4px;
 }
 
-.freq-aula-info-item span.material-icons {
-  color: var(--color-primary);
+.freq-header-btn-toggle-nav {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: rgba(236, 163, 29, 0.12);
+  color: var(--color-icon-active);
+  border: 1px solid rgba(236, 163, 29, 0.25);
+  transition: all 0.2s ease;
+}
+
+.freq-header-btn-toggle-nav:hover {
+  background: rgba(236, 163, 29, 0.22);
+}
+
+.freq-header-btn-toggle-nav .material-icons {
   font-size: 20px;
 }
 
-/* Select de aula consistente com InputPadrao */
-.freq-select-wrap .aulas-select {
-  width: 100%;
-}
-
-/* Lista de alunos */
-.freq-alunos {
+/* =========================================================
+   1. CABEÇALHO UNIFICADO DA TURMA (Sem Informações Duplicadas)
+   ========================================================= */
+.freq-class-header {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-md);
-}
-
-.freq-data {
-  font-size: var(--fs-body-md);
-  color: var(--color-heading);
-  font-weight: var(--fw-bold);
-  margin-bottom: var(--sp-xs);
-  border-left: 4px solid var(--color-primary);
-  padding-left: var(--sp-sm);
-  border-radius: 1px;
-}
-
-/* Aluno Card */
-.freq-aluno-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-md);
-  padding: var(--sp-md) var(--sp-lg);
+  gap: 10px;
   background: var(--gradient-card);
+  padding: 14px var(--sp-md);
   border-radius: var(--radius-xl);
+  border: 1px solid rgba(163, 115, 21, 0.18);
   box-shadow: var(--shadow-card-sm);
-  border: 1px solid rgba(236, 163, 29, 0.1);
-  border-left: 4px solid rgba(236, 163, 29, 0.12);
-  transition: transform 0.2s, box-shadow 0.2s, border-left-color 0.3s;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.freq-aluno-card:hover {
-  box-shadow: var(--shadow-card-hover);
-}
-
-/* Border esquerda muda de cor conforme o status selecionado */
-.freq-aluno-card--presente {
-  border-left-color: var(--color-sucesso);
-}
-
-.freq-aluno-card--falta {
-  border-left-color: var(--color-erro);
-}
-
-.freq-aluno-header {
+.freq-class-header-top {
   display: flex;
   align-items: center;
-  gap: var(--sp-md);
+  gap: 12px;
 }
 
-.freq-aluno-avatar {
+.freq-class-icon-badge {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--radius-lg);
   background: var(--gradient-primary-soft);
-  border: 2px solid rgba(236, 163, 29, 0.25);
+  border: 1.5px solid rgba(236, 163, 29, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: var(--fw-bold);
   color: var(--color-icon-active);
-  font-size: 18px;
+  box-shadow: 0 2px 6px rgba(236, 163, 29, 0.15);
   flex-shrink: 0;
 }
 
-.freq-aluno-nome {
-  font-weight: var(--fw-semibold);
-  color: var(--color-text-primary);
-  font-size: var(--fs-title-md);
+.freq-class-icon-badge .material-icons {
+  font-size: 24px;
 }
 
-/* Flex Row para Botões de Ação */
-.freq-actions {
+.freq-class-title-wrap {
+  flex: 1;
+  min-width: 0;
   display: flex;
+  flex-direction: column;
+}
+
+.freq-class-subtext {
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-eyebrow);
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.freq-class-title {
+  font-size: clamp(16.5px, 4.5vw, 20px);
+  font-weight: var(--fw-bold);
+  color: var(--color-heading);
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+  margin: 0;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+/* Badges de Metadados da Aula */
+.freq-class-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.freq-meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(119, 101, 64, 0.08);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--fw-medium);
+  border: 1px solid rgba(119, 101, 64, 0.12);
+  line-height: 1.2;
+}
+
+.freq-meta-badge .material-icons {
+  font-size: 15px;
+  color: var(--color-icon-inactive);
+}
+
+.freq-meta-badge--time {
+  background: rgba(236, 163, 29, 0.12);
+  color: #7a4e0a;
+  border-color: rgba(236, 163, 29, 0.28);
+}
+
+.freq-meta-badge--time .material-icons {
+  color: var(--color-icon-active);
+}
+
+.freq-meta-badge--recorded {
+  background: rgba(42, 145, 102, 0.12);
+  color: #1e6b4b;
+  border-color: rgba(42, 145, 102, 0.28);
+  font-weight: var(--fw-semibold);
+}
+
+.freq-meta-badge--recorded .material-icons {
+  color: #2a9166;
+}
+
+.freq-meta-badge--prof {
+  max-width: 100%;
+}
+
+
+/* =========================================================
+   2. CARD ESPECIAL: PRESENÇA DO ALUNO LOGADO
+   ========================================================= */
+.freq-aluno-self-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-md);
+  padding: 12px var(--sp-md);
+  background: linear-gradient(135deg, rgba(236, 163, 29, 0.16) 0%, rgba(248, 236, 214, 0.8) 100%);
+  border: 1.5px solid rgba(236, 163, 29, 0.35);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card-sm);
+}
+
+.freq-aluno-self-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.freq-aluno-self-header .material-icons {
+  font-size: 28px;
+  color: var(--color-primary);
+}
+
+.freq-aluno-self-title {
+  display: block;
+  font-size: var(--fs-body-sm);
+  color: var(--color-text-secondary);
+  font-weight: var(--fw-medium);
+}
+
+.freq-aluno-self-subtitle {
+  display: block;
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-bold);
+  color: var(--color-heading);
+}
+
+.freq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+
+.freq-pill .material-icons {
+  font-size: 18px;
+}
+
+.freq-pill--presente {
+  background: #2a9166;
+  color: #ffffff;
+}
+
+.freq-pill--falta {
+  background: #cd534a;
+  color: #ffffff;
+}
+
+.freq-pill--pendente {
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  border: 1px solid rgba(119, 101, 64, 0.2);
+}
+
+/* =========================================================
+   3. BARRA DE RESUMO & AÇÃO RÁPIDA (Todos Presentes)
+   ========================================================= */
+.freq-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-sm);
+  padding: var(--sp-xs) 0;
+}
+
+.freq-summary-counters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.freq-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--color-card);
+  border-radius: 999px;
+  border: 1px solid rgba(119, 101, 64, 0.16);
+  font-size: 12.5px;
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.freq-stat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.freq-stat-dot--presente {
+  background-color: #2a9166;
+  box-shadow: 0 0 6px rgba(42, 145, 102, 0.5);
+}
+
+.freq-stat-dot--falta {
+  background-color: #cd534a;
+  box-shadow: 0 0 6px rgba(205, 83, 74, 0.5);
+}
+
+.freq-stat-dot--pendente {
+  background-color: #a89f8c;
+}
+
+.freq-stat-num {
+  font-weight: var(--fw-bold);
+  color: var(--color-heading);
+}
+
+.freq-stat-pill--alert {
+  border-color: rgba(236, 163, 29, 0.4);
+  background: rgba(254, 243, 199, 0.7);
+}
+
+/* Botão de Ação Rápida: Todos Presentes */
+.freq-quick-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-lg);
+  background: rgba(42, 145, 102, 0.12);
+  color: #1e6b4b;
+  border: 1.5px solid rgba(42, 145, 102, 0.28);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.freq-quick-action-btn:hover:not(:disabled) {
+  background: rgba(42, 145, 102, 0.2);
+  transform: translateY(-1px);
+}
+
+.freq-quick-action-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.freq-quick-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.freq-quick-action-btn .material-icons {
+  font-size: 18px;
+}
+
+/* =========================================================
+   4. LISTA DE ALUNOS E CARDS
+   ========================================================= */
+.freq-student-list {
+  display: flex;
+  flex-direction: column;
   gap: var(--sp-sm);
 }
 
-.freq-action-btn {
-  flex: 1;
-  height: 48px;
-  border-radius: var(--radius-lg);
-  font-size: var(--fs-body-md);
+.freq-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.freq-list-title {
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-bold);
+  color: var(--color-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.freq-completed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
   font-weight: var(--fw-semibold);
+  color: #1e6b4b;
+}
+
+.freq-completed-badge .material-icons {
+  font-size: 15px;
+}
+
+.freq-cards-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Card Individual do Aluno */
+.freq-student-card {
+  position: relative;
+  background: var(--gradient-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(163, 115, 21, 0.16);
+  border-left: 4.5px solid #d4c8b2; /* Estado neutro/pendente padrão */
+  box-shadow: 0 2px 6px rgba(48, 44, 29, 0.04);
+  transition: border-left-color 0.25s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  overflow: hidden;
+}
+
+.freq-student-card:hover {
+  box-shadow: 0 4px 12px rgba(48, 44, 29, 0.08);
+}
+
+/* Borda colorida instantaneamente identificável por cor */
+.freq-card--presente {
+  border-left-color: #2a9166;
+}
+
+.freq-card--falta {
+  border-left-color: #cd534a;
+}
+
+.freq-card--pendente {
+  border-left-color: #d1b894;
+}
+
+.freq-student-card--self {
+  box-shadow: 0 0 0 1.5px rgba(236, 163, 29, 0.35), 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+
+.freq-card-main {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: 10px 12px;
+  min-height: 60px;
+}
+
+/* Avatar com iniciais distintas */
+.freq-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-xs);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  border: none;
-  cursor: pointer;
+  font-size: 14.5px;
+  font-weight: var(--fw-bold);
+  border: 1.5px solid transparent;
+  flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
 }
 
-/* Estado Neutro (Não selecionado) */
-.freq-action-btn--presente {
-  background: rgba(109, 184, 154, 0.1);
-  color: #35664f;
-  border: 1.5px solid rgba(109, 184, 154, 0.2);
+.freq-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.freq-action-btn--falta {
-  background: rgba(232, 122, 122, 0.1);
-  color: #993e3e;
-  border: 1.5px solid rgba(232, 122, 122, 0.2);
+/* Informações do Aluno */
+.freq-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 
-/* Estado Ativo (Selecionado) — com micro-animação scaleIn */
-.freq-action-btn--presente-active {
-  background: var(--color-sucesso);
+.freq-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.freq-student-name {
+  font-size: clamp(14px, 3.8vw, 15.5px);
+  font-weight: var(--fw-bold);
   color: var(--color-text-primary);
-  border-color: transparent;
-  box-shadow: 0 4px 14px rgba(109, 184, 154, 0.35);
-  animation: scaleIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 
-.freq-action-btn--falta-active {
-  background: var(--color-erro);
-  color: var(--color-text-primary);
-  border-color: transparent;
-  box-shadow: 0 4px 14px rgba(232, 122, 122, 0.35);
-  animation: scaleIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+.freq-badge-self {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
 }
 
-/* Estado Inativo (Opção oposta selecionada) */
-.freq-action-btn--inactive {
-  opacity: 0.32;
-  filter: grayscale(0.9);
-  background: var(--color-surface-muted);
+/* Indicador de Status com Ícone */
+.freq-status-indicator {
+  display: flex;
+  align-items: center;
+}
+
+.freq-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: var(--fw-semibold);
+}
+
+.freq-status-tag .material-icons {
+  font-size: 13.5px;
+}
+
+.freq-status-tag--presente {
+  color: #1e6b4b;
+}
+
+.freq-status-tag--falta {
+  color: #a83830;
+}
+
+.freq-status-tag--pendente {
   color: var(--color-text-secondary);
-  box-shadow: none;
-  border-color: transparent;
+  opacity: 0.8;
 }
 
-.freq-action-btn:active:not(:disabled) {
+/* =========================================================
+   5. CONTROLE SEGMENTADO DE PRESENÇA (Toggle Segmentado)
+   ========================================================= */
+.freq-segmented-control {
+  display: flex;
+  align-items: center;
+  background: rgba(119, 101, 64, 0.1);
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(119, 101, 64, 0.16);
+  flex-shrink: 0;
+  gap: 3px;
+}
+
+.freq-segment-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px; /* Tap target WCAG AA */
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+}
+
+.freq-segment-btn .material-icons {
+  font-size: 18px;
+}
+
+/* Estado Ativo: Presente */
+.freq-segment-btn--presente.freq-segment-btn--active {
+  background: #2a9166;
+  color: #ffffff;
+  font-weight: var(--fw-bold);
+  box-shadow: 0 2px 8px rgba(42, 145, 102, 0.38);
+  transform: scale(1.02);
+}
+
+/* Estado Ativo: Falta */
+.freq-segment-btn--falta.freq-segment-btn--active {
+  background: #cd534a;
+  color: #ffffff;
+  font-weight: var(--fw-bold);
+  box-shadow: 0 2px 8px rgba(205, 83, 74, 0.38);
+  transform: scale(1.02);
+}
+
+.freq-segment-btn:active:not(:disabled) {
   transform: scale(0.96);
 }
 
-/* Rodapé — botões de salvar lote */
-.freq-bottom-actions {
+.freq-segment-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =========================================================
+   6. BARRA FIXA/STICKY NO RODAPÉ (Salvar & Resetar)
+   ========================================================= */
+.freq-sticky-bar {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(76px + max(10px, env(safe-area-inset-bottom, 0px)));
+  z-index: 45;
+  max-width: 520px;
+  margin-inline: auto;
+  pointer-events: none; /* Deixa cliques passarem fora da barra */
+}
+
+/* Quando a BottomNav está oculta (Modo Totem / Foco) */
+.freq-sticky-bar--no-nav {
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.freq-sticky-inner {
+  pointer-events: auto;
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-md);
-  background: var(--gradient-card);
-  padding: var(--sp-lg);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-sm);
+  padding: 8px 12px;
+  background: #f8ecd6;
+  background: rgba(248, 236, 214, 0.94);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(163, 115, 21, 0.28);
+  border-radius: var(--radius-xxl);
+  box-shadow:
+    0 12px 30px rgba(48, 44, 29, 0.2),
+    0 2px 8px rgba(48, 44, 29, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.freq-sticky-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.freq-sticky-right {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+/* Badge de Alterações Pendentes */
+.freq-changes-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(236, 163, 29, 0.16);
+  border: 1px solid rgba(236, 163, 29, 0.35);
+  color: #7a4e0a;
+  font-size: 11.5px;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.freq-pulsing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d97706;
+  box-shadow: 0 0 0 rgba(217, 119, 6, 0.4);
+  animation: freqPulse 1.8s infinite;
+}
+
+@keyframes freqPulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.6); }
+  70% { box-shadow: 0 0 0 6px rgba(217, 119, 6, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+}
+
+.freq-synced-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(42, 145, 102, 0.12);
+  color: #1e6b4b;
+  font-size: 11.5px;
+  font-weight: var(--fw-semibold);
+}
+
+.freq-synced-pill .material-icons {
+  font-size: 15px;
+  color: #2a9166;
+}
+
+/* Botão Secundário: Resetar */
+.freq-btn-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1.5px solid rgba(119, 101, 64, 0.2);
+  font-size: 12.5px;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  touch-action: manipulation;
+}
+
+.freq-btn-reset:hover:not(:disabled) {
+  background: rgba(119, 101, 64, 0.1);
+  color: var(--color-text-primary);
+}
+
+.freq-btn-reset:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.freq-btn-reset:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.freq-btn-reset .material-icons {
+  font-size: 18px;
+}
+
+/* Botão Primário: Salvar Frequência */
+.freq-btn-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-elevated);
-  border: 1px solid rgba(236, 163, 29, 0.14);
+  background: var(--gradient-primary);
+  color: #ffffff;
+  border: none;
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-bold);
+  box-shadow: 0 4px 14px rgba(163, 115, 21, 0.32);
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  touch-action: manipulation;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.freq-btn-save:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(163, 115, 21, 0.42);
+}
+
+.freq-btn-save:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.freq-btn-save:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.freq-btn-save--success {
+  background: linear-gradient(135deg, #2a9166 0%, #1e6b4b 100%) !important;
+  box-shadow: 0 4px 14px rgba(42, 145, 102, 0.4) !important;
+}
+
+.freq-btn-save .material-icons {
+  font-size: 20px;
+}
+
+.freq-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: freqSpin 0.7s linear infinite;
+}
+
+@keyframes freqSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   7. MODAL DE CONFIRMAÇÃO & TOAST
+   ========================================================= */
+.freq-modal-message {
+  font-size: var(--fs-body-md);
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  margin-bottom: var(--sp-md);
+}
+
+.freq-modal-actions {
+  display: flex;
+  gap: var(--sp-sm);
+  width: 100%;
+}
+
+.freq-modal-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-body-md);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.freq-modal-btn--cancel {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+  border: 1px solid rgba(119, 101, 64, 0.2);
+}
+
+.freq-modal-btn--confirm {
+  background: #cd534a;
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 3px 10px rgba(205, 83, 74, 0.3);
 }
 
 /* Toast Flutuante */
 .freq-toast {
   position: fixed;
-  bottom: calc(72px + var(--sp-lg) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(144px + max(10px, env(safe-area-inset-bottom, 0px)));
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(48, 44, 29, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--color-text-light);
-  padding: var(--sp-sm) var(--sp-lg);
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
   border-radius: var(--radius-lg);
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-semibold);
   display: flex;
   align-items: center;
   gap: var(--sp-sm);
-  box-shadow: var(--shadow-elevated);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   z-index: 9999;
   pointer-events: none;
-  animation: slideInUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  white-space: nowrap;
+  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.freq-toast--no-nav {
+  bottom: calc(80px + max(12px, env(safe-area-inset-bottom, 0px)));
+}
+
+.freq-toast--sucesso {
+  background: #1e6b4b;
+  color: #ffffff;
+}
+
+.freq-toast--erro {
+  background: #a83830;
+  color: #ffffff;
+}
+
+.freq-toast--info {
+  background: #302c1d;
+  color: #f8f8f8;
 }
 
 .freq-toast .material-icons {
-  font-size: 18px;
-  color: var(--color-sucesso);
+  font-size: 19px;
 }
 
-.freq-toast { max-width: calc(100vw - 32px); white-space: normal; animation: fadeIn 0.3s ease; } .freq-aula-info-item { min-width: 0; }
+/* =========================================================
+   8. MEDIA QUERIES & RESPONSIVIDADE (360px, 390px, 412px, Desktop)
+   ========================================================= */
+
+/* =========================================================
+   8. MEDIA QUERIES & RESPONSIVIDADE (360px, 390px, 412px, Desktop)
+   ========================================================= */
+
+.freq-btn-save-label-short {
+  display: none;
+}
+
+/* Dispositivos compactos (<= 380px) */
+@media (max-width: 380px) {
+  .freq-btn-save-label-full {
+    display: none;
+  }
+
+  .freq-btn-save-label-short {
+    display: inline;
+  }
+
+  .freq-changes-text {
+    display: none;
+  }
+
+  .freq-btn-save {
+    padding: 0 14px;
+    font-size: 13.5px;
+    min-height: 44px;
+  }
+
+  .freq-btn-reset {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .freq-sticky-inner {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .freq-avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 13.5px;
+  }
+
+  .freq-segment-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+    min-width: 44px;
+  }
+}
+
+/* Telas ultra-estreitas (<= 330px) */
+@media (max-width: 330px) {
+  .freq-segment-label {
+    display: none;
+  }
+
+  .freq-btn-reset-label {
+    display: none;
+  }
+}
+
+/* Desktop */
+@media (min-width: 900px) {
+  .freq-container {
+    max-width: 720px;
+  }
+
+  .freq-sticky-bar {
+    bottom: 24px;
+    max-width: 720px;
+  }
+
+  .app-layout--frequencia .app-layout__content {
+    padding-bottom: 120px;
+  }
+}
+

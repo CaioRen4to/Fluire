@@ -8,7 +8,7 @@ export default function Loading({ texto = 'Aguarde...', visivel = true }) {
     <div className="loading-overlay" role="status" aria-label="Carregando">
       <div className="loading-overlay__content">
         <div className="loading-overlay__icon-wrap">
-          <img src={logoIcon} alt="Fluirê" className="loading-overlay__icon" />
+          <img src={logoIcon} alt="Fluire" className="loading-overlay__icon" />
         </div>
         {texto && <p className="loading-overlay__texto">{texto}</p>}
       </div>

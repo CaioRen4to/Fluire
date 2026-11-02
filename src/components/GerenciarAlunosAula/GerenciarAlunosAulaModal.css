@@ -144,3 +144,181 @@
   .matricula__acao-texto { display: none; }
   .matricula__acao { padding: 0 10px; }
 }
+
+.matricula__item--bloco {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-xs);
+}
+
+.matricula__item-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-sm);
+  width: 100%;
+}
+
+.matricula__item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.matricula__item-nome {
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.matricula__item-sub {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.matricula__item-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.matricula__btn-secundario,
+.matricula__btn-adicionar,
+.matricula__btn-remover {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.matricula__btn-secundario {
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.matricula__btn-adicionar {
+  background: rgba(236, 163, 29, 0.14);
+  border: 1px solid rgba(163, 115, 21, 0.35);
+  color: #784503;
+}
+
+.matricula__btn-remover {
+  background: rgba(232, 122, 122, 0.12);
+  border: 1px solid rgba(205, 83, 74, 0.35);
+  color: #a1453e;
+}
+
+.matricula__btn-secundario:disabled,
+.matricula__btn-adicionar:disabled,
+.matricula__btn-remover:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.matricula__config-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  padding: var(--sp-sm) var(--sp-md);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.matricula__modos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.matricula__modo-btn {
+  flex: 1;
+  min-width: 96px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.matricula__modo-btn--ativo {
+  border-color: var(--color-primary);
+  background: rgba(236, 163, 29, 0.16);
+  color: #6e4502;
+}
+
+.matricula__dias-wrap,
+.matricula__data-unica-wrap,
+.matricula__editor-dias {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.matricula__editor-dias {
+  padding-top: 6px;
+  border-top: 1px dashed var(--color-border);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.matricula__dias-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-weight: var(--fw-medium);
+}
+
+.matricula__dias-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.matricula__dia-chip {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.matricula__dia-chip--ativo {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #2e2417;
+}
+
+.matricula__input-data {
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--fs-body-sm);
+}

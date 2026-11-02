@@ -2,13 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   adicionarMeses,
+  calcularComposicaoEntradas,
+  calcularKpisResumo,
+  calcularRankingSaidasRealizadas,
   centavosDe,
   formatarDataCivil,
   formatarMoeda,
   limitesVinculo,
   mesDaDataCivil,
+  montarSerieFluxoCaixa,
   partesDataCivil,
   rotuloMes,
+  rotuloMesCurto,
   valorParaApi,
   valorParaCampo,
 } from '../src/utils/financeiro.js';
@@ -104,4 +109,105 @@ test('um vínculo futuro começa no próprio mês e histórico encerrado não pe
   assert.equal(limitesVinculo({ inicio_em: '2026-01-01', fim_em: null, situacao: 'encerrado' }, '2026-10').podeAlterar, false);
   assert.equal(limitesVinculo({ inicio_em: '2026-01-01', fim_em: 'data inválida' }, '2026-10').podeAlterar, false);
   assert.equal(limitesVinculo(null, '2026-10').podeAlterar, false);
+});
+
+test('calcula KPIs, série de fluxo e composição de entradas da Visão Geral com exatidão', () => {
+  const resumoMock = [
+    {
+      mes: '2026-10',
+      pagamentos_recebidos: '1200.00',
+      mensalidades_em_aberto: '0.00',
+      entradas_realizadas: '1500.00',
+      saidas_realizadas: '500.00',
+      entradas_previstas: '0.00',
+      saidas_previstas: '0.00',
+      saldo_realizado: '1000.00',
+      saldo_projetado: '1000.00',
+    },
+    {
+      mes: '2026-11',
+      pagamentos_recebidos: '800.00',
+      mensalidades_em_aberto: '400.00',
+      entradas_realizadas: '800.00',
+      saidas_realizadas: '200.00',
+      entradas_previstas: '600.00',
+      saidas_previstas: '100.00',
+      saldo_realizado: '600.00',
+      saldo_projetado: '1100.00',
+    },
+    {
+      mes: '2026-12',
+      pagamentos_recebidos: '0.00',
+      mensalidades_em_aberto: '900.00',
+      entradas_realizadas: '0.00',
+      saidas_realizadas: '0.00',
+      entradas_previstas: '900.00',
+      saidas_previstas: '300.00',
+      saldo_realizado: '0.00',
+      saldo_projetado: '600.00',
+    },
+    {
+      mes: '2027-01',
+      pagamentos_recebidos: '0.00',
+      mensalidades_em_aberto: '0.00',
+      entradas_realizadas: '0.00',
+      saidas_realizadas: '0.00',
+      entradas_previstas: '0.00',
+      saidas_previstas: '0.00',
+      saldo_realizado: '0.00',
+      saldo_projetado: '0.00',
+    },
+  ];
+
+  assert.equal(rotuloMesCurto('2026-10'), 'Out/26');
+
+  const kpis = calcularKpisResumo(resumoMock);
+  assert.equal(kpis.entradasRealizadasCentavos, 230000);
+  assert.equal(kpis.saidasRealizadasCentavos, 70000);
+  assert.equal(kpis.saldoRealizadoCentavos, 160000);
+  assert.equal(kpis.saldoProjetadoCentavos, 270000);
+  assert.equal(kpis.mensalidadesEmAbertoCentavos, 130000);
+  assert.equal(kpis.variacoes, null);
+  assert.equal(kpis.semMovimentacoes, false);
+
+  const serie = montarSerieFluxoCaixa(resumoMock);
+  assert.equal(serie[0].natureza, 'realizado');
+  assert.equal(serie[1].natureza, 'misto');
+  assert.equal(serie[2].natureza, 'previsto');
+  assert.equal(serie[3].natureza, 'vazio');
+  assert.equal(serie[0].percentualEntradasRealizadas, 100);
+  assert.equal(serie[2].percentualEntradasRealizadas, 0);
+
+  const composicao = calcularComposicaoEntradas(resumoMock);
+  assert.equal(composicao.vazio, false);
+  assert.equal(composicao.totalCentavos, 230000);
+  assert.equal(composicao.itens[0].centavos, 200000); // Mensalidades recebidas (1200 + 800)
+  assert.equal(composicao.itens[1].centavos, 30000);  // Lançamentos avulsos (300)
+});
+
+test('ordena ranking de saídas realizadas e trata períodos vazios sem erro', () => {
+  const kpisVazio = calcularKpisResumo([]);
+  assert.equal(kpisVazio.semMovimentacoes, true);
+  assert.equal(calcularComposicaoEntradas([]).vazio, true);
+  assert.equal(calcularRankingSaidasRealizadas([]).vazio, true);
+
+  const lancamentosMock = [
+    { id: 1, tipo: 'saida', situacao: 'realizado', descricao: 'Manutenção Reformer', valor: '350.00', realizado_em: '2026-10-05' },
+    { id: 2, tipo: 'saida', situacao: 'realizado', descricao: 'Aluguel do estúdio', valor: '2000.00', realizado_em: '2026-10-10' },
+    { id: 3, tipo: 'saida', situacao: 'previsto', descricao: 'Conta de luz', valor: '400.00', data_prevista: '2026-10-20' },
+    { id: 4, tipo: 'entrada', situacao: 'realizado', descricao: 'Aula experimental', valor: '150.00', realizado_em: '2026-10-12' },
+    { id: 5, tipo: 'saida', situacao: 'realizado', descricao: 'Manutenção Reformer', valor: '150.00', realizado_em: '2026-10-18' },
+  ];
+
+  const ranking = calcularRankingSaidasRealizadas(lancamentosMock);
+  assert.equal(ranking.vazio, false);
+  assert.equal(ranking.totalCentavos, 250000);
+  assert.equal(ranking.itens.length, 2);
+  assert.equal(ranking.itens[0].descricao, 'Aluguel do estúdio');
+  assert.equal(ranking.itens[0].centavos, 200000);
+  assert.equal(ranking.itens[0].percentual, 80);
+  assert.equal(ranking.itens[1].descricao, 'Manutenção Reformer');
+  assert.equal(ranking.itens[1].centavos, 50000);
+  assert.equal(ranking.itens[1].quantidade, 2);
+  assert.equal(ranking.itens[1].percentual, 20);
 });

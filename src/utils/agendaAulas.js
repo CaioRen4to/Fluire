@@ -1,5 +1,5 @@
 import { CAPACIDADE_MAXIMA_AULA, PERIODOS_AGENDA } from '../constants/agenda.js';
-import { dataLocal } from './dataAula.js';
+import { aulaNaData, dataLocal } from './dataAula.js';
 
 const doisDigitos = (numero) => String(numero).padStart(2, '0');
 
@@ -43,7 +43,7 @@ export function isoDeData(data) {
 }
 
 /**
- * Distribui as aulas persistidas da data nos 12 horários fixos.
+ * Distribui as aulas/turmas persistidas da data nos 12 horários fixos.
  * Aceita argumentos em qualquer ordem (aulas, data) ou (data, aulas),
  * e a data pode ser string ISO ('YYYY-MM-DD') ou objeto Date.
  * Retorna os horários preenchidos, aulas fora da grade e métricas consolidadas.
@@ -62,10 +62,7 @@ export function montarAgendaDoDia(argA, argB, capacidade = CAPACIDADE_MAXIMA_AUL
 
   const iso = dataRef instanceof Date ? isoDeData(dataRef) : String(dataRef ?? '').trim();
   const doDia = Array.isArray(aulas) && dataLocal(iso)
-    ? aulas.filter((aula) => {
-        const isoAula = String(aula?.data || aula?.dataAula || aula?.data_aula || '').split('T')[0].split(' ')[0];
-        return isoAula === iso;
-      })
+    ? aulas.filter((aula) => aulaNaData(aula, iso))
     : [];
 
   const porHorario = new Map(HORARIOS_AGENDA.map((horario) => [horario.chave, []]));
@@ -88,11 +85,13 @@ export function montarAgendaDoDia(argA, argB, capacidade = CAPACIDADE_MAXIMA_AUL
 
   const totalTurmas = doDia.length;
   const totalAlunosMatriculados = doDia.reduce((acc, aula) => {
-    const contagem = Array.isArray(aula.alunoIds)
-      ? aula.alunoIds.length
-      : Array.isArray(aula.alunos)
-        ? aula.alunos.length
-        : 0;
+    const contagem = Number.isInteger(aula?.vagasOcupadas)
+      ? aula.vagasOcupadas
+      : Array.isArray(aula.alunoIds)
+        ? aula.alunoIds.length
+        : Array.isArray(aula.alunos)
+          ? aula.alunos.length
+          : 0;
     return acc + contagem;
   }, 0);
 
@@ -105,12 +104,12 @@ export function montarAgendaDoDia(argA, argB, capacidade = CAPACIDADE_MAXIMA_AUL
   };
 }
 
-/** Mapa aulaId → Set(alunoId) a partir de GET /aula-alunos. */
+/** Mapa turmaId/aulaId → Set(alunoId) a partir de GET /turmas-aluno. */
 export function matriculasPorAula(associacoes) {
   const mapa = new Map();
   for (const item of Array.isArray(associacoes) ? associacoes : []) {
-    const aulaId = idAulaValido(item?.aulaId);
-    const alunoId = idAulaValido(item?.alunoId);
+    const aulaId = idAulaValido(item?.turmaId ?? item?.turma_id ?? item?.aulaId ?? item?.aula_id);
+    const alunoId = idAulaValido(item?.alunoId ?? item?.aluno_id);
     if (!aulaId || !alunoId) continue;
     if (!mapa.has(String(aulaId))) mapa.set(String(aulaId), new Set());
     mapa.get(String(aulaId)).add(String(alunoId));
@@ -132,7 +131,7 @@ export function resumoCapacidade(total, capacidade = CAPACIDADE_MAXIMA_AULA) {
   };
 }
 
-/** ID do aluno em um item de GET /aulas/:id/alunos (o campo `id` é o da matrícula). */
+/** ID do aluno em um item de GET /turmas/:id/alunos (o campo `id` pode ser o da matrícula). */
 export function idAlunoDaMatricula(registro) {
   const id = idAulaValido(registro?.aluno_id ?? registro?.alunoId);
   return id ? String(id) : null;
@@ -173,14 +172,16 @@ export function rotaAgenda(iso) {
   return dataLocal(iso) ? `/aulas?data=${iso}` : '/aulas';
 }
 
-export function rotaDetalheAula(id) {
+export function rotaDetalheAula(id, iso = null) {
   const valido = idAulaValido(id);
-  return valido ? `/aulas/${valido}` : null;
+  if (!valido) return null;
+  return dataLocal(iso) ? `/aulas/${valido}?data=${iso}` : `/aulas/${valido}`;
 }
 
-export function rotaFrequenciaAula(id) {
+export function rotaFrequenciaAula(id, iso = null) {
   const valido = idAulaValido(id);
-  return valido ? `/frequencia/${valido}` : null;
+  if (!valido) return null;
+  return dataLocal(iso) ? `/frequencia/${valido}?data=${iso}` : `/frequencia/${valido}`;
 }
 
 export function nomeProfessor(aula, professores, disponivel = true) {

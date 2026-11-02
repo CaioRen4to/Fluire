@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test tests/apiUrl.test.mjs tests/dataAula.test.mjs tests/historicoRegistros.test.mjs tests/situacaoFinanceira.test.mjs tests/dashboardDiario.test.mjs tests/financeiro.test.mjs tests/agendaAulas.test.mjs",
+    "test": "node --test tests/apiUrl.test.mjs tests/dataAula.test.mjs tests/historicoRegistros.test.mjs tests/situacaoFinanceira.test.mjs tests/dashboardDiario.test.mjs tests/financeiro.test.mjs tests/agendaAulas.test.mjs tests/frequenciaUtils.test.mjs",
     "test:auditoria": "node --test tests/historicoRegistros.test.mjs",
     "preview": "vite preview"
   },
@@ -16,6 +16,7 @@
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-router-dom": "^7.17.0",
+    "recharts": "^3.10.1",
     "vite-plugin-pwa": "^1.3.0"
   },
   "devDependencies": {

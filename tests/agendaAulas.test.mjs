@@ -193,8 +193,10 @@ test('gera rotas seguras apenas para datas e IDs válidos', () => {
 
   assert.equal(rotaDetalheAula(12), '/aulas/12');
   assert.equal(rotaDetalheAula('12'), '/aulas/12');
+  assert.equal(rotaDetalheAula(12, '2026-10-12'), '/aulas/12?data=2026-10-12');
   assert.equal(rotaDetalheAula('09:00'), null);
 
   assert.equal(rotaFrequenciaAula(12), '/frequencia/12');
+  assert.equal(rotaFrequenciaAula(12, '2026-10-12'), '/frequencia/12?data=2026-10-12');
   assert.equal(rotaFrequenciaAula('09:00'), null);
 });

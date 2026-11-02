@@ -61,7 +61,7 @@ export default function ReagendamentoAlunoScreen() {
 
   useEffect(() => {
     const tituloAnterior = document.title;
-    document.title = 'Reagendar minha aula | Fluirê';
+    document.title = 'Reagendar minha aula | Fluire';
     return () => { document.title = tituloAnterior; };
   }, []);
 
@@ -195,7 +195,7 @@ export default function ReagendamentoAlunoScreen() {
     <div className="reagendamento">
       <div className="reagendamento__container page-enter">
         <header className="reagendamento__header">
-          <img src={logoFluire} alt="Fluirê Studio de Pilates" className="reagendamento__logo" />
+          <img src={logoFluire} alt="Fluire Studio de Pilates" className="reagendamento__logo" />
           <span className="reagendamento__selo"><Icone nome="event_available" />Sua aula, no seu tempo</span>
         </header>
 
@@ -381,7 +381,7 @@ export default function ReagendamentoAlunoScreen() {
           </>
         )}
 
-        <footer className="reagendamento__rodape">Fluirê Studio de Pilates <span>Um tempo para cuidar de você.</span></footer>
+        <footer className="reagendamento__rodape">Fluire Studio de Pilates <span>Um tempo para cuidar de você.</span></footer>
       </div>
     </div>
   );
