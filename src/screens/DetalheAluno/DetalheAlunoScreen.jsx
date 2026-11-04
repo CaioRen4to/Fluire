@@ -5,6 +5,7 @@ import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import PlanosAlunoModal from '../../components/PlanosAluno/PlanosAlunoModal';
+import SecaoAvaliacoesAluno from '../../components/AvaliacoesAluno/SecaoAvaliacoesAluno';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import BotaoPrimario, { BotaoOutline, BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
 import * as alunosService from '../../services/alunosService';
@@ -367,6 +368,9 @@ export default function DetalheAlunoScreen() {
             <Link to={`/financeiro?alunoId=${encodeURIComponent(id)}&aba=mensalidades`}>Ver mensalidades<span aria-hidden="true" className="material-icons-outlined">arrow_forward</span></Link>
           </div>
         </section>
+
+        {/* Ficha de Avaliação & Evolução Antes e Depois (Google Drive) */}
+        <SecaoAvaliacoesAluno alunoId={id} alunoNome={aluno.nome} />
 
         {/* Seção Histórico de Aulas */}
         <div className="detalhe-aluno__info detalhe-aluno__historico-secao fade-slide-up" style={{ animationDelay: '200ms' }}>
