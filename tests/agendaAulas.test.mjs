@@ -14,6 +14,7 @@ import {
   rotaAgenda,
   rotaDetalheAula,
   rotaFrequenciaAula,
+  validarFormularioTurma,
   validarMatricula,
 } from '../src/utils/agendaAulas.js';
 
@@ -51,11 +52,11 @@ test('agrupamento visual por períodos: 3 manhã, 6 tarde e 3 noite', () => {
   assert.deepEqual(contagem, { manha: 3, tarde: 6, noite: 3 });
 });
 
-test('capacidade máxima é 7 por constante centralizada', () => {
-  assert.equal(CAPACIDADE_MAXIMA_AULA, 7);
+test('capacidade máxima é 5 por constante centralizada', () => {
+  assert.equal(CAPACIDADE_MAXIMA_AULA, 5);
 
   const vazio = resumoCapacidade(0);
-  assert.equal(vazio.vagas, 7);
+  assert.equal(vazio.vagas, 5);
   assert.equal(vazio.lotada, false);
   assert.equal(vazio.texto, '0/7');
 
@@ -200,3 +201,23 @@ test('gera rotas seguras apenas para datas e IDs válidos', () => {
   assert.equal(rotaFrequenciaAula(12, '2026-10-12'), '/frequencia/12?data=2026-10-12');
   assert.equal(rotaFrequenciaAula('09:00'), null);
 });
+
+test('valida o formulário antes de tentar criar a turma', () => {
+  const base = {
+    nome: 'Pilates 09h',
+    horarioInicio: '09:00',
+    usuarioId: '2',
+    tipoRecorrencia: 'semanal',
+    diasSemana: [0],
+    alunosSelecionados: ['1', '2'],
+    capacidadeMaxima: 5,
+  };
+
+  assert.equal(validarFormularioTurma(base), '');
+  assert.equal(validarFormularioTurma({ ...base, usuarioId: '' }), 'Selecione o professor responsável.');
+  assert.match(
+    validarFormularioTurma({ ...base, alunosSelecionados: Array.from({ length: 6 }, (_, i) => String(i + 1)) }),
+    /Capacidade máxima excedida/,
+  );
+});
+

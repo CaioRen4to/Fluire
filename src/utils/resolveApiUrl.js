@@ -1,4 +1,4 @@
-export const LOCAL_API_URL = 'http://127.0.0.1:5000';
+export const LOCAL_API_URL = '/api';
 export const PRODUCTION_API_URL = 'https://backendfluireteste.vercel.app';
 
 const TEMPORARY_BACKEND_HOST = /^backendfluireteste-.+\.vercel\.app$/i;
@@ -9,6 +9,10 @@ export function resolveApiUrl(rawApiUrl, { isProduction = false } = {}) {
 
   if (!configuredUrl) {
     return fallback;
+  }
+
+  if (configuredUrl.startsWith('/')) {
+    return configuredUrl.replace(/\/+$/, '') || '/';
   }
 
   const urlWithProtocol = /^[a-z][a-z\d+.-]*:\/\//i.test(configuredUrl)

@@ -146,6 +146,27 @@ export function validarMatricula({ alunoId, matriculados, capacidade = CAPACIDAD
   return { permitido: true, motivo: '' };
 }
 
+export function validarFormularioTurma({
+  nome,
+  horarioInicio,
+  usuarioId,
+  tipoRecorrencia,
+  diasSemana = [],
+  alunosSelecionados = [],
+  capacidadeMaxima = CAPACIDADE_MAXIMA_AULA,
+}) {
+  if (!String(nome || '').trim()) return 'Informe o nome da turma.';
+  if (!String(horarioInicio || '').trim()) return 'Informe o horário de início.';
+  if (!String(usuarioId || '').trim()) return 'Selecione o professor responsável.';
+  if (tipoRecorrencia === 'semanal' && diasSemana.length === 0) {
+    return 'Selecione pelo menos um dia da semana para a turma.';
+  }
+  if (alunosSelecionados.length > capacidadeMaxima) {
+    return `Capacidade máxima excedida: limite de ${capacidadeMaxima} alunos por horário.`;
+  }
+  return '';
+}
+
 /** Aluno excluído no sistema fica com `ativo = false` (exclusão lógica do backend). */
 export function alunoAtivo(aluno) {
   return Boolean(aluno) && aluno.ativo !== false && aluno.ativo !== 0;

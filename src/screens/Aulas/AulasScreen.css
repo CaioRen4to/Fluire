@@ -1077,3 +1077,20 @@
   gap: var(--sp-md);
 }
 
+.aulas-form__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+}
+
+.aulas-form__footer p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-body-sm);
+  text-align: center;
+}
+
+.aulas-form__footer .aulas-form__footer-erro {
+  color: var(--color-error, #b42318);
+}
+

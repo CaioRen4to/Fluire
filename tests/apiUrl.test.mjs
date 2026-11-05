@@ -7,8 +7,13 @@ import {
   resolveApiUrl,
 } from '../src/utils/resolveApiUrl.js';
 
-test('usa o backend local no desenvolvimento sem configuracao', () => {
+test('usa o proxy local no desenvolvimento sem configuracao', () => {
   assert.equal(resolveApiUrl(undefined), LOCAL_API_URL);
+});
+
+test('preserva caminho relativo configurado para o proxy local', () => {
+  assert.equal(resolveApiUrl('/api'), '/api');
+  assert.equal(resolveApiUrl('/api/'), '/api');
 });
 
 test('usa o dominio estavel em producao sem configuracao', () => {

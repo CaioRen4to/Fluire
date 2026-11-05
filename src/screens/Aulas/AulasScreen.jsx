@@ -24,11 +24,9 @@ import {
 } from '../../utils/dataAula.js';
 import {
   CAPACIDADE_MAXIMA_AULA,
-  CAPACIDADE_MINIMA_CONFIG,
-  CAPACIDADE_MAXIMA_CONFIG,
   PERIODOS_AGENDA,
 } from '../../constants/agenda.js';
-import { montarAgendaDoDia, rotaDetalheAula, rotaFrequenciaAula } from '../../utils/agendaAulas.js';
+import { montarAgendaDoDia, rotaDetalheAula, rotaFrequenciaAula, validarFormularioTurma } from '../../utils/agendaAulas.js';
 import './AulasScreen.css';
 
 const DIAS = [
@@ -40,8 +38,6 @@ const DIAS = [
   { nome: 'Sábado', dia: 'Sáb' },
   { nome: 'Domingo', dia: 'Dom' },
 ];
-
-const PRESETS_CAPACIDADE = [4, 6, 7, 8, 10, 12, 15];
 
 function formatarDataISO(date) {
   const ano = date.getFullYear();
@@ -92,23 +88,9 @@ export default function AulasScreen() {
   const [calOpen, setCalOpen] = useState(false);
   const diasRef = useRef(null);
   const calDropdownRef = useRef(null);
+  const formAulaRef = useRef(null);
 
-  // Capacidade máxima configurável pelo usuário (1 a 15) com persistência local
-  const [capacidadePadrao, setCapacidadePadrao] = useState(() => {
-    const salva = localStorage.getItem('fluire_capacidade_turmas');
-    const num = Number(salva);
-    return Number.isInteger(num) && num >= CAPACIDADE_MINIMA_CONFIG && num <= CAPACIDADE_MAXIMA_CONFIG
-      ? num
-      : CAPACIDADE_MAXIMA_AULA;
-  });
-  const [capPopoverAberto, setCapPopoverAberto] = useState(false);
-  const capConfigRef = useRef(null);
-
-  const alterarCapacidadePadrao = (novoValor) => {
-    const num = Math.min(CAPACIDADE_MAXIMA_CONFIG, Math.max(CAPACIDADE_MINIMA_CONFIG, Number(novoValor) || CAPACIDADE_MAXIMA_AULA));
-    setCapacidadePadrao(num);
-    localStorage.setItem('fluire_capacidade_turmas', String(num));
-  };
+  const capacidadePadrao = CAPACIDADE_MAXIMA_AULA;
 
   const irSemanaAnterior = () => {
     const novaData = new Date(selectedDate);
@@ -166,22 +148,6 @@ export default function AulasScreen() {
     };
   }, [calOpen]);
 
-  // Fecha popover de capacidade ao clicar fora
-  useEffect(() => {
-    if (!capPopoverAberto) return;
-    const handleClickOutside = (e) => {
-      if (capConfigRef.current && !capConfigRef.current.contains(e.target)) {
-        setCapPopoverAberto(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
-    };
-  }, [capPopoverAberto]);
-
   const [busca, setBusca] = useState('');
   const [periodoFiltroMobile, setPeriodoFiltroMobile] = useState('todos');
   const [modalOpen, setModalOpen] = useState(false);
@@ -202,6 +168,8 @@ export default function AulasScreen() {
   const [alunos, setAlunos] = useState([]);
   const [alunosSelecionados, setAlunosSelecionados] = useState([]);
   const [salvando, setSalvando] = useState(false);
+  const [etapaSalvamento, setEtapaSalvamento] = useState('');
+  const [turmaCriadaParcialmente, setTurmaCriadaParcialmente] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
   const [avisoCapacidadeModal, setAvisoCapacidadeModal] = useState('');
 
@@ -307,6 +275,7 @@ export default function AulasScreen() {
   const openModal = async (aula = null, slotPadrao = null) => {
     setEditAula(aula);
     setErroFormulario('');
+    setTurmaCriadaParcialmente(false);
     setAvisoCapacidadeModal('');
     setShowModalCal(false);
 
@@ -323,7 +292,7 @@ export default function AulasScreen() {
         tipoRecorrencia: aula.tipoRecorrencia || 'semanal',
         diasSemana: diasIniciais.length > 0 ? diasIniciais : [dowPadrao],
         diaMes: aula.diaMes || parsed.getDate(),
-        capacidadeMaxima: aula.capacidadeMaxima || capacidadePadrao,
+        capacidadeMaxima: capacidadePadrao,
         usuarioId: aula.usuarioId?.toString() || '',
       });
       setModalDate(parsed);
@@ -413,17 +382,19 @@ export default function AulasScreen() {
     setErroFormulario('');
 
     const limite = Number(form.capacidadeMaxima) || capacidadePadrao;
-    if (alunosSelecionados.length > limite) {
-      setErroFormulario(`Capacidade máxima excedida: limite de ${limite} alunos por horário.`);
-      return;
-    }
-
-    if (form.tipoRecorrencia === 'semanal' && (!form.diasSemana || form.diasSemana.length === 0)) {
-      setErroFormulario('Selecione pelo menos um dia da semana para a turma.');
+    const erroValidacao = validarFormularioTurma({
+      ...form,
+      alunosSelecionados,
+      capacidadeMaxima: limite,
+    });
+    if (erroValidacao) {
+      setErroFormulario(erroValidacao);
+      requestAnimationFrame(() => formAulaRef.current?.scrollIntoView({ block: 'start' }));
       return;
     }
 
     setSalvando(true);
+    let turmaCriadaId = null;
     try {
       const dataIso = formatarDataISO(modalDate);
       const horarioInicio = form.horarioInicio.trim();
@@ -451,38 +422,56 @@ export default function AulasScreen() {
       let aulaSalvaId;
       if (editAula) {
         payload.id = editAula.id;
+        setEtapaSalvamento('Salvando alterações da turma...');
         await aulasService.atualizar(payload);
         aulaSalvaId = editAula.id;
 
+        setEtapaSalvamento('Consultando matrículas atuais...');
         const existentes = await aulaAlunoService.obterAlunosDeUmaAula(aulaSalvaId);
         const idsExistentes = new Set(existentes.map((x) => (x.aluno_id || x.id)?.toString()).filter(Boolean));
         const novos = new Set(alunosSelecionados);
 
         for (const idExist of idsExistentes) {
           if (!novos.has(idExist)) {
+            setEtapaSalvamento('Atualizando matrículas...');
             await aulaAlunoService.remover(aulaSalvaId, parseInt(idExist, 10));
           }
         }
         for (const idNovo of novos) {
           if (!idsExistentes.has(idNovo)) {
+            setEtapaSalvamento('Atualizando matrículas...');
             await aulaAlunoService.associar(aulaSalvaId, parseInt(idNovo, 10), opcoesMatricula);
           }
         }
       } else {
+        setEtapaSalvamento('Enviando turma ao backend local...');
         const criada = await aulasService.criar(payload);
         aulaSalvaId = criada.id;
+        turmaCriadaId = aulaSalvaId;
 
-        for (const aId of alunosSelecionados) {
+        for (const [index, aId] of alunosSelecionados.entries()) {
+          setEtapaSalvamento(`Matriculando aluno ${index + 1} de ${alunosSelecionados.length}...`);
           await aulaAlunoService.associar(aulaSalvaId, parseInt(aId, 10), opcoesMatricula);
         }
       }
 
-      await carregar();
-      closeModal();
+      setEtapaSalvamento('Turma salva. Atualizando a agenda...');
+      setModalOpen(false);
+      setEditAula(null);
+      setShowModalCal(false);
+      setErroFormulario('');
+      setAvisoCapacidadeModal('');
+      void carregar();
     } catch (err) {
-      setErroFormulario(err.message || 'Não foi possível salvar a turma.');
+      if (turmaCriadaId) {
+        setTurmaCriadaParcialmente(true);
+        setErroFormulario(`Turma criada (ID ${turmaCriadaId}), mas uma matrícula falhou. Feche o modal e edite a turma para ajustar os alunos. ${err.message || ''}`);
+      } else {
+        setErroFormulario(err.message || 'Não foi possível salvar a turma.');
+      }
     } finally {
       setSalvando(false);
+      setEtapaSalvamento('');
     }
   };
 
@@ -620,75 +609,6 @@ export default function AulasScreen() {
               <span><strong>{totalAlunosMatriculados}</strong> {totalAlunosMatriculados === 1 ? 'aluno' : 'alunos'}</span>
             </span>
 
-            {/* Configuração Interativa de Capacidade Máxima (1 a 15) */}
-            <div className="aulas-cap-config-container" ref={capConfigRef}>
-              <button
-                type="button"
-                className={`aulas-toolbar__chip aulas-toolbar__chip--cap-btn ${capPopoverAberto ? 'aulas-toolbar__chip--ativo' : ''}`}
-                onClick={() => setCapPopoverAberto((prev) => !prev)}
-                aria-expanded={capPopoverAberto}
-                title="Configurar capacidade máxima padrão de todas as turmas"
-              >
-                <span aria-hidden="true" className="material-icons-outlined">tune</span>
-                <span>máx. <strong>{capacidadePadrao}</strong>/turma</span>
-                <span aria-hidden="true" className="material-icons aulas-toolbar__chip-arrow">
-                  {capPopoverAberto ? 'expand_less' : 'expand_more'}
-                </span>
-              </button>
-
-              {capPopoverAberto && (
-                <div className="aulas-cap-popover">
-                  <div className="aulas-cap-popover__header">
-                    <span aria-hidden="true" className="material-icons-outlined aulas-cap-popover__icon">tune</span>
-                    <div>
-                      <h4 className="aulas-cap-popover__titulo">Capacidade das Turmas</h4>
-                      <p className="aulas-cap-popover__desc">Ajuste o limite de alunos para toda a grade ({CAPACIDADE_MINIMA_CONFIG} a {CAPACIDADE_MAXIMA_CONFIG}):</p>
-                    </div>
-                  </div>
-
-                  <div className="aulas-cap-stepper">
-                    <button
-                      type="button"
-                      className="aulas-cap-stepper__btn"
-                      disabled={capacidadePadrao <= CAPACIDADE_MINIMA_CONFIG}
-                      onClick={() => alterarCapacidadePadrao(capacidadePadrao - 1)}
-                      aria-label="Diminuir capacidade máxima"
-                    >
-                      <span aria-hidden="true" className="material-icons">remove</span>
-                    </button>
-                    <div className="aulas-cap-stepper__valor">
-                      <strong className="aulas-cap-stepper__num">{capacidadePadrao}</strong>
-                      <span className="aulas-cap-stepper__sub">{capacidadePadrao === 1 ? 'aluno por horário' : 'alunos por horário'}</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="aulas-cap-stepper__btn"
-                      disabled={capacidadePadrao >= CAPACIDADE_MAXIMA_CONFIG}
-                      onClick={() => alterarCapacidadePadrao(capacidadePadrao + 1)}
-                      aria-label="Aumentar capacidade máxima"
-                    >
-                      <span aria-hidden="true" className="material-icons">add</span>
-                    </button>
-                  </div>
-
-                  <div className="aulas-cap-presets">
-                    <span className="aulas-cap-presets__label">Valores rápidos:</span>
-                    <div className="aulas-cap-presets__grid">
-                      {PRESETS_CAPACIDADE.map((val) => (
-                        <button
-                          key={val}
-                          type="button"
-                          className={`aulas-cap-preset-btn ${capacidadePadrao === val ? 'aulas-cap-preset-btn--ativo' : ''}`}
-                          onClick={() => alterarCapacidadePadrao(val)}
-                        >
-                          {val}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
 
           <button
@@ -799,7 +719,7 @@ export default function AulasScreen() {
                                 <CardAula
                                   aula={aula}
                                   totalAlunos={aula.vagasOcupadas ?? aula.alunoIds?.length ?? 0}
-                                  capacidade={aula.capacidadeMaxima || capacidadePadrao}
+                                  capacidade={capacidadePadrao}
                                   onDetalhes={() => navigate(rotaDetalheAula(aula.id, selectedDateISO))}
                                   onFrequencia={() => navigate(rotaFrequenciaAula(aula.id, selectedDateISO))}
                                   onEditar={() => openModal(aula, horarioSlot)}
@@ -842,7 +762,7 @@ export default function AulasScreen() {
                       <CardAula
                         aula={aula}
                         totalAlunos={aula.vagasOcupadas ?? aula.alunoIds?.length ?? 0}
-                        capacidade={aula.capacidadeMaxima || capacidadePadrao}
+                        capacidade={capacidadePadrao}
                         onDetalhes={() => navigate(rotaDetalheAula(aula.id, selectedDateISO))}
                         onFrequencia={() => navigate(rotaFrequenciaAula(aula.id, selectedDateISO))}
                         onEditar={() => openModal(aula)}
@@ -863,7 +783,7 @@ export default function AulasScreen() {
           aula={aulaParaAlunos}
           dataReferencia={selectedDateISO}
           aberto={Boolean(aulaParaAlunos)}
-          capacidadeMaxima={aulaParaAlunos.capacidadeMaxima || capacidadePadrao}
+          capacidadeMaxima={capacidadePadrao}
           onFechar={() => setAulaParaAlunos(null)}
           onAlterado={() => carregar()}
           onAtualizado={() => carregar()}
@@ -877,22 +797,20 @@ export default function AulasScreen() {
         ocupado={salvando}
         onFechar={closeModal}
         rodape={
-          <BotaoPrimario
-            texto={editAula ? 'Salvar Alterações' : 'Criar Turma'}
-            tipo="submit"
-            form="form-aula"
-            disabled={salvando}
-          />
+          <div className="aulas-form__footer">
+            {erroFormulario && <p className="aulas-form__footer-erro" role="alert">{erroFormulario}</p>}
+            {salvando && <p role="status" aria-live="polite">{etapaSalvamento || 'Aguardando resposta do backend...'}</p>}
+            <BotaoPrimario
+              texto={editAula ? 'Salvar Alterações' : 'Criar Turma'}
+              tipo="button"
+              onClick={() => formAulaRef.current?.requestSubmit()}
+              carregando={salvando}
+              disabled={salvando || turmaCriadaParcialmente}
+            />
+          </div>
         }
       >
-        <form id="form-aula" onSubmit={handleSubmit} className="aulas-form">
-          {erroFormulario && (
-            <p className="aulas-form__erro" role="alert">
-              <span aria-hidden="true" className="material-icons">error_outline</span>
-              {erroFormulario}
-            </p>
-          )}
-
+        <form ref={formAulaRef} id="form-aula" onSubmit={handleSubmit} className="aulas-form" noValidate>
           {avisoCapacidadeModal && (
             <p className="aulas-form__aviso" role="status">
               <span aria-hidden="true" className="material-icons">warning_amber</span>
@@ -1087,3 +1005,6 @@ export default function AulasScreen() {
     </AppLayout>
   );
 }
+
+
+

@@ -69,7 +69,7 @@ export function parseAula(json) {
     ? json.alunoIds.map(String)
     : alunos.map((al) => String(al.aluno_id ?? al.id)).filter(Boolean);
 
-  const capacidadeMaxima = Number(json.capacidade_maxima ?? json.capacidadeMaxima) || CAPACIDADE_MAXIMA_AULA;
+  const capacidadeMaxima = CAPACIDADE_MAXIMA_AULA;
   const vagasOcupadas = json.vagas_ocupadas !== undefined && json.vagas_ocupadas !== null
     ? Number(json.vagas_ocupadas)
     : (Array.isArray(json.alunos) ? alunos.length : null);
@@ -161,7 +161,7 @@ function montarPayloadTurma(turma) {
       : null,
     data_inicio: dataInicio,
     data_fim: tipoRecorrencia === 'pontual' ? (dataFim || dataInicio) : dataFim,
-    capacidade_maxima: Number(turma.capacidadeMaxima ?? turma.capacidade_maxima) || CAPACIDADE_MAXIMA_AULA,
+    capacidade_maxima: CAPACIDADE_MAXIMA_AULA,
     ativo: turma.ativo !== false && turma.ativo !== 0,
   };
 
@@ -250,3 +250,4 @@ export async function remover(id) {
     throw new Error(extrairErro(error, 'Erro ao remover turma'), { cause: error });
   }
 }
+
