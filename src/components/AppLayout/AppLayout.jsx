@@ -34,7 +34,7 @@ export default function AppLayout({
   const { pathname } = useLocation();
   const descricaoPadrao = DESCRICOES[pathname.split('/')[1]];
   const descricao = subtitulo === false ? null : (subtitulo ?? descricaoPadrao);
-  const { rascunho, setRascunho } = useConsultor();
+  const consultor = useConsultor();
   const mostrarConsultor = pathname !== '/frequencia' && !pathname.startsWith('/frequencia/');
   const temFlutuante = acaoFlutuante || mostrarConsultor;
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
@@ -95,9 +95,9 @@ export default function AppLayout({
           <div className="app-layout__fab">
             {acaoFlutuante}
             {mostrarConsultor && (
-              <button type="button" className="consultor-fab" aria-label="Abrir consultor de Pilates" aria-haspopup="dialog" aria-expanded={consultorOpen} onClick={() => setConsultorOpen(true)}>
+              <button type="button" className="consultor-fab" aria-label="Abrir FluirIA" aria-haspopup="dialog" aria-expanded={consultorOpen} onClick={() => setConsultorOpen(true)}>
                 <ConsultorIcon nome="auto_awesome" />
-                <span className="consultor-fab__texto">Consultor IA</span>
+                <span className="consultor-fab__texto">FluirIA</span>
                 <span className="consultor-fab__selo" aria-hidden="true">IA</span>
               </button>
             )}
@@ -107,7 +107,7 @@ export default function AppLayout({
 
       {/* Bottom Nav mobile */}
       {mostrarBottomNav && <BottomNav />}
-      {mostrarConsultor && <ConsultorModal aberto={consultorOpen} onFechar={() => setConsultorOpen(false)} rascunho={rascunho} onRascunhoChange={setRascunho} />}
+      {mostrarConsultor && <ConsultorModal {...consultor} aberto={consultorOpen} onFechar={() => setConsultorOpen(false)} onRascunhoChange={consultor.setRascunho} onEnviar={consultor.enviar} />}
     </div>
   );
 }

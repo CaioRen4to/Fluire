@@ -37,7 +37,7 @@ export default function RootNavigator() {
   const { usuario } = useAuth();
   return (
     <BrowserRouter>
-      <ConsultorProvider key={usuario?.id ?? 'visitante'}>
+      <ConsultorProvider key={usuario?.id ?? 'visitante'} usuarioId={usuario?.id ?? 'visitante'}>
         <Routes>
           <Route path="/reagendar" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />
           <Route path="/reagendar/:token" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />

@@ -8,6 +8,10 @@ const DESENHOS = {
   arrow_upward: <path d="M12 20V4m-7 7 7-7 7 7" />,
   close: <path d="m6 6 12 12M6 18 18 6" />,
   restart_alt: <path d="M4 11a8 8 0 1 1 1.8 7M4 4v7h7" />,
+  add: <path d="M12 5v14M5 12h14" />,
+  mic: <><rect x="9" y="2" width="6" height="11" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8" /></>,
+  stop: <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />,
+  image: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></>,
 };
 
 export default function ConsultorIcon({ nome, className = '' }) {
