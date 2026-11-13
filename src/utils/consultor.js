@@ -1,5 +1,6 @@
 export const LIMITE_FOTO_BYTES = 5 * 1024 * 1024;
 export const LIMITE_AUDIO_BYTES = 5 * 1024 * 1024;
+export const LIMITE_ITENS_LOTE = 50;
 export const LIMITE_SEGUNDOS_AUDIO_RAPIDO = 6;
 export const LIMITE_SILENCIO_AUDIO_MS = 5000;
 export const TEMPO_INATIVIDADE_SESSAO_MS = 60 * 1000;
@@ -74,19 +75,32 @@ export function normalizarAlunos(alunos) {
 }
 
 export function validarAlunos(alunos) {
-  if (!Array.isArray(alunos) || alunos.length < 1 || alunos.length > 20) return 'Revise entre 1 e 20 alunos por vez.';
+  if (!Array.isArray(alunos) || alunos.length < 1 || alunos.length > LIMITE_ITENS_LOTE) {
+    return `Revise entre 1 e ${LIMITE_ITENS_LOTE} alunos por vez.`;
+  }
   const emails = new Set();
   const telefones = new Set();
   for (const [indice, aluno] of normalizarAlunos(alunos).entries()) {
     const prefixo = `Aluno ${indice + 1}: `;
-    if (!aluno.nome || aluno.nome.length > 200 || /[\u0000-\u001f]/.test(aluno.nome)) return prefixo + 'informe o nome (até 200 caracteres, sem caracteres de controle).';
-    if (aluno.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(aluno.email)) return prefixo + 'informe um e-mail válido.';
-    const digitos = aluno.telefone.replace(/\D/g, '');
-    if (aluno.telefone.length > 30 || !/^\+?[0-9 ()\-.]+$/.test(aluno.telefone) || digitos.length < 8 || digitos.length > 15) return prefixo + 'informe um telefone válido.';
-    const email = aluno.email.toLowerCase();
-    if (emails.has(email) || telefones.has(digitos)) return prefixo + 'e-mail ou telefone repetido nesta lista.';
-    emails.add(email);
-    telefones.add(digitos);
+    if (!aluno.nome || aluno.nome.length > 200 || /[\u0000-\u001f]/.test(aluno.nome)) {
+      return prefixo + 'informe o nome (até 200 caracteres, sem caracteres de controle).';
+    }
+    if (aluno.email) {
+      if (aluno.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(aluno.email)) {
+        return prefixo + 'informe um e-mail válido.';
+      }
+      const email = aluno.email.toLowerCase();
+      if (emails.has(email)) return prefixo + 'e-mail repetido nesta lista.';
+      emails.add(email);
+    }
+    if (aluno.telefone) {
+      const digitos = aluno.telefone.replace(/\D/g, '');
+      if (aluno.telefone.length > 30 || !/^\+?[0-9 ()\-.]+$/.test(aluno.telefone) || digitos.length < 8 || digitos.length > 15) {
+        return prefixo + 'informe um telefone válido.';
+      }
+      if (telefones.has(digitos)) return prefixo + 'telefone repetido nesta lista.';
+      telefones.add(digitos);
+    }
   }
   return '';
 }
@@ -105,6 +119,8 @@ export const ACOES_PROPOSTA = [
   'vincular_plano',
   'registrar_pagamento',
   'gerar_relatorio',
+  'matricular_alunos',
+  'executar_lote',
 ];
 
 function escaparHtml(valor) {
@@ -184,12 +200,31 @@ export function imprimirRelatorioConsultor(relatorio) {
   setTimeout(() => janela.print(), 250);
 }
 
+export const SECOES_LOTE = [
+  'alunos_cadastrar',
+  'alunos_atualizar',
+  'alunos_remover',
+  'turmas_criar',
+  'turmas_atualizar',
+  'turmas_remover',
+  'matriculas',
+  'planos_vincular',
+  'pagamentos_registrar',
+];
+
+export function contarItensLote(dados) {
+  if (!dados || typeof dados !== 'object') return 0;
+  return SECOES_LOTE.reduce((total, chave) => (
+    total + (Array.isArray(dados[chave]) ? dados[chave].length : 0)
+  ), 0);
+}
+
 export function validarProposta(proposta) {
   if (!proposta || typeof proposta.id !== 'string' || !proposta.id) return false;
   const tipo = proposta.tipo_acao || 'cadastrar_alunos';
   if (!ACOES_PROPOSTA.includes(tipo)) return false;
   if (tipo === 'cadastrar_alunos') {
-    return Array.isArray(proposta.alunos) && proposta.alunos.length > 0 && proposta.alunos.length <= 20
+    return Array.isArray(proposta.alunos) && proposta.alunos.length > 0 && proposta.alunos.length <= LIMITE_ITENS_LOTE
       && proposta.alunos.every(aluno => aluno && ['nome', 'email', 'telefone'].every(campo => aluno[campo] == null || typeof aluno[campo] === 'string'));
   }
   return Boolean(proposta.dados && typeof proposta.dados === 'object' && !Array.isArray(proposta.dados));

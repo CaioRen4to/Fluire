@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConsultorContext } from './ConsultorContext';
 import { enviarMensagemConsultor, confirmarAlunosConsultor, transcreverAudioConsultor } from '../services/consultorService';
+import * as alunosService from '../services/alunosService';
+import * as aulasService from '../services/aulasService';
+import * as aulaAlunoService from '../services/aulaAlunoService';
+import * as financeiroService from '../services/financeiroService';
 import { extrairErro } from '../services/api';
 import {
   LIMITE_AUDIO_BYTES,
   LIMITE_MENSAGEM,
   LIMITE_SILENCIO_AUDIO_MS,
   TEMPO_INATIVIDADE_SESSAO_MS,
+  contarItensLote,
   deveFinalizarPorSilencio,
   escolherRotaAudio,
   filtrarSessoes24h,
@@ -18,11 +23,12 @@ import {
   validarProposta,
 } from '../utils/consultor';
 
-const novaMensagem = (autor, texto, relatorio = null) => ({
+const novaMensagem = (autor, texto, relatorio = null, consulta = null) => ({
   id: crypto.randomUUID(),
   autor,
   texto,
   ...(relatorio ? { relatorio } : {}),
+  ...(consulta ? { consulta } : {}),
 });
 
 function lerSessoesStorage(chave) {
@@ -320,6 +326,346 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
     setErro('');
   }
 
+  function editarItemLote(secao, indice, campo, valor) {
+    if (operacao.current || !secao) return;
+    registrarInteracao();
+    tentativaConfirmacao.current = null;
+    setConfirmacaoPendente(false);
+    setProposta(atual => {
+      if (!atual || !atual.dados || !Array.isArray(atual.dados[secao])) return atual;
+      return {
+        ...atual,
+        dados: {
+          ...atual.dados,
+          [secao]: atual.dados[secao].map((item, i) => (
+            i === indice && item && typeof item === 'object' ? { ...item, [campo]: valor } : item
+          )),
+        },
+      };
+    });
+    setErro('');
+  }
+
+  function removerItemLote(secao, indice) {
+    if (operacao.current || !secao) return;
+    registrarInteracao();
+    tentativaConfirmacao.current = null;
+    setConfirmacaoPendente(false);
+    setProposta(atual => {
+      if (!atual || !atual.dados || !Array.isArray(atual.dados[secao])) return atual;
+      return {
+        ...atual,
+        dados: {
+          ...atual.dados,
+          [secao]: atual.dados[secao].filter((_, i) => i !== indice),
+        },
+      };
+    });
+    setErro('');
+  }
+
+  function editarDadosProposta(campo, valor) {
+    if (operacao.current || !campo) return;
+    registrarInteracao();
+    tentativaConfirmacao.current = null;
+    setConfirmacaoPendente(false);
+    setProposta(atual => atual && ({
+      ...atual,
+      dados: {
+        ...(atual.dados || {}),
+        [campo]: valor,
+      },
+    }));
+    setErro('');
+  }
+
+  function atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, transformador) {
+    setMensagens(anteriores => anteriores.map(msg => {
+      if (msg.id !== mensagemId) return msg;
+      if (ehRelatorio) {
+        if (!msg.relatorio?.dados_interativos) return msg;
+        return {
+          ...msg,
+          relatorio: {
+            ...msg.relatorio,
+            dados_interativos: transformador(msg.relatorio.dados_interativos),
+          },
+        };
+      }
+      if (!msg.consulta) return msg;
+      return {
+        ...msg,
+        consulta: transformador(msg.consulta),
+      };
+    }));
+  }
+
+  async function executarAcaoCardConsulta({
+    mensagemId,
+    ehRelatorio = false,
+    entidade,
+    metodo,
+    item = {},
+    turmaId = null,
+    alunoId = null,
+    matriculaId = null,
+  }) {
+    registrarInteracao();
+    setErro('');
+    try {
+      if (entidade === 'aluno') {
+        if (metodo === 'PUT') {
+          const payload = {
+            id: item.id,
+            nome: String(item.nome || '').trim(),
+            email: String(item.email || '').trim(),
+            telefone: String(item.telefone || '').trim(),
+            ativo: item.ativo !== false,
+          };
+          await alunosService.atualizar(payload);
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            alunos: (est.alunos || []).map(a => Number(a.id) === Number(item.id) ? { ...a, ...payload } : a),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:alunos-atualizados'));
+        } else if (metodo === 'DELETE') {
+          await alunosService.remover(item.id);
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            alunos: (est.alunos || []).filter(a => Number(a.id) !== Number(item.id)),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:alunos-atualizados'));
+        } else if (metodo === 'POST') {
+          const criado = await alunosService.criar({
+            nome: String(item.nome || '').trim(),
+            email: String(item.email || '').trim(),
+            telefone: String(item.telefone || '').trim(),
+          });
+          const novoRegistro = {
+            id: Number(criado.id) || criado.id,
+            nome: criado.nome || String(item.nome || '').trim(),
+            email: criado.email || '',
+            telefone: criado.telefone || '',
+          };
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            alunos: [...(est.alunos || []), novoRegistro],
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:alunos-atualizados'));
+        }
+        return { ok: true };
+      }
+
+      if (entidade === 'aula') {
+        const hojeIso = new Date().toISOString().slice(0, 10);
+        if (metodo === 'PUT') {
+          const aulaAtualizada = await aulasService.atualizar({
+            ...item,
+            id: item.id,
+            nome: String(item.nome || '').trim(),
+            horarioInicio: String(item.horario_inicio || '').trim(),
+            horarioFim: String(item.horario_fim || '').trim(),
+            dataInicio: item.data_inicio || hojeIso,
+          });
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            aulas: (est.aulas || []).map(a => Number(a.id) === Number(item.id) ? {
+              ...a,
+              nome: aulaAtualizada.nome || item.nome,
+              horario_inicio: aulaAtualizada.horarioInicio || item.horario_inicio,
+              horario_fim: aulaAtualizada.horarioFim || item.horario_fim,
+              dias_semana: aulaAtualizada.diasSemana || a.dias_semana,
+              dias_semana_nomes: aulaAtualizada.diasSemanaNomes || a.dias_semana_nomes,
+              data_inicio: aulaAtualizada.dataInicio || a.data_inicio,
+            } : a),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:turmas-atualizadas'));
+        } else if (metodo === 'DELETE') {
+          await aulasService.remover(item.id);
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            aulas: (est.aulas || []).filter(a => Number(a.id) !== Number(item.id)),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:turmas-atualizadas'));
+        } else if (metodo === 'POST') {
+          const dataInicio = item.data_inicio || hojeIso;
+          const criada = await aulasService.criar({
+            nome: String(item.nome || '').trim(),
+            horarioInicio: String(item.horario_inicio || '09:00').trim(),
+            horarioFim: String(item.horario_fim || '').trim(),
+            tipoRecorrencia: item.tipo_recorrencia || 'semanal',
+            diasSemana: item.dias_semana,
+            dataInicio,
+          });
+          const novaAula = {
+            id: Number(criada.id) || criada.id,
+            nome: criada.nome || String(item.nome || '').trim(),
+            horario_inicio: criada.horarioInicio || item.horario_inicio || '09:00',
+            horario_fim: criada.horarioFim || item.horario_fim || '',
+            tipo_recorrencia: criada.tipoRecorrencia || 'semanal',
+            dias_semana: criada.diasSemana || [],
+            dias_semana_nomes: criada.diasSemanaNomes || [],
+            data_inicio: criada.dataInicio || dataInicio,
+            data_fim: criada.dataFim || null,
+            usuario_id: Number(criada.usuarioId) || null,
+            alunos: [],
+          };
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            aulas: [...(est.aulas || []), novaAula],
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:turmas-atualizadas'));
+        }
+        return { ok: true };
+      }
+
+      if (entidade === 'matricula') {
+        if (metodo === 'POST') {
+          const nomeBusca = String(item.nome || '').trim();
+          if (!nomeBusca) throw new Error('Informe o nome do aluno.');
+          const todosAlunos = await alunosService.listar();
+          const exato = todosAlunos.find(a => (a.nome || '').trim().toLowerCase() === nomeBusca.toLowerCase());
+          let alunoRes = exato;
+          if (!alunoRes) {
+            alunoRes = await alunosService.criar({ nome: nomeBusca, email: '', telefone: '' });
+          }
+          const alunoResId = Number(alunoRes.id);
+          const hojeIso = new Date().toISOString().slice(0, 10);
+          const resMat = await aulaAlunoService.associar(turmaId, alunoResId, {
+            tipo_recorrencia: item.tipo_recorrencia || 'semanal',
+            dias_semana: item.dias_semana,
+            data_inicio: item.data_inicio || hojeIso,
+          });
+          const novaMatriculaId = resMat?.id ?? resMat?.dados?.id ?? null;
+          const novoAlunoCard = {
+            id: alunoResId,
+            aluno_id: alunoResId,
+            matricula_id: novaMatriculaId,
+            nome: alunoRes.nome || nomeBusca,
+          };
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            aulas: (est.aulas || []).map(a => Number(a.id) === Number(turmaId) ? {
+              ...a,
+              alunos: [...(a.alunos || []).filter(al => Number(al.aluno_id ?? al.id) !== alunoResId), novoAlunoCard],
+            } : a),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:turmas-atualizadas'));
+          window.dispatchEvent(new CustomEvent('fluire:alunos-atualizados'));
+        } else if (metodo === 'DELETE') {
+          await aulaAlunoService.remover(turmaId, alunoId, matriculaId);
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            aulas: (est.aulas || []).map(a => Number(a.id) === Number(turmaId) ? {
+              ...a,
+              alunos: (a.alunos || []).filter(al => {
+                if (matriculaId != null && al.matricula_id != null) {
+                  return Number(al.matricula_id) !== Number(matriculaId);
+                }
+                return Number(al.aluno_id ?? al.id) !== Number(alunoId);
+              }),
+            } : a),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:turmas-atualizadas'));
+        }
+        return { ok: true };
+      }
+
+      if (entidade === 'mensalidade') {
+        if (metodo === 'POST') {
+          const valorNum = Number.parseFloat(String(item.valor ?? item.saldo ?? '0').replace('R$', '').replace(',', '.').trim());
+          if (!Number.isFinite(valorNum) || valorNum <= 0) {
+            throw new Error('Informe um valor válido para o pagamento.');
+          }
+          const valorStr = valorNum.toFixed(2);
+          await financeiroService.registrarPagamento(item.aluno_id, {
+            meio: item.meio || 'pix',
+            valor_informado: valorStr,
+            mensalidades: [{ mensalidade_id: Number(item.id), valor_alocado: valorStr }],
+            observacao: item.observacao || 'Registrado via card da FluirIA',
+          });
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            mensalidades: (est.mensalidades || []).map(m => Number(m.id) === Number(item.id)
+              ? { ...m, status_pagamento: 'pago', saldo: 0 }
+              : m),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:financeiro-atualizado'));
+        } else if (metodo === 'DELETE') {
+          await financeiroService.excluirMensalidade(item.id);
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            mensalidades: (est.mensalidades || []).filter(m => Number(m.id) !== Number(item.id)),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:financeiro-atualizado'));
+        }
+        return { ok: true };
+      }
+
+      if (entidade === 'plano') {
+        const valorNum = Number.parseFloat(String(item.valor_ciclo ?? '0').replace('R$', '').replace(',', '.').trim());
+        const duracao = Number.parseInt(item.duracao_meses, 10) || 1;
+        if (metodo === 'PUT') {
+          if (!Number.isFinite(valorNum) || valorNum < 0) throw new Error('Valor do plano inválido.');
+          const valorCicloStr = valorNum.toFixed(2);
+          const atualizado = await financeiroService.atualizarPlano(item.id, {
+            nome: String(item.nome || '').trim(),
+            descricao: String(item.descricao || '').trim(),
+            duracao_meses: duracao,
+            valor_ciclo: valorCicloStr,
+            ativo: item.ativo !== false,
+          });
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            planos: (est.planos || []).map(p => Number(p.id) === Number(item.id) ? {
+              ...p,
+              ...atualizado,
+              valor_ciclo: valorCicloStr,
+              valor_formatado: `R$ ${valorCicloStr.replace('.', ',')}`,
+            } : p),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:financeiro-atualizado'));
+        } else if (metodo === 'DELETE') {
+          await financeiroService.desativarPlano(item.id);
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            planos: (est.planos || []).filter(p => Number(p.id) !== Number(item.id)),
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:financeiro-atualizado'));
+        } else if (metodo === 'POST') {
+          if (!Number.isFinite(valorNum) || valorNum < 0) throw new Error('Valor do plano inválido.');
+          const valorCicloStr = valorNum.toFixed(2);
+          const criado = await financeiroService.criarPlano({
+            nome: String(item.nome || '').trim(),
+            descricao: String(item.descricao || '').trim(),
+            duracao_meses: duracao,
+            valor_ciclo: valorCicloStr,
+          });
+          const novoPlano = {
+            id: Number(criado.id) || criado.id,
+            nome: criado.nome || String(item.nome || '').trim(),
+            descricao: criado.descricao || '',
+            duracao_meses: Number(criado.duracao_meses) || duracao,
+            valor_ciclo: valorCicloStr,
+            valor_formatado: `R$ ${valorCicloStr.replace('.', ',')}`,
+            ativo: true,
+          };
+          atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
+            ...est,
+            planos: [...(est.planos || []), novoPlano],
+          }));
+          window.dispatchEvent(new CustomEvent('fluire:financeiro-atualizado'));
+        }
+        return { ok: true };
+      }
+
+      return { ok: false, erro: 'Ação não suportada.' };
+    } catch (error) {
+      const msgErro = extrairErro(error, 'Não foi possível concluir a alteração no card.');
+      throw new Error(msgErro, { cause: error });
+    }
+  }
+
   function cancelarProposta() {
     if (operacao.current) return;
     registrarInteracao();
@@ -340,6 +686,19 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
       const erroAlunos = validarAlunos(alunos);
       if (erroAlunos) { setErro(erroAlunos); return; }
       dados = tentativaConfirmacao.current || { proposta_id: proposta.id, confirmar: true, alunos };
+    } else if (tipo === 'executar_lote' || tipo === 'matricular_alunos') {
+      const dadosLote = { ...(proposta.dados || {}) };
+      if (contarItensLote(dadosLote) === 0) {
+        setErro('Todos os itens do lote foram removidos. Cancele para enviar uma nova solicitação.');
+        return;
+      }
+      if (Array.isArray(dadosLote.alunos_cadastrar) && dadosLote.alunos_cadastrar.length > 0) {
+        const alunosNorm = normalizarAlunos(dadosLote.alunos_cadastrar);
+        const erroAlunos = validarAlunos(alunosNorm);
+        if (erroAlunos) { setErro(erroAlunos); return; }
+        dadosLote.alunos_cadastrar = alunosNorm;
+      }
+      dados = tentativaConfirmacao.current || { proposta_id: proposta.id, confirmar: true, dados: dadosLote };
     } else {
       dados = tentativaConfirmacao.current || { proposta_id: proposta.id, confirmar: true, dados: proposta.dados };
     }
@@ -357,7 +716,10 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
       setConfirmacaoPendente(false);
       setProposta(null);
       const mensagemRetorno = resultado.mensagem || 'Ação concluída com sucesso no estúdio.';
-      setMensagens(anteriores => [...anteriores, novaMensagem('consultor', mensagemRetorno, resultado.relatorio || null)]);
+      setMensagens(anteriores => [
+        ...anteriores,
+        novaMensagem('consultor', mensagemRetorno, resultado.relatorio || null, resultado.consulta || null),
+      ]);
       window.dispatchEvent(new CustomEvent('fluire:alunos-atualizados', { detail: resultado }));
       window.dispatchEvent(new CustomEvent('fluire:turmas-atualizadas', { detail: resultado }));
       window.dispatchEvent(new CustomEvent('fluire:financeiro-atualizado', { detail: resultado }));
@@ -612,6 +974,10 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
       alternarGravacaoAudio,
       editarAluno,
       removerAluno,
+      editarItemLote,
+      removerItemLote,
+      editarDadosProposta,
+      executarAcaoCardConsulta,
       cancelarProposta,
       confirmar,
     }}>

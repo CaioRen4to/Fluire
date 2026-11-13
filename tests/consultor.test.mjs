@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIMITE_FOTO_BYTES, TTL_SESSAO_24H_MS, deveFinalizarPorSilencio, escolherRotaAudio, filtrarSessoes24h, formatarDuracaoAudio, gerarTituloSessao, normalizarAlunos, prepararHistorico, validarAlunos, validarFoto, validarProposta } from '../src/utils/consultor.js';
+import { LIMITE_FOTO_BYTES, TTL_SESSAO_24H_MS, contarItensLote, deveFinalizarPorSilencio, escolherRotaAudio, filtrarSessoes24h, formatarDuracaoAudio, gerarTituloSessao, normalizarAlunos, prepararHistorico, validarAlunos, validarFoto, validarProposta } from '../src/utils/consultor.js';
 
 const ana = { nome: 'Ana Silva', email: 'ana@example.com', telefone: '(11) 99999-1111' };
 
@@ -32,16 +32,19 @@ test('normalização conserva dados faltantes e não envia campos privilegiados'
   assert.deepEqual(normalizarAlunos([{ nome: ' Ana ', email: null, telefone: '', created_by: 99 }]), [{ nome: 'Ana', email: '', telefone: '' }]);
 });
 
-test('confirmação exige dados completos e rejeita duplicatas após normalização', () => {
+test('confirmação exige apenas nome e rejeita formato inválido ou duplicatas após normalização', () => {
   assert.equal(validarAlunos([ana]), '');
-  assert.ok(validarAlunos([{ ...ana, email: '' }]));
+  assert.equal(validarAlunos([{ nome: 'João Apenas Nome', email: '', telefone: '' }]), '');
+  assert.equal(validarAlunos(Array.from({ length: 50 }, (_, i) => ({ nome: `Aluno ${i + 1}`, email: '', telefone: '' }))), '');
+  assert.ok(validarAlunos(Array.from({ length: 51 }, (_, i) => ({ nome: `Aluno ${i + 1}`, email: '', telefone: '' }))));
+  assert.ok(validarAlunos([{ ...ana, email: 'email-invalido' }]));
   assert.ok(validarAlunos([{ ...ana, telefone: 'qualquer coisa' }]));
   assert.ok(validarAlunos([ana, { ...ana, nome: 'Outra pessoa', email: ' ANA@example.com ' }]));
   assert.ok(validarAlunos([ana, { ...ana, email: 'outra@example.com', telefone: '11999991111' }]));
   assert.ok(validarAlunos([]));
 });
 
-test('preview aceita campos faltantes para edição, mas rejeita tipos inesperados', () => {
+test('preview aceita campos faltantes para edição, ações em lote e rejeita tipos inesperados', () => {
   assert.ok(validarProposta({ id: 'proposta-1', alunos: [{ nome: 'Ana', email: null }] }));
   assert.ok(validarProposta({ id: 'proposta-2', tipo_acao: 'atualizar_aluno', dados: { aluno_id: 10 } }));
   assert.ok(validarProposta({ id: 'proposta-3', tipo_acao: 'remover_aluno', dados: { aluno_id: 15 } }));
@@ -55,6 +58,9 @@ test('preview aceita campos faltantes para edição, mas rejeita tipos inesperad
   assert.ok(validarProposta({ id: 'proposta-11', tipo_acao: 'vincular_plano', dados: { aluno_id: 10, plano_id: 2 } }));
   assert.ok(validarProposta({ id: 'proposta-12', tipo_acao: 'registrar_pagamento', dados: { aluno_id: 10, mensalidade_id: 50, meio: 'PIX' } }));
   assert.ok(validarProposta({ id: 'proposta-13', tipo_acao: 'gerar_relatorio', dados: { tipo_relatorio: 'geral', periodo: 'mes_atual' } }));
+  assert.ok(validarProposta({ id: 'proposta-14', tipo_acao: 'matricular_alunos', dados: { matriculas: [{ aluno_nome: 'Ana', turma_nome: '09h' }] } }));
+  assert.ok(validarProposta({ id: 'proposta-15', tipo_acao: 'executar_lote', dados: { alunos_cadastrar: [{ nome: 'João' }], matriculas: [{ aluno_nome: 'João', horario_inicio: '09:00' }] } }));
+  assert.equal(contarItensLote({ alunos_cadastrar: [{ nome: 'A' }, { nome: 'B' }], turmas_criar: [{ nome: 'T1' }] }), 3);
   assert.ok(!validarProposta({ id: 'proposta-invalida', tipo_acao: 'acao_desconhecida', dados: {} }));
   assert.ok(!validarProposta({ id: 'proposta-1', alunos: [{ nome: { comando: 'executar' } }] }));
   assert.ok(!validarProposta({ alunos: [ana] }));
