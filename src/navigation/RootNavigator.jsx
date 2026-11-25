@@ -41,6 +41,7 @@ export default function RootNavigator() {
         <Routes>
           <Route path="/reagendar" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />
           <Route path="/reagendar/:token" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />
+          <Route path="/r/:token" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />
 
           {authRoutes.map(({ path, Screen }) => (
             <Route
