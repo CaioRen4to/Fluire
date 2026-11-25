@@ -58,19 +58,19 @@ test('capacidade máxima é 5 por constante centralizada', () => {
   const vazio = resumoCapacidade(0);
   assert.equal(vazio.vagas, 5);
   assert.equal(vazio.lotada, false);
-  assert.equal(vazio.texto, '0/7');
+  assert.equal(vazio.texto, '0/5');
 
   const parcial = resumoCapacidade(4);
-  assert.equal(parcial.vagas, 3);
+  assert.equal(parcial.vagas, 1);
   assert.equal(parcial.lotada, false);
-  assert.equal(parcial.texto, '4/7');
+  assert.equal(parcial.texto, '4/5');
 
-  const lotada = resumoCapacidade(7);
+  const lotada = resumoCapacidade(5);
   assert.equal(lotada.vagas, 0);
   assert.equal(lotada.lotada, true);
-  assert.equal(lotada.texto, '7/7');
+  assert.equal(lotada.texto, '5/5');
 
-  const excedente = resumoCapacidade(8);
+  const excedente = resumoCapacidade(6);
   assert.equal(excedente.vagas, 0);
   assert.equal(excedente.lotada, true);
 });
