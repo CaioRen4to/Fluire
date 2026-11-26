@@ -33,7 +33,8 @@ export async function listar() {
 }
 
 export async function listarUsuariosAdmin() {
-  const response = await api.get('/usuarios', { params: { incluir_dev: 1 } });
+  // Inclui contas inativas para que possam ser reativadas na gestão de usuários.
+  const response = await api.get('/usuarios', { params: { incluir_dev: 1, incluir_inativos: 1 } });
   const data = response.data;
   if (!Array.isArray(data)) return [];
   return data
@@ -44,7 +45,33 @@ export async function listarUsuariosAdmin() {
       email: (item.email || '').toString(),
       perfil: normalizarPerfilUsuario(item.perfil, item.tipo_usuario),
       tipoUsuario: item.tipo_usuario?.toString() || null,
+      ativo: item.ativo !== false,
     }));
+}
+
+// Hierarquia (Sprint 2, mesma regra do backend): dev cria e altera admins; admin gerencia professores.
+export function perfisCriaveisPor(perfilLogado) {
+  return String(perfilLogado || '').toLowerCase() === 'dev' ? ['admin', 'professor'] : ['professor'];
+}
+
+export function podeGerenciarConta(usuarioLogado, alvo) {
+  if (!usuarioLogado || !alvo) return false;
+  const perfilLogado = String(usuarioLogado.perfil || '').toLowerCase();
+  const perfilAlvo = String(alvo.perfil || '').toLowerCase();
+  if (!['admin', 'dev'].includes(perfilLogado)) return false;
+  if (String(usuarioLogado.id) === String(alvo.id)) return false;
+  if (perfilAlvo === 'dev') return false;
+  if (perfilAlvo === 'admin') return perfilLogado === 'dev';
+  return true;
+}
+
+export async function alterarAtivo(id, ativo) {
+  try {
+    const response = await api.patch(`/usuarios/${parseInt(id, 10)}/ativo`, { ativo: Boolean(ativo) });
+    return response.data;
+  } catch (error) {
+    throw new Error(extrairErro(error, 'Erro ao alterar o acesso do usuário'), { cause: error });
+  }
 }
 
 export async function buscarPorNome(nome) {
@@ -68,6 +95,7 @@ export async function buscarPorNome(nome) {
 }
 
 const PERFIS_ATRIBUIVEIS = ['admin', 'professor'];
+export const SENHA_MINIMA = 8;
 
 export function validarCadastroProfessor({ nome, email, senha }) {
   const validacaoBase = validarDadosPerfil({ nome, email });
@@ -77,6 +105,9 @@ export function validarCadastroProfessor({ nome, email, senha }) {
   const senhaTexto = typeof senha === 'string' ? senha : '';
   if (!senhaTexto.trim()) {
     return { valido: false, campo: 'senha', erro: 'Senha obrigatória' };
+  }
+  if (senhaTexto.length < SENHA_MINIMA) {
+    return { valido: false, campo: 'senha', erro: `A senha deve ter pelo menos ${SENHA_MINIMA} caracteres` };
   }
   return {
     valido: true,
