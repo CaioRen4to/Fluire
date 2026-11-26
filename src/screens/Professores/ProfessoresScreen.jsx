@@ -23,6 +23,9 @@ const rotuloPerfil = (perfil) => {
 
 export default function ProfessoresScreen() {
   const { usuario: usuarioLogado } = useAuth();
+  // Hierarquia (Sprint 2): só dev cria ou altera admins; admin gerencia professores.
+  const perfisCriaveis = usuariosService.perfisCriaveisPor(usuarioLogado?.perfil);
+  const podeCriarAdmin = perfisCriaveis.includes('admin');
   const [professores, setProfessores] = useState([]);
   const [usuariosAdmin, setUsuariosAdmin] = useState([]);
   const [aulas, setAulas] = useState([]);
@@ -87,7 +90,7 @@ export default function ProfessoresScreen() {
     setNomeAdmin('');
     setEmailAdmin('');
     setSenhaAdmin('');
-    setPerfilNovoAdmin('admin');
+    setPerfilNovoAdmin(perfisCriaveis[0]);
     setErroFormularioAdmin('');
     setErroPerfil('');
     setModalGestaoOpen(true);
@@ -146,7 +149,7 @@ export default function ProfessoresScreen() {
       setNomeAdmin('');
       setEmailAdmin('');
       setSenhaAdmin('');
-      setPerfilNovoAdmin('admin');
+      setPerfilNovoAdmin(perfisCriaveis[0]);
       await carregar();
     } catch (err) {
       setErroFormularioAdmin(err.message || 'Não foi possível criar o usuário.');
@@ -171,6 +174,21 @@ export default function ProfessoresScreen() {
       )));
     } catch (err) {
       setErroPerfil(err.message || 'Não foi possível alterar o perfil.');
+    } finally {
+      setAlterandoId(null);
+    }
+  };
+
+  const handleAlterarAtivo = async (alvo) => {
+    const alvoId = String(alvo.id);
+    if (alterandoId || !usuariosService.podeGerenciarConta(usuarioLogado, alvo)) return;
+    setErroPerfil('');
+    setAlterandoId(alvoId);
+    try {
+      await usuariosService.alterarAtivo(alvo.id, !alvo.ativo);
+      await carregar();
+    } catch (err) {
+      setErroPerfil(err.message || 'Não foi possível alterar o acesso do usuário.');
     } finally {
       setAlterandoId(null);
     }
@@ -285,7 +303,7 @@ export default function ProfessoresScreen() {
                         </div>
                         {ehProprioUsuario ? (
                           <span className="prof-perfil-proprio">Sua conta atual</span>
-                        ) : (
+                        ) : podeCriarAdmin && usuariosService.podeGerenciarConta(usuarioLogado, prof) && (
                           <div className="prof-perfil-opcoes" role="group" aria-label={`Alterar perfil de ${prof.nome}`}>
                             <button
                               type="button"
@@ -365,7 +383,9 @@ export default function ProfessoresScreen() {
       >
         <div className="professores-gestao-modal">
           <form id="form-gestao-usuario" onSubmit={handleCriarUsuarioGestao} className="professores-gestao-form" noValidate>
-            <h3 className="professores-gestao-subtitulo">Adicionar usuário administrativo ou professor</h3>
+            <h3 className="professores-gestao-subtitulo">
+              {podeCriarAdmin ? 'Adicionar usuário administrativo ou professor' : 'Adicionar professor'}
+            </h3>
             <fieldset disabled={salvandoAdmin} className="form-fields">
               {erroFormularioAdmin && <p className="form-error" role="alert">{erroFormularioAdmin}</p>}
               <InputPadrao label="Nome" value={nomeAdmin} onChange={(e) => setNomeAdmin(e.target.value)} icone="person" required />
@@ -381,8 +401,9 @@ export default function ProfessoresScreen() {
                     value={perfilNovoAdmin}
                     onChange={(e) => setPerfilNovoAdmin(e.target.value)}
                   >
-                    <option value="admin">Administrador</option>
-                    <option value="professor">Professor</option>
+                    {perfisCriaveis.map((perfil) => (
+                      <option key={perfil} value={perfil}>{rotuloPerfil(perfil)}</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -399,16 +420,30 @@ export default function ProfessoresScreen() {
                 const uPerfil = String(u.perfil || 'professor').toLowerCase();
                 const ehProprio = String(usuarioLogado?.id || '') === uId;
                 const ehDev = uPerfil === 'dev';
+                const podeGerenciar = usuariosService.podeGerenciarConta(usuarioLogado, u);
                 return (
                   <li key={u.id} className="professores-gestao-item">
                     <div className="professores-gestao-item-info">
-                      <strong>{u.nome}</strong>
+                      <strong>{u.nome}{u.ativo === false && ' · Inativo'}</strong>
                       <span>{u.email}</span>
                     </div>
+                    {podeGerenciar && (
+                      <button
+                        type="button"
+                        className="prof-perfil-btn"
+                        disabled={alterandoId === uId}
+                        aria-label={`${u.ativo === false ? 'Reativar' : 'Desativar'} acesso de ${u.nome}`}
+                        onClick={() => handleAlterarAtivo(u)}
+                      >
+                        {u.ativo === false ? 'Reativar acesso' : 'Desativar acesso'}
+                      </button>
+                    )}
                     {ehDev ? (
                       <span className="prof-perfil-proprio">Dev · Conta técnica</span>
                     ) : ehProprio ? (
                       <span className="prof-perfil-proprio">{rotuloPerfil(uPerfil)} · Sua conta</span>
+                    ) : !(podeCriarAdmin && podeGerenciar) ? (
+                      <span className="prof-perfil-proprio">{rotuloPerfil(uPerfil)}</span>
                     ) : (
                       <div className="prof-perfil-opcoes" role="group" aria-label={`Alterar perfil de ${u.nome}`}>
                         <button

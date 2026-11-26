@@ -4,6 +4,8 @@ import { normalizarPerfil, normalizarUsuarioSessao, PERFIS } from '../src/servic
 import {
   EhElegivelComoProfessor,
   normalizarPerfilUsuario,
+  perfisCriaveisPor,
+  podeGerenciarConta,
   validarCadastroProfessor,
 } from '../src/services/usuariosService.js';
 
@@ -30,10 +32,38 @@ test('validação do cadastro dedicado de professor exige nome, e-mail válido e
   assert.equal(validarCadastroProfessor({ nome: 'Ana', email: 'invalido', senha: '123' }).valido, false);
   assert.equal(validarCadastroProfessor({ nome: 'Ana', email: 'ana@fluire.com', senha: '   ' }).valido, false);
 
-  const ok = validarCadastroProfessor({ nome: '  Ana Prof ', email: ' ana@fluire.com ', senha: '123' });
+  const curta = validarCadastroProfessor({ nome: 'Ana', email: 'ana@fluire.com', senha: '1234567' });
+  assert.equal(curta.valido, false);
+  assert.equal(curta.campo, 'senha');
+  assert.match(curta.erro, /8 caracteres/);
+
+  const ok = validarCadastroProfessor({ nome: '  Ana Prof ', email: ' ana@fluire.com ', senha: '12345678' });
   assert.equal(ok.valido, true);
   assert.equal(ok.nome, 'Ana Prof');
   assert.equal(ok.email, 'ana@fluire.com');
+});
+
+test('hierarquia: só dev pode criar admin; admin cria apenas professor', () => {
+  assert.deepEqual(perfisCriaveisPor('dev'), ['admin', 'professor']);
+  assert.deepEqual(perfisCriaveisPor('admin'), ['professor']);
+  assert.deepEqual(perfisCriaveisPor('professor'), ['professor']);
+  assert.deepEqual(perfisCriaveisPor(undefined), ['professor']);
+});
+
+test('hierarquia: quem pode alterar perfil ou acesso de uma conta (mesma regra do backend)', () => {
+  const dev = { id: 3, perfil: 'dev' };
+  const admin = { id: 1, perfil: 'admin' };
+  const outroAdmin = { id: 5, perfil: 'admin' };
+  const professor = { id: 2, perfil: 'professor' };
+
+  assert.equal(podeGerenciarConta(admin, professor), true);
+  assert.equal(podeGerenciarConta(admin, outroAdmin), false);
+  assert.equal(podeGerenciarConta(admin, admin), false);
+  assert.equal(podeGerenciarConta(admin, dev), false);
+  assert.equal(podeGerenciarConta(dev, outroAdmin), true);
+  assert.equal(podeGerenciarConta(dev, professor), true);
+  assert.equal(podeGerenciarConta(professor, { id: 9, perfil: 'professor' }), false);
+  assert.equal(podeGerenciarConta(null, professor), false);
 });
 
 test('normaliza perfil de usuário na listagem e preserva compatibilidade com tipo_usuario legado', () => {
