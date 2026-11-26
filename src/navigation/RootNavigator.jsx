@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { mensagemAcessoNegado, temAcesso } from '../services/authService';
 import Loading from '../components/Loading/Loading';
 import { authRoutes } from './AuthNavigator';
 import { appRoutes } from './AppNavigator';
@@ -17,11 +18,8 @@ export function ProtectedRoute({ children, perfis }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (Array.isArray(perfis) && perfis.length > 0) {
-    const perfilAtual = String(usuario?.perfil || 'admin').toLowerCase();
-    if (!perfis.includes(perfilAtual)) {
-      return <Navigate to="/dashboard" replace />;
-    }
+  if (!temAcesso(usuario?.perfil, perfis)) {
+    return <Navigate to="/dashboard" replace state={{ acessoNegado: mensagemAcessoNegado(usuario?.perfil) }} />;
   }
 
   return children;

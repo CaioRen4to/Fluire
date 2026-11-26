@@ -13,7 +13,34 @@ export function normalizarPerfil(valor) {
   if (limpo === PERFIS.PROFESSOR || limpo === PERFIS.DEV || limpo === PERFIS.ADMIN) {
     return limpo;
   }
-  return PERFIS.ADMIN;
+  // Fail-closed: perfil ausente ou desconhecido nunca vira um papel.
+  return null;
+}
+
+/** Rota ou item sem `perfis` é livre; com `perfis`, só um perfil válido e listado passa. */
+export function temAcesso(perfil, perfis) {
+  if (!Array.isArray(perfis) || perfis.length === 0) return true;
+  return perfis.includes(normalizarPerfil(perfil));
+}
+
+const ROTULOS_PERFIL = { admin: 'Administrador', professor: 'Professor', dev: 'Desenvolvedor' };
+
+export function rotuloPerfil(perfil) {
+  return ROTULOS_PERFIL[normalizarPerfil(perfil)] ?? 'Papel não informado';
+}
+
+export function mensagemAcessoNegado(perfil) {
+  if (!normalizarPerfil(perfil)) {
+    return 'Não foi possível identificar o papel da sua conta. Saia e entre novamente; se continuar, fale com a administração.';
+  }
+  return `Seu perfil de ${rotuloPerfil(perfil)} não tem acesso a esta área.`;
+}
+
+export function mensagemErroCadastro(status, mensagemApi) {
+  if (status === 403) {
+    return 'Sua conta não tem permissão para criar administradores. Entre com uma conta de desenvolvedor.';
+  }
+  return mensagemApi || 'Erro ao criar conta';
 }
 
 export function normalizarUsuarioSessao(usuario) {
@@ -57,19 +84,18 @@ export async function buscarUsuarioLogado() {
   return usuario;
 }
 
-// --- Cadastrar ---
+// --- Criar administrador (só desenvolvedor; quem autoriza é o backend) ---
+// Sem login automático: a sessão atual continua sendo a de quem cadastrou.
 export async function cadastrar(nome, email, senha) {
   try {
     await api.post('/usuarios', {
       nome: nome.trim(),
       email: email.trim(),
       senha,
+      perfil: PERFIS.ADMIN,
     });
-
-    // Auto-login após cadastro
-    return await login(email, senha);
   } catch (error) {
-    throw new Error(extrairErro(error, 'Erro ao criar conta'), { cause: error });
+    throw new Error(mensagemErroCadastro(error.response?.status, extrairErro(error, 'Erro ao criar conta')), { cause: error });
   }
 }
 

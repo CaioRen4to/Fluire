@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalizarPerfil, normalizarUsuarioSessao, PERFIS } from '../src/services/authService.js';
+import {
+  PERFIS,
+  mensagemAcessoNegado,
+  mensagemErroCadastro,
+  normalizarPerfil,
+  normalizarUsuarioSessao,
+  rotuloPerfil,
+  temAcesso,
+} from '../src/services/authService.js';
 import {
   EhElegivelComoProfessor,
   normalizarPerfilUsuario,
@@ -9,15 +17,55 @@ import {
   validarCadastroProfessor,
 } from '../src/services/usuariosService.js';
 
-test('normaliza os três perfis válidos (admin, professor e dev) e faz fallback seguro para admin na sessão', () => {
+test('normaliza os três perfis válidos (admin, professor e dev)', () => {
   assert.equal(normalizarPerfil('admin'), PERFIS.ADMIN);
   assert.equal(normalizarPerfil('PROFESSOR'), PERFIS.PROFESSOR);
   assert.equal(normalizarPerfil('  dev '), PERFIS.DEV);
-  assert.equal(normalizarPerfil(null), PERFIS.ADMIN);
-  assert.equal(normalizarPerfil('desconhecido'), PERFIS.ADMIN);
 
   const sessao = normalizarUsuarioSessao({ id: 7, nome: 'Carla', email: 'carla@fluire.com', perfil: 'professor' });
   assert.equal(sessao.perfil, 'professor');
+});
+
+test('fail-closed: perfil ausente ou inválido vira null, nunca admin', () => {
+  for (const valor of [null, undefined, '', '   ', 'desconhecido', 'root', 'administrador', 1, {}, ['admin2']]) {
+    assert.equal(normalizarPerfil(valor), null, String(valor));
+  }
+  assert.equal(normalizarUsuarioSessao({ id: 7, nome: 'Sem perfil' }).perfil, null);
+  assert.equal(normalizarUsuarioSessao({ id: 7, tipo_usuario: 1 }).perfil, null);
+});
+
+test('fail-closed: rotas e menus restritos são negados sem perfil válido', () => {
+  const restrito = ['admin', 'dev'];
+  for (const perfil of [null, undefined, '', 'desconhecido']) {
+    assert.equal(temAcesso(perfil, restrito), false, String(perfil));
+    assert.equal(temAcesso(perfil, ['dev']), false, String(perfil));
+    assert.equal(temAcesso(perfil, undefined), true, 'rota livre');
+  }
+  assert.equal(temAcesso('professor', restrito), false);
+  assert.equal(temAcesso('ADMIN', restrito), true);
+  assert.equal(temAcesso('dev', restrito), true);
+});
+
+test('/cadastro é exclusiva do dev', () => {
+  assert.equal(temAcesso('dev', ['dev']), true);
+  assert.equal(temAcesso('admin', ['dev']), false);
+  assert.equal(temAcesso('professor', ['dev']), false);
+});
+
+test('rótulo do perfil e mensagem de acesso negado', () => {
+  assert.equal(rotuloPerfil('dev'), 'Desenvolvedor');
+  assert.equal(rotuloPerfil('admin'), 'Administrador');
+  assert.equal(rotuloPerfil('professor'), 'Professor');
+  assert.equal(rotuloPerfil(null), 'Papel não informado');
+  assert.equal(rotuloPerfil('x'), 'Papel não informado');
+  assert.match(mensagemAcessoNegado('professor'), /perfil de Professor não tem acesso/);
+  assert.match(mensagemAcessoNegado(null), /identificar o papel/);
+});
+
+test('cadastro: 403 vira mensagem amigável; outros erros mantêm o texto da API', () => {
+  assert.match(mensagemErroCadastro(403, 'Forbidden'), /não tem permissão para criar administradores/);
+  assert.equal(mensagemErroCadastro(400, 'Email já cadastrado'), 'Email já cadastrado');
+  assert.equal(mensagemErroCadastro(undefined, ''), 'Erro ao criar conta');
 });
 
 test('elegibilidade de professor: admin e professor são elegíveis; dev nunca é elegível para aulas/turmas', () => {

@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import useOverlay from '../../hooks/useOverlay';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { temAcesso } from '../../services/authService';
 import logoFluire from '../../assets/images/logo-fluire.png';
 import './SideMenu.css';
 
@@ -12,6 +13,7 @@ const ITEMS = [
   { path: '/historico', icon: 'history', label: 'Auditoria' },
   { path: '/professores', icon: 'school', label: 'Professores', perfis: ['admin', 'dev'] },
   { path: '/financeiro', icon: 'account_balance_wallet', label: 'Financeiro', perfis: ['admin', 'dev'] },
+  { path: '/cadastro', icon: 'person_add', label: 'Novo administrador', perfis: ['dev'] },
   { path: '/perfil', icon: 'person_outline', label: 'Perfil' },
 ];
 
@@ -19,8 +21,7 @@ export default function SideMenu({ open, onClose, permanente = false }) {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const perfilAtual = String(usuario?.perfil || 'admin').toLowerCase();
-  const itensVisiveis = ITEMS.filter((item) => !item.perfis || item.perfis.includes(perfilAtual));
+  const itensVisiveis = ITEMS.filter((item) => temAcesso(usuario?.perfil, item.perfis));
 
   const ref = useOverlay(open && !permanente, onClose);
 

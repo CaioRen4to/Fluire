@@ -206,3 +206,32 @@
   .app-layout__header, .app-layout__content { padding-left: var(--sp-md); padding-right: var(--sp-md); }
   .app-layout__header-spacer { display: none; }
 }
+
+/* Aviso de acesso negado (guarda por perfil) */
+.app-layout__aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  margin-bottom: var(--sp-md);
+  padding: var(--sp-sm) var(--sp-md);
+  border: 1px solid var(--color-erro);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-text-primary);
+}
+
+.app-layout__aviso p {
+  flex: 1;
+  margin: 0;
+}
+
+.app-layout__aviso button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

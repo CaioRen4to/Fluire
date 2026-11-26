@@ -44,8 +44,7 @@ export function AuthProvider({ children }) {
   const cadastrar = useCallback(async (nome, email, senha) => {
     setErro(null);
     try {
-      const user = await authService.cadastrar(nome, email, senha);
-      setUsuario(user);
+      await authService.cadastrar(nome, email, senha);
       return true;
     } catch (e) {
       setErro(e.message);

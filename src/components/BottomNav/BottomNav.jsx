@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { temAcesso } from '../../services/authService';
 import './BottomNav.css';
 
 const ITEMS = [
@@ -16,13 +17,15 @@ let ultimoIndiceAtivo = null;
 export default function BottomNav() {
   const { usuario } = useAuth();
   const location = useLocation();
-  const perfilAtual = String(usuario?.perfil || 'admin').toLowerCase();
-  const itensVisiveis = ITEMS.filter((item) => !item.perfis || item.perfis.includes(perfilAtual));
+  const itensVisiveis = ITEMS.filter((item) => temAcesso(usuario?.perfil, item.perfis));
   const activeIndex = itensVisiveis.findIndex(
     (item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
   );
   const [transicao] = useState(() => {
-    const indiceAnterior = ultimoIndiceAtivo ?? activeIndex;
+    // O menu encolhe conforme o perfil: um índice guardado fora dos itens atuais é descartado.
+    const indiceAnterior = ultimoIndiceAtivo !== null && ultimoIndiceAtivo < itensVisiveis.length
+      ? ultimoIndiceAtivo
+      : activeIndex;
     return {
       indiceAnterior,
       animar: indiceAnterior >= 0 && activeIndex >= 0 && indiceAnterior !== activeIndex,

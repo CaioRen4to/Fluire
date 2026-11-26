@@ -162,13 +162,7 @@ export default function PerfilScreen() {
 
   if (!usuarioAtual) return <AppLayout titulo="Meu Perfil"><EstadoCarregando mensagem="Carregando perfil..." /></AppLayout>;
 
-  const perfilNormalizado = String(usuarioAtual.perfil || '').toLowerCase();
-  const tipo = usuarioAtual.tipo_usuario ?? usuarioAtual.tipoUsuario;
-  const papel = perfilNormalizado === 'professor' || tipo === 2 || tipo === '2'
-    ? 'Professor'
-    : perfilNormalizado === 'dev'
-      ? 'Desenvolvedor'
-      : 'Administrador';
+  const papel = authService.rotuloPerfil(usuarioAtual.perfil);
   const partesNome = (usuarioAtual.nome || '').trim().split(/\s+/).filter(Boolean);
   const iniciais = partesNome.length > 1
     ? (partesNome[0][0] + partesNome[partesNome.length - 1][0]).toLocaleUpperCase('pt-BR')

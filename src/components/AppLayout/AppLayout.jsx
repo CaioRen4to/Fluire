@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useConsultor } from '../../contexts/ConsultorContext';
 import ConsultorIcon from '../ConsultorIA/ConsultorIcon';
 import ConsultorModal from '../ConsultorIA/ConsultorModal';
@@ -31,7 +31,9 @@ export default function AppLayout({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [consultorOpen, setConsultorOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const navigate = useNavigate();
+  const acessoNegado = state?.acessoNegado;
   const descricaoPadrao = DESCRICOES[pathname.split('/')[1]];
   const descricao = subtitulo === false ? null : (subtitulo ?? descricaoPadrao);
   const consultor = useConsultor();
@@ -87,6 +89,15 @@ export default function AppLayout({
 
         {/* Content */}
         <main className="app-layout__content">
+          {acessoNegado && (
+            <div className="app-layout__aviso" role="alert">
+              <span aria-hidden="true" className="material-icons-outlined">lock</span>
+              <p>{acessoNegado}</p>
+              <button type="button" aria-label="Fechar aviso" onClick={() => navigate(`${pathname}${search}`, { replace: true, state: null })}>
+                <span aria-hidden="true" className="material-icons">close</span>
+              </button>
+            </div>
+          )}
           {children}
         </main>
 
