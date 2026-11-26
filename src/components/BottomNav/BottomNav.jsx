@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import './BottomNav.css';
 
 const ITEMS = [
@@ -7,14 +8,17 @@ const ITEMS = [
   { path: '/aulas', icon: 'event_note', iconActive: 'event_note', label: 'Aulas' },
   { path: '/alunos', icon: 'people_outline', iconActive: 'people', label: 'Alunos' },
   { path: '/historico', icon: 'history', iconActive: 'history', label: 'Auditoria' },
-  { path: '/financeiro', icon: 'account_balance_wallet', iconActive: 'account_balance_wallet', label: 'Financeiro' },
+  { path: '/financeiro', icon: 'account_balance_wallet', iconActive: 'account_balance_wallet', label: 'Financeiro', perfis: ['admin', 'dev'] },
 ];
 
 let ultimoIndiceAtivo = null;
 
 export default function BottomNav() {
+  const { usuario } = useAuth();
   const location = useLocation();
-  const activeIndex = ITEMS.findIndex(
+  const perfilAtual = String(usuario?.perfil || 'admin').toLowerCase();
+  const itensVisiveis = ITEMS.filter((item) => !item.perfis || item.perfis.includes(perfilAtual));
+  const activeIndex = itensVisiveis.findIndex(
     (item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
   );
   const [transicao] = useState(() => {
@@ -29,12 +33,15 @@ export default function BottomNav() {
     ultimoIndiceAtivo = activeIndex >= 0 ? activeIndex : null;
   }, [activeIndex]);
 
-  const navStyle = activeIndex >= 0
-    ? {
-        '--bottom-nav-indicator-from': `${transicao.indiceAnterior * 100}%`,
-        '--bottom-nav-indicator-to': `${activeIndex * 100}%`,
-      }
-    : undefined;
+  const navStyle = {
+    '--bottom-nav-columns': itensVisiveis.length,
+    ...(activeIndex >= 0
+      ? {
+          '--bottom-nav-indicator-from': `${transicao.indiceAnterior * 100}%`,
+          '--bottom-nav-indicator-to': `${activeIndex * 100}%`,
+        }
+      : {}),
+  };
 
   return (
     <nav
@@ -43,7 +50,7 @@ export default function BottomNav() {
       style={navStyle}
     >
       {activeIndex >= 0 && <span className="bottom-nav__active-indicator" aria-hidden="true" />}
-      {ITEMS.map((item, index) => {
+      {itensVisiveis.map((item, index) => {
         const active = index === activeIndex;
         return (
           <NavLink

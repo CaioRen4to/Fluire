@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import useInitialLoad from '../../hooks/useInitialLoad';
+import { useAuth } from '../../hooks/useAuth';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
@@ -31,6 +32,8 @@ const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
 export default function DetalheAlunoScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { usuario } = useAuth();
+  const isProfessor = String(usuario?.perfil || '').toLowerCase() === 'professor';
   const [aluno, setAluno] = useState(null);
   const [historico, setHistorico] = useState([]);
   const [financeiro, setFinanceiro] = useState({ disponivel: true, plano: null, situacao: null });
@@ -54,11 +57,13 @@ export default function DetalheAlunoScreen() {
     try {
       const alunoIdInt = parseInt(id, 10);
       const referencia = hojeISO();
-      const consultaFinanceira = Promise.all(
-        iniciosJanelasFinanceiras(referencia).map((inicio) => (
-          financeiroService.listarMensalidades({ inicio, meses: 4, alunoId: alunoIdInt })
-        )),
-      ).then(removerMensalidadesDuplicadas).catch(() => null);
+      const consultaFinanceira = isProfessor
+        ? Promise.resolve(null)
+        : Promise.all(
+            iniciosJanelasFinanceiras(referencia).map((inicio) => (
+              financeiroService.listarMensalidades({ inicio, meses: 4, alunoId: alunoIdInt })
+            )),
+          ).then(removerMensalidadesDuplicadas).catch(() => null);
 
       const [alunoData, aulasAluno, todasAulas, todasFreqs, listaUsuarios, mensalidades] = await Promise.all([
         alunosService.buscarPorId(id),
@@ -229,7 +234,7 @@ export default function DetalheAlunoScreen() {
       setErro(e.message);
       setEstado('erro');
     }
-  }, [id]);
+  }, [id, isProfessor]);
 
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
@@ -330,44 +335,46 @@ export default function DetalheAlunoScreen() {
         </div>
 
         {/* Plano financeiro vigente */}
-        <section className={`detalhe-aluno__plano fade-slide-up${financeiro.plano ? '' : ' detalhe-aluno__plano--vazio'}`} style={{ animationDelay: '150ms' }} aria-label="Plano atual do aluno">
-          <div className="detalhe-aluno__plano-topo">
-            <span aria-hidden="true" className="material-icons-outlined detalhe-aluno__plano-icone">loyalty</span>
-            <div className="detalhe-aluno__plano-titulo">
-              <small>Plano atual</small>
-              <h3>{!financeiro.disponivel ? 'Consulta indisponível' : financeiro.plano?.nome || 'Nenhum plano ativo'}</h3>
-              <p>
-                {!financeiro.disponivel
-                  ? 'Não foi possível consultar o financeiro agora.'
-                  : financeiro.plano
-                    ? 'Vínculo referente ao mês atual.'
-                    : 'Este aluno não possui mensalidade para o mês atual.'}
-              </p>
+        {!isProfessor && (
+          <section className={`detalhe-aluno__plano fade-slide-up${financeiro.plano ? '' : ' detalhe-aluno__plano--vazio'}`} style={{ animationDelay: '150ms' }} aria-label="Plano atual do aluno">
+            <div className="detalhe-aluno__plano-topo">
+              <span aria-hidden="true" className="material-icons-outlined detalhe-aluno__plano-icone">loyalty</span>
+              <div className="detalhe-aluno__plano-titulo">
+                <small>Plano atual</small>
+                <h3>{!financeiro.disponivel ? 'Consulta indisponível' : financeiro.plano?.nome || 'Nenhum plano ativo'}</h3>
+                <p>
+                  {!financeiro.disponivel
+                    ? 'Não foi possível consultar o financeiro agora.'
+                    : financeiro.plano
+                      ? 'Vínculo referente ao mês atual.'
+                      : 'Este aluno não possui mensalidade para o mês atual.'}
+                </p>
+              </div>
+              {financeiro.situacao && financeiro.plano && (
+                <span className={`detalhe-aluno__plano-status detalhe-aluno__plano-status--${financeiro.situacao.codigo}`}>
+                  {financeiro.situacao.rotulo}
+                </span>
+              )}
             </div>
-            {financeiro.situacao && financeiro.plano && (
-              <span className={`detalhe-aluno__plano-status detalhe-aluno__plano-status--${financeiro.situacao.codigo}`}>
-                {financeiro.situacao.rotulo}
-              </span>
-            )}
-          </div>
 
-          {financeiro.plano && (
-            <div className="detalhe-aluno__plano-meta">
-              <div>
-                <small>Mensalidade</small>
-                <strong>{formatadorMoeda.format(financeiro.plano.valorCentavos / 100)}</strong>
+            {financeiro.plano && (
+              <div className="detalhe-aluno__plano-meta">
+                <div>
+                  <small>Mensalidade</small>
+                  <strong>{formatadorMoeda.format(financeiro.plano.valorCentavos / 100)}</strong>
+                </div>
+                <div>
+                  <small>Vencimento deste mês</small>
+                  <strong>{formatarDataSimples(financeiro.plano.vencimento)}</strong>
+                </div>
               </div>
-              <div>
-                <small>Vencimento deste mês</small>
-                <strong>{formatarDataSimples(financeiro.plano.vencimento)}</strong>
-              </div>
+            )}
+            <div className="detalhe-aluno__plano-acoes">
+              <BotaoOutline texto="Gerenciar plano" icone="tune" onClick={() => setPlanosOpen(true)} />
+              <Link to={`/financeiro?alunoId=${encodeURIComponent(id)}&aba=mensalidades`}>Ver mensalidades<span aria-hidden="true" className="material-icons-outlined">arrow_forward</span></Link>
             </div>
-          )}
-          <div className="detalhe-aluno__plano-acoes">
-            <BotaoOutline texto="Gerenciar plano" icone="tune" onClick={() => setPlanosOpen(true)} />
-            <Link to={`/financeiro?alunoId=${encodeURIComponent(id)}&aba=mensalidades`}>Ver mensalidades<span aria-hidden="true" className="material-icons-outlined">arrow_forward</span></Link>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Ficha de Avaliação & Evolução Antes e Depois (Google Drive) */}
         <SecaoAvaliacoesAluno alunoId={id} alunoNome={aluno.nome} />

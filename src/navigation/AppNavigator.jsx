@@ -19,6 +19,6 @@ export const appRoutes = [
   { path: '/frequencia/:aulaId', Screen: FrequenciaScreen },
   { path: '/historico', Screen: HistoricoScreen },
   { path: '/perfil', Screen: PerfilScreen },
-  { path: '/professores', Screen: ProfessoresScreen },
-  { path: '/financeiro', Screen: FinanceiroScreen },
+  { path: '/professores', Screen: ProfessoresScreen, perfis: ['admin', 'dev'] },
+  { path: '/financeiro', Screen: FinanceiroScreen, perfis: ['admin', 'dev'] },
 ];

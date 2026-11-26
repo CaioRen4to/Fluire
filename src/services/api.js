@@ -1,10 +1,12 @@
 import axios from 'axios';
-import { STORAGE_KEYS } from '../constants/storageKeys';
-import { resolveApiUrl } from '../utils/resolveApiUrl';
+import { STORAGE_KEYS } from '../constants/storageKeys.js';
+import { resolveApiUrl } from '../utils/resolveApiUrl.js';
+
+const envMeta = import.meta.env || {};
 
 const api = axios.create({
-  baseURL: resolveApiUrl(import.meta.env.VITE_API_URL, {
-    isProduction: import.meta.env.PROD,
+  baseURL: resolveApiUrl(envMeta.VITE_API_URL, {
+    isProduction: Boolean(envMeta.PROD),
   }),
   timeout: 30000,
   headers: {

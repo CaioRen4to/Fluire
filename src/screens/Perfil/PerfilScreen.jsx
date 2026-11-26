@@ -92,7 +92,7 @@ export default function PerfilScreen() {
 
     try {
       const atualizado = await usuariosService.atualizar({
-        ...usuarioAtual,
+        id: usuarioAtual.id,
         nome: validacao.nome,
         email: validacao.email,
       });
@@ -101,6 +101,7 @@ export default function PerfilScreen() {
         id: atualizado.id ?? usuarioAtual.id,
         nome: atualizado.nome,
         email: atualizado.email,
+        perfil: usuarioAtual.perfil,
       };
 
       setPerfilLocal(novosDados);
@@ -161,8 +162,13 @@ export default function PerfilScreen() {
 
   if (!usuarioAtual) return <AppLayout titulo="Meu Perfil"><EstadoCarregando mensagem="Carregando perfil..." /></AppLayout>;
 
+  const perfilNormalizado = String(usuarioAtual.perfil || '').toLowerCase();
   const tipo = usuarioAtual.tipo_usuario ?? usuarioAtual.tipoUsuario;
-  const papel = tipo === 2 || tipo === '2' ? 'Professor' : 'Administrador';
+  const papel = perfilNormalizado === 'professor' || tipo === 2 || tipo === '2'
+    ? 'Professor'
+    : perfilNormalizado === 'dev'
+      ? 'Desenvolvedor'
+      : 'Administrador';
   const partesNome = (usuarioAtual.nome || '').trim().split(/\s+/).filter(Boolean);
   const iniciais = partesNome.length > 1
     ? (partesNome[0][0] + partesNome[partesNome.length - 1][0]).toLocaleUpperCase('pt-BR')

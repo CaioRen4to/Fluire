@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { normalizarPerfil, normalizarUsuarioSessao, PERFIS } from '../src/services/authService.js';
+import {
+  EhElegivelComoProfessor,
+  normalizarPerfilUsuario,
+  validarCadastroProfessor,
+} from '../src/services/usuariosService.js';
+
+test('normaliza os três perfis válidos (admin, professor e dev) e faz fallback seguro para admin na sessão', () => {
+  assert.equal(normalizarPerfil('admin'), PERFIS.ADMIN);
+  assert.equal(normalizarPerfil('PROFESSOR'), PERFIS.PROFESSOR);
+  assert.equal(normalizarPerfil('  dev '), PERFIS.DEV);
+  assert.equal(normalizarPerfil(null), PERFIS.ADMIN);
+  assert.equal(normalizarPerfil('desconhecido'), PERFIS.ADMIN);
+
+  const sessao = normalizarUsuarioSessao({ id: 7, nome: 'Carla', email: 'carla@fluire.com', perfil: 'professor' });
+  assert.equal(sessao.perfil, 'professor');
+});
+
+test('elegibilidade de professor: admin e professor são elegíveis; dev nunca é elegível para aulas/turmas', () => {
+  assert.equal(EhElegivelComoProfessor({ id: 1, nome: 'Ana', perfil: 'admin' }), true);
+  assert.equal(EhElegivelComoProfessor({ id: 2, nome: 'Paulo', perfil: 'professor' }), true);
+  assert.equal(EhElegivelComoProfessor({ id: 3, nome: 'Diego', perfil: 'dev' }), false);
+  assert.equal(EhElegivelComoProfessor({ id: 4, nome: 'Dev Upper', perfil: 'DEV' }), false);
+});
+
+test('validação do cadastro dedicado de professor exige nome, e-mail válido e senha', () => {
+  assert.equal(validarCadastroProfessor({ nome: '', email: 'a@b.com', senha: '123' }).valido, false);
+  assert.equal(validarCadastroProfessor({ nome: 'Ana', email: 'invalido', senha: '123' }).valido, false);
+  assert.equal(validarCadastroProfessor({ nome: 'Ana', email: 'ana@fluire.com', senha: '   ' }).valido, false);
+
+  const ok = validarCadastroProfessor({ nome: '  Ana Prof ', email: ' ana@fluire.com ', senha: '123' });
+  assert.equal(ok.valido, true);
+  assert.equal(ok.nome, 'Ana Prof');
+  assert.equal(ok.email, 'ana@fluire.com');
+});
+
+test('normaliza perfil de usuário na listagem e preserva compatibilidade com tipo_usuario legado', () => {
+  assert.equal(normalizarPerfilUsuario('admin', null), 'admin');
+  assert.equal(normalizarPerfilUsuario('professor', null), 'professor');
+  assert.equal(normalizarPerfilUsuario('dev', null), 'dev');
+  assert.equal(normalizarPerfilUsuario(null, 2), 'professor');
+  assert.equal(normalizarPerfilUsuario(null, '2'), 'professor');
+  assert.equal(normalizarPerfilUsuario(null, 1), 'admin');
+});

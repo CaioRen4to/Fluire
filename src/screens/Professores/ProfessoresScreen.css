@@ -241,6 +241,219 @@
   border: 0;
 }
 
+.professores-cabecalho-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.professores-gestao-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--color-text-primary);
+  background: var(--color-surface-muted);
+  border: 1px solid rgba(119, 101, 64, .22);
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background .15s, border-color .2s;
+}
+
+.professores-gestao-btn:hover {
+  border-color: rgba(163, 115, 21, .45);
+}
+
+.professores-gestao-modal {
+  display: grid;
+  gap: 20px;
+}
+
+.professores-gestao-form {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(119, 101, 64, .15);
+}
+
+.professores-gestao-subtitulo {
+  color: var(--color-heading);
+  font-size: 14px;
+  font-weight: var(--fw-semibold);
+  margin-bottom: 8px;
+}
+
+.professores-gestao-lista {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.professores-gestao-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--color-surface-muted);
+  border: 1px solid rgba(119, 101, 64, .14);
+  border-radius: 12px;
+}
+
+.professores-gestao-item-info {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.professores-gestao-item-info strong {
+  font-size: 13.5px;
+  color: var(--color-text-primary);
+}
+
+.professores-gestao-item-info span {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.professores-novo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--color-text-primary);
+  background: var(--gradient-primary);
+  border: 1px solid rgba(163, 115, 21, .28);
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: transform .15s, box-shadow .2s;
+}
+
+.professores-novo-btn:hover {
+  box-shadow: 0 6px 16px rgba(163, 115, 21, .2);
+}
+
+.professores-alerta-erro {
+  margin: 0 28px 16px;
+  padding: 10px 14px;
+  color: var(--color-erro, #b42318);
+  background: rgba(180, 35, 24, .08);
+  border: 1px solid rgba(180, 35, 24, .2);
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.prof-nome-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.prof-perfil-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: var(--fw-medium);
+  color: #765320;
+  background: rgba(236, 163, 29, .14);
+}
+
+.prof-perfil-tag--admin {
+  color: #5c3f14;
+  background: rgba(163, 115, 21, .22);
+}
+
+.prof-perfil-controle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(119, 101, 64, .12);
+}
+
+.prof-perfil-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+.prof-perfil-info > .material-icons-outlined {
+  color: #9b783f;
+  font-size: 18px;
+}
+
+.prof-perfil-proprio {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+
+.prof-perfil-opcoes {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.prof-perfil-btn {
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(119, 101, 64, .2);
+  background: var(--color-card);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+
+.prof-perfil-btn--ativo {
+  color: var(--color-text-primary);
+  background: var(--gradient-primary-soft);
+  border-color: rgba(163, 115, 21, .45);
+  font-weight: var(--fw-semibold);
+}
+
+.professores-select-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding-inline: 14px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.professores-select-icon {
+  color: var(--color-icon-inactive);
+  font-size: 20px;
+}
+
+.professores-select {
+  width: 100%;
+  padding-block: 12px;
+  color: var(--color-text-primary);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: 14px;
+}
+
 @media (max-width: 899px) {
   .professores-busca input { font-size: 16px; }
 }

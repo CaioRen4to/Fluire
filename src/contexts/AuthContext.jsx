@@ -14,6 +14,21 @@ export function AuthProvider({ children }) {
     authService.aplicarTema(tema);
   }, [tema]);
 
+  useEffect(() => {
+    if (!isAuthenticated()) return undefined;
+    let ativo = true;
+    authService.buscarUsuarioLogado()
+      .then((atualizado) => {
+        if (ativo && atualizado) {
+          setUsuario((atual) => (atual ? { ...atual, ...atualizado } : atualizado));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
   const login = useCallback(async (email, senha) => {
     setErro(null);
     try {
