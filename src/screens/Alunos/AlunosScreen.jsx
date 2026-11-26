@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import { useAuth } from '../../hooks/useAuth';
@@ -18,10 +18,9 @@ import {
   situacaoFinanceiraDoAluno,
 } from '../../utils/situacaoFinanceira.js';
 import { validarEmail, validarTelefone } from '../../utils/validacoes.js';
-import AbasAluno from '../../components/PlanosAluno/AbasAluno';
 import SecaoPlanoAluno from '../../components/PlanosAluno/SecaoPlanoAluno';
 import { mesAtualEmSaoPaulo } from '../../utils/financeiro.js';
-import { PLANO_VAZIO, abasDoAluno, montarPlano, podeGerirPlanos } from '../../utils/planoAluno.js';
+import { PLANO_VAZIO, montarPlano, podeGerirPlanos } from '../../utils/planoAluno.js';
 import './AlunosScreen.css';
 
 const FINANCEIRO_INDISPONIVEL = {
@@ -47,9 +46,10 @@ export default function AlunosScreen() {
   const [telefone, setTelefone] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
-  const [aba, setAba] = useState('dados');
   const [plano, setPlano] = useState(PLANO_VAZIO);
+  const [erroPlano, setErroPlano] = useState('');
   const [catalogo, setCatalogo] = useState({ estado: 'inicial', planos: [], erro: '' });
+  const consultaCatalogo = useRef(0); // descarta a resposta de um modal já fechado
   const navigate = useNavigate();
 
   const carregar = useCallback(async (isCurrent = () => true) => {
@@ -125,45 +125,46 @@ export default function AlunosScreen() {
   const erroTelefone = validarTelefone(telefone);
   const formularioInvalido = Boolean(erroEmail || erroTelefone);
 
-  const abas = abasDoAluno(usuario, 'criar');
-  const abaAtiva = abas.some((item) => item.id === aba) ? aba : 'dados';
   const mesAtual = mesAtualEmSaoPaulo();
 
-  // O catálogo só é consultado quando alguém com permissão abre a aba do plano.
   const carregarPlanos = async () => {
+    if (!podeFinanceiro) return;
+    const consulta = ++consultaCatalogo.current;
     setCatalogo({ estado: 'carregando', planos: [], erro: '' });
     try {
       const resposta = await financeiroService.listarPlanos();
+      if (consulta !== consultaCatalogo.current) return;
       const lista = Array.isArray(resposta?.planos) ? resposta.planos : Array.isArray(resposta) ? resposta : [];
       setCatalogo({ estado: 'sucesso', planos: lista.filter((item) => item.ativo !== false && item.ativo !== 0), erro: '' });
     } catch (e) {
+      if (consulta !== consultaCatalogo.current) return;
       setCatalogo({ estado: 'erro', planos: [], erro: e.message || 'Não foi possível consultar os planos.' });
     }
   };
 
-  const mudarAba = (id) => {
-    setAba(id);
-    if (id === 'plano' && podeFinanceiro && (catalogo.estado === 'inicial' || catalogo.estado === 'erro')) carregarPlanos();
+  const abrirModal = () => {
+    setModalOpen(true);
+    carregarPlanos();
   };
 
   const alterarPlano = (campo, valor) => {
     setPlano((atual) => ({ ...atual, [campo]: valor }));
-    setErroFormulario('');
+    setErroPlano('');
   };
 
   const fecharModal = () => {
+    consultaCatalogo.current += 1;
     setModalOpen(false);
-    setAba('dados');
     setPlano(PLANO_VAZIO);
     setCatalogo({ estado: 'inicial', planos: [], erro: '' });
     setErroFormulario('');
+    setErroPlano('');
   };
 
   const handleCriar = async (e) => {
     e.preventDefault();
     if (salvando) return;
     if (formularioInvalido) {
-      setAba('dados');
       setErroFormulario(erroEmail || erroTelefone);
       return;
     }
@@ -171,11 +172,11 @@ export default function AlunosScreen() {
       ? montarPlano({ ...plano, mes: plano.mes || mesAtual }, mesAtual)
       : { plano: null, erro: '' };
     if (contrato.erro) {
-      setAba('plano');
-      setErroFormulario(contrato.erro);
+      setErroPlano(contrato.erro);
       return;
     }
     setErroFormulario('');
+    setErroPlano('');
     setSalvando(true);
     try {
       await alunosService.criar({ nome, email, telefone, plano: contrato.plano });
@@ -189,7 +190,7 @@ export default function AlunosScreen() {
   const conteudo = () => {
     if (estado === 'carregando') return <EstadoCarregando mensagem="Carregando alunos..." />;
     if (estado === 'erro') return <EstadoErro mensagem={erro} onTentarNovamente={recarregar} />;
-    if (estado === 'vazio') return <EstadoVazio titulo="Nenhum aluno cadastrado" subtitulo="Cadastre o primeiro aluno para começar" onAcao={() => setModalOpen(true)} textoAcao="Novo aluno" />;
+    if (estado === 'vazio') return <EstadoVazio titulo="Nenhum aluno cadastrado" subtitulo="Cadastre o primeiro aluno para começar" onAcao={abrirModal} textoAcao="Novo aluno" />;
     if (filtrados.length === 0) return <EstadoVazio titulo="Nenhum resultado" subtitulo="Tente buscar por outro nome, e-mail ou telefone" icone="search_off" />;
     return (
       <div className="alunos-list">
@@ -212,7 +213,7 @@ export default function AlunosScreen() {
             {busca && <button type="button" className="alunos-search-clear" aria-label="Limpar busca" onClick={() => setBusca('')}><span aria-hidden="true" className="material-icons">close</span></button>}
           </label>
           {estado !== 'vazio' && (
-            <button type="button" className="alunos-novo" onClick={() => setModalOpen(true)}>
+            <button type="button" className="alunos-novo" onClick={abrirModal}>
               <span aria-hidden="true" className="material-icons">person_add</span>
               <span className="alunos-novo-texto">Novo aluno</span>
             </button>
@@ -238,38 +239,27 @@ export default function AlunosScreen() {
         onFechar={fecharModal}
         rodape={<BotaoPrimario texto="Salvar" tipo="submit" form="form-novo-aluno" carregando={salvando} disabled={formularioInvalido} />}
       >
-        {abas.length > 1 && <AbasAluno abas={abas} ativa={abaAtiva} onMudar={mudarAba} prefixo="novo-aluno" desabilitado={salvando} />}
-        {/* noValidate: um campo da aba escondida não pode bloquear o envio sem mensagem; a validação é a do handleCriar. */}
+        {/* noValidate: a validação é a do handleCriar, que mostra a mensagem junto do campo. */}
         <form id="form-novo-aluno" noValidate onSubmit={handleCriar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
           <fieldset disabled={salvando} className="form-fields">
             {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
-            <div
-              {...(abas.length > 1 ? { role: 'tabpanel', id: 'novo-aluno-painel-dados', 'aria-labelledby': 'novo-aluno-aba-dados' } : {})}
-              className="form-fields"
-              hidden={abaAtiva !== 'dados'}
-              style={abaAtiva !== 'dados' ? { display: 'none' } : undefined}
-            >
-              <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
-              <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" erro={erroEmail} />
-              <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" erro={erroTelefone} />
-            </div>
-            {abaAtiva === 'plano' && (
-              <div role="tabpanel" id="novo-aluno-painel-plano" aria-labelledby="novo-aluno-aba-plano" className="planos-aluno">
+            <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
+            <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" erro={erroTelefone} />
+            <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" erro={erroEmail} />
+            {podeFinanceiro && (
+              <section className="plano-secao planos-aluno__campos" aria-labelledby="novo-aluno-plano-titulo">
+                <h3 id="novo-aluno-plano-titulo" className="plano-secao__titulo">Plano (opcional)</h3>
                 {catalogo.estado === 'carregando' || catalogo.estado === 'inicial' ? (
                   <EstadoCarregando mensagem="Consultando planos..." />
                 ) : catalogo.estado === 'erro' ? (
                   <EstadoErro mensagem={catalogo.erro} onTentarNovamente={carregarPlanos} />
+                ) : catalogo.planos.length === 0 ? (
+                  <p className="planos-aluno__ajuda">Não há plano ativo. O aluno pode ser cadastrado sem plano.</p>
                 ) : (
-                  <>
-                    <p className="planos-aluno__ajuda">
-                      {catalogo.planos.length
-                        ? 'Sem plano selecionado, o aluno é cadastrado sem plano.'
-                        : 'Não há plano ativo. O aluno pode ser cadastrado sem plano.'}
-                    </p>
-                    <SecaoPlanoAluno planos={catalogo.planos} valor={{ ...plano, mes: plano.mes || mesAtual }} onAlterar={alterarPlano} min={mesAtual} obrigatorio={false} />
-                  </>
+                  <SecaoPlanoAluno planos={catalogo.planos} valor={{ ...plano, mes: plano.mes || mesAtual }} onAlterar={alterarPlano} min={mesAtual} obrigatorio={false} detalhesAposEscolha />
                 )}
-              </div>
+                {erroPlano && <p className="form-error" role="alert">{erroPlano}</p>}
+              </section>
             )}
           </fieldset>
         </form>

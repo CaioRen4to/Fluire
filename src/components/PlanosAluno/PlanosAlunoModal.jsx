@@ -17,7 +17,7 @@ import './PlanosAlunoModal.css';
 
 const SITUACOES = { ativo: 'Ativo', cancelado: 'Cancelado', encerrado: 'Encerrado', futuro: 'Agendado' };
 
-// `embutido`: o mesmo fluxo dentro de outro modal (aba "Planos" da edição); `onOcupado` impede fechar o modal durante o envio.
+// `embutido`: o mesmo fluxo dentro de outro modal (seção "Plano do aluno" da edição); `onOcupado` impede fechar o modal durante o envio.
 export default function PlanosAlunoModal({ alunoId, alunoNome, onFechar, onAtualizado, embutido = false, onOcupado }) {
   const formId = useId();
   const emEnvio = useRef(false);
@@ -146,7 +146,7 @@ export default function PlanosAlunoModal({ alunoId, alunoNome, onFechar, onAtual
 
   const conteudo = (
     <div className="planos-aluno">
-      <p className="planos-aluno__aluno"><span aria-hidden="true" className="material-icons-outlined">person</span>{alunoNome || `Aluno #${alunoId}`}</p>
+      {!embutido && <p className="planos-aluno__aluno"><span aria-hidden="true" className="material-icons-outlined">person</span>{alunoNome || `Aluno #${alunoId}`}</p>}
       {feedback && <p className="planos-aluno__feedback" role="status">{feedback}</p>}
       {acao ? (
         <form id={formId} onSubmit={salvar}>
@@ -215,7 +215,7 @@ export default function PlanosAlunoModal({ alunoId, alunoNome, onFechar, onAtual
   if (embutido) {
     return (
       <div className="planos-aluno__embutido">
-        {acao && <h3 className="planos-aluno__acao-titulo">{titulo}</h3>}
+        {acao && <h4 className="planos-aluno__acao-titulo">{titulo}</h4>}
         {conteudo}
         {rodape}
       </div>

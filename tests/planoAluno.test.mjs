@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   PLANO_VAZIO,
-  abasDoAluno,
   montarCorpoNovoAluno,
   montarPlano,
   podeGerirPlanos,
@@ -65,18 +64,14 @@ test('corpo do POST /alunos só leva "plano" quando ele existe', () => {
   assert.deepEqual(montarCorpoNovoAluno({ ...ALUNO, plano }, null), { ...ALUNO, plano });
 });
 
-test('abas de plano: só dev e admin, nos dois modais', () => {
+test('seção de plano: só dev e admin', () => {
   for (const perfil of ['dev', 'admin', ' ADMIN ']) {
-    assert.deepEqual(abasDoAluno({ perfil }, 'criar').map((a) => a.rotulo), ['Dados do aluno', 'Plano (opcional)']);
-    assert.deepEqual(abasDoAluno({ perfil }, 'editar').map((a) => a.rotulo), ['Dados do aluno', 'Planos']);
+    assert.equal(podeGerirPlanos({ perfil }), true, perfil);
   }
 });
 
 test('fail-closed: professor, perfil nulo ou inválido e usuário ausente não veem plano', () => {
   for (const usuario of [{ perfil: 'professor' }, { perfil: null }, { perfil: 'root' }, {}, null, undefined]) {
     assert.equal(podeGerirPlanos(usuario), false, JSON.stringify(usuario));
-    for (const modo of ['criar', 'editar']) {
-      assert.deepEqual(abasDoAluno(usuario, modo).map((a) => a.id), ['dados']);
-    }
   }
 });

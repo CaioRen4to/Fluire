@@ -1,4 +1,4 @@
-// Regras do bloco "plano" do aluno (espelham FinanceiroService.validar_contrato do backend) e das abas dos modais.
+// Regras do bloco "plano" do aluno (espelham FinanceiroService.validar_contrato do backend) e quem pode vê-lo.
 import { temAcesso } from '../services/authService.js';
 
 export const PERFIS_FINANCEIRO = ['admin', 'dev'];
@@ -11,14 +11,6 @@ const INICIO_VALIDO = /^(?!0000)\d{4}-(0[1-9]|1[0-2])-01$/;
 /** Fail-closed: sem perfil válido de admin/dev, não há financeiro. */
 export function podeGerirPlanos(usuario) {
   return temAcesso(usuario, PERFIS_FINANCEIRO);
-}
-
-export function abasDoAluno(usuario, modo) {
-  const abas = [{ id: 'dados', rotulo: 'Dados do aluno' }];
-  if (podeGerirPlanos(usuario)) {
-    abas.push({ id: 'plano', rotulo: modo === 'criar' ? 'Plano (opcional)' : 'Planos' });
-  }
-  return abas;
 }
 
 /** Devolve '' quando o contrato é válido, ou a mensagem do primeiro problema. */

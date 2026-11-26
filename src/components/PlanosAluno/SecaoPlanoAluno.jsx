@@ -16,11 +16,14 @@ export default function SecaoPlanoAluno({
   max,
   obrigatorio = true,
   somenteInicio = false,
+  detalhesAposEscolha = false,
   rotuloPlano = 'Plano',
   rotuloInicio = 'Mês de início',
 }) {
   const selectId = useId();
   const escolhido = planos.find((plano) => String(plano.id) === valor.planoId);
+  // No cadastro, mês e vencimento só aparecem depois que um plano é escolhido.
+  const mostrarDetalhes = !detalhesAposEscolha || Boolean(valor.planoId);
 
   return (
     <>
@@ -34,8 +37,8 @@ export default function SecaoPlanoAluno({
         </div>
       )}
       {escolhido && !somenteInicio && <p className="planos-aluno__ajuda">{formatarMoeda(escolhido.valor_ciclo)} pelo ciclo de {escolhido.duracao_meses} {Number(escolhido.duracao_meses) === 1 ? 'mês' : 'meses'}.</p>}
-      <InputPadrao label={rotuloInicio} type="month" value={valor.mes} min={min} max={max || undefined} required={obrigatorio} onChange={(e) => onAlterar('mes', e.target.value)} />
-      {!somenteInicio && <InputPadrao label="Dia do vencimento" type="number" min={DIA_VENCIMENTO_MIN} max={DIA_VENCIMENTO_MAX} step="1" value={valor.dia} required={obrigatorio} onChange={(e) => onAlterar('dia', e.target.value)} />}
+      {mostrarDetalhes && <InputPadrao label={rotuloInicio} type="month" value={valor.mes} min={min} max={max || undefined} required={obrigatorio} onChange={(e) => onAlterar('mes', e.target.value)} />}
+      {mostrarDetalhes && !somenteInicio && <InputPadrao label="Dia do vencimento" type="number" min={DIA_VENCIMENTO_MIN} max={DIA_VENCIMENTO_MAX} step="1" value={valor.dia} required={obrigatorio} onChange={(e) => onAlterar('dia', e.target.value)} />}
     </>
   );
 }
