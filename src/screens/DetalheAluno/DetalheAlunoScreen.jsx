@@ -22,6 +22,7 @@ import {
   removerMensalidadesDuplicadas,
   situacaoFinanceiraDoAluno,
 } from '../../utils/situacaoFinanceira.js';
+import { validarEmail, validarTelefone } from '../../utils/validacoes.js';
 import './DetalheAlunoScreen.css';
 
 const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
@@ -259,9 +260,17 @@ export default function DetalheAlunoScreen() {
     return true;
   };
 
+  const erroEmail = validarEmail(email);
+  const erroTelefone = validarTelefone(telefone);
+  const formularioInvalido = Boolean(erroEmail || erroTelefone);
+
   const handleEditar = async (e) => {
     e.preventDefault();
     if (salvando) return;
+    if (formularioInvalido) {
+      setErroFormulario(erroEmail || erroTelefone);
+      return;
+    }
     setErroFormulario('');
     setSalvando(true);
     try {
@@ -459,14 +468,14 @@ export default function DetalheAlunoScreen() {
         aberto={editOpen}
         ocupado={salvando}
         onFechar={() => setEditOpen(false)}
-        rodape={<BotaoPrimario texto="Salvar" tipo="submit" form="form-editar-aluno" carregando={salvando} />}
+        rodape={<BotaoPrimario texto="Salvar" tipo="submit" form="form-editar-aluno" carregando={salvando} disabled={formularioInvalido} />}
       >
         <form id="form-editar-aluno" onSubmit={handleEditar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
           <fieldset disabled={salvando} className="form-fields">
           {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
           <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
-          <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" />
-          <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" />
+          <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" erro={erroEmail} />
+          <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" erro={erroTelefone} />
           </fieldset>
         </form>
       </ModalFormulario>

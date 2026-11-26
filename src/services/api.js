@@ -41,12 +41,26 @@ export function isAuthenticated() {
   return !!getToken();
 }
 
+export function isRotaPublica(pathname = typeof window !== 'undefined' ? window.location?.pathname : '', url = '') {
+  const caminho = String(pathname || '');
+  const reqUrl = String(url || '');
+  return (
+    caminho.startsWith('/r/') ||
+    caminho === '/r' ||
+    caminho.startsWith('/reagendar') ||
+    reqUrl.startsWith('/r/') ||
+    reqUrl.startsWith('/reagendar')
+  );
+}
+
 // --- Interceptor de request: injeta Bearer token ---
 
 api.interceptors.request.use((config) => {
-  const token = getToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (!isRotaPublica(typeof window !== 'undefined' ? window.location?.pathname : '', config?.url)) {
+    const token = getToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   return config;
 });
@@ -56,10 +70,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (
+      error.response?.status === 401 &&
+      !isRotaPublica(typeof window !== 'undefined' ? window.location?.pathname : '', error.config?.url)
+    ) {
       clearSession();
       // Redireciona para login se não estiver lá
-      if (window.location.pathname !== '/login') {
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
     }
@@ -70,7 +87,7 @@ api.interceptors.response.use(
 // --- Helper para extrair mensagem de erro ---
 
 export function extrairErro(error, fallback = 'Erro na requisição') {
-  if (error.response?.data) {
+  if (error?.response?.data) {
     const data = error.response.data;
     if (typeof data === 'object') {
       return data.erro || data.error || data.message || data.mensagem || fallback;
@@ -81,8 +98,15 @@ export function extrairErro(error, fallback = 'Erro na requisição') {
       return semTags || fallback;
     }
   }
-  if (error.message) {
-    return error.message;
+  if (error?.message) {
+    const msg = String(error.message);
+    if (/network error|failed to fetch/i.test(msg) || error?.code === 'ERR_NETWORK') {
+      return 'Erro de conexão com o servidor. Verifique sua internet e tente novamente.';
+    }
+    if (/timeout/i.test(msg) || error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') {
+      return 'Tempo limite de conexão esgotado. Tente novamente.';
+    }
+    return msg;
   }
   return fallback;
 }
