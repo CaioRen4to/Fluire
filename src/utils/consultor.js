@@ -82,7 +82,7 @@ export function validarAlunos(alunos) {
   const telefones = new Set();
   for (const [indice, aluno] of normalizarAlunos(alunos).entries()) {
     const prefixo = `Aluno ${indice + 1}: `;
-    if (!aluno.nome || aluno.nome.length > 200 || /[\u0000-\u001f]/.test(aluno.nome)) {
+    if (!aluno.nome || aluno.nome.length > 200 || Array.from(aluno.nome).some(ch => ch.charCodeAt(0) <= 0x1f)) {
       return prefixo + 'informe o nome (até 200 caracteres, sem caracteres de controle).';
     }
     if (aluno.email) {

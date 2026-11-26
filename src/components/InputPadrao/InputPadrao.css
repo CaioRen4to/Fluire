@@ -67,3 +67,13 @@
 .input-padrao__toggle:hover {
   color: var(--color-text-primary);
 }
+
+.input-padrao__wrapper--erro {
+  border-color: var(--color-erro);
+}
+
+.input-padrao__erro {
+  color: var(--color-erro);
+  font-size: var(--fs-body-sm);
+  line-height: 1.35;
+}

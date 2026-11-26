@@ -15,6 +15,7 @@ export default function InputPadrao({
   disabled = false,
   name,
   mask,
+  erro = '',
   ...inputProps
 }) {
   const id = useId();
@@ -25,7 +26,6 @@ export default function InputPadrao({
     ? (showPassword ? 'text' : 'password')
     : (keyboardType === 'email' ? 'email' : type);
 
-  // Configuração da máscara (se aplicável)
   const maskConfig = mask ? maskConfigs[mask] : null;
 
   const handleChange = useCallback((e) => {
@@ -37,7 +37,7 @@ export default function InputPadrao({
     const rawValue = e.target.value;
     const masked = applyMask(rawValue, mask);
 
-    // Cria um evento sintético com o valor mascarado
+
     const syntheticEvent = {
       ...e,
       target: { ...e.target, value: masked, name: e.target.name },
@@ -45,7 +45,7 @@ export default function InputPadrao({
 
     onChange(syntheticEvent);
 
-    // Posiciona o cursor no final do texto após a máscara ser aplicada
+
     requestAnimationFrame(() => {
       if (inputRef.current) {
         const pos = masked.length;
@@ -54,19 +54,19 @@ export default function InputPadrao({
     });
   }, [mask, maskConfig, onChange]);
 
-  // Resolve placeholder: usa o da máscara se disponível, senão o hint
   const resolvedPlaceholder = maskConfig ? maskConfig.placeholder : hint;
 
-  // Resolve inputMode: usa o da máscara para forçar teclado numérico
   const resolvedInputMode = maskConfig ? maskConfig.inputMode : inputProps.inputMode;
 
-  // Resolve maxLength
+
   const resolvedMaxLength = maskConfig ? maskConfig.maxLength : inputProps.maxLength;
+
+  const erroId = erro ? `${id}-erro` : undefined;
 
   return (
     <div className="input-padrao">
       {label && <label htmlFor={id} className="input-padrao__label">{label}</label>}
-      <div className="input-padrao__wrapper">
+      <div className={`input-padrao__wrapper${erro ? ' input-padrao__wrapper--erro' : ''}`}>
         {icone && (
           <span aria-hidden="true" className="input-padrao__icon material-icons-outlined">{icone}</span>
         )}
@@ -84,6 +84,8 @@ export default function InputPadrao({
           name={name}
           inputMode={resolvedInputMode}
           maxLength={resolvedMaxLength}
+          aria-invalid={Boolean(erro)}
+          aria-describedby={erroId}
           autoComplete={obscureText ? 'current-password' : 'off'}
         />
         {obscureText && (
@@ -101,6 +103,11 @@ export default function InputPadrao({
           </button>
         )}
       </div>
+      {erro && (
+        <span id={erroId} className="input-padrao__erro form-error" role="alert">
+          {erro}
+        </span>
+      )}
     </div>
   );
 }

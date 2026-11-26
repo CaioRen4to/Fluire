@@ -4,6 +4,7 @@ import useOverlay from '../../hooks/useOverlay';
 import './ConsultorModal.css';
 import ConsultorIcon from './ConsultorIcon';
 import { LIMITE_MENSAGEM, contarItensLote, formatarDuracaoAudio, imprimirRelatorioConsultor } from '../../utils/consultor';
+import { validarEmail, validarTelefone } from '../../utils/validacoes';
 
 function formatarHoraSessao(timestamp) {
   if (!timestamp) return '';
@@ -21,10 +22,7 @@ const STATUS_MENSALIDADE = {
   parcial: 'Pago parcial',
 };
 
-/**
- * Cartão interativo exibido em consultas e relatórios diretamente no chat.
- * Ao clicar em qualquer item, abre edição inline (PUT), criação (POST) ou exclusão (DELETE).
- */
+
 function CardConsultaInterativo({ mensagemId, estrutura, ehRelatorio = false, onExecutarAcao, onRegistrarInteracao }) {
   const [itemAberto, setItemAberto] = useState(null);
   const [rascunho, setRascunho] = useState({});
@@ -720,7 +718,12 @@ export default function ConsultorModal({
   const totalItensLote = (tipoAcao === 'executar_lote' || tipoAcao === 'matricular_alunos')
     ? contarItensLote(proposta?.dados)
     : 0;
-  const podeConfirmar = !ocupado && (
+  const alunosInvalidos = tipoAcao === 'cadastrar_alunos'
+    ? (proposta?.alunos || []).some(aluno => !aluno?.nome?.trim() || Boolean(validarEmail(aluno?.email) || validarTelefone(aluno?.telefone)))
+    : (tipoAcao === 'executar_lote' || tipoAcao === 'matricular_alunos')
+      ? (proposta?.dados?.alunos_cadastrar || []).some(aluno => !aluno?.nome?.trim() || Boolean(validarEmail(aluno?.email) || validarTelefone(aluno?.telefone)))
+      : false;
+  const podeConfirmar = !ocupado && !alunosInvalidos && (
     tipoAcao === 'cadastrar_alunos'
       ? (proposta?.alunos?.length > 0)
       : (tipoAcao === 'executar_lote' || tipoAcao === 'matricular_alunos')
@@ -901,41 +904,47 @@ export default function ConsultorModal({
           )}
           {enviando && <p className="consultor-pensando" role="status"><span aria-hidden="true" />A FluirIA está preparando uma resposta…</p>}
           {proposta && (
-            <form className="consultor-proposta" onSubmit={event => { event.preventDefault(); confirmar(); }}>
+            <form className="consultor-proposta" onSubmit={event => { event.preventDefault(); if (podeConfirmar) confirmar(); }}>
               <h3>
                 {tipoAcao === 'cadastrar_alunos' ? 'Revisão de Cadastro'
                   : tipoAcao === 'matricular_alunos' ? 'Confirmação de Matrículas em Lote'
-                  : tipoAcao === 'executar_lote' ? 'Revisão de Pacote em Lote'
-                  : tipoAcao === 'remover_aluno' || tipoAcao === 'remover_turma' ? 'Confirmação de Exclusão'
-                  : tipoAcao === 'atualizar_aluno' || tipoAcao === 'atualizar_turma' ? 'Confirmação de Alteração'
-                  : tipoAcao === 'criar_turma' ? 'Confirmação de Nova Turma'
-                  : tipoAcao === 'vincular_plano' ? 'Confirmação de Plano'
-                  : tipoAcao === 'registrar_pagamento' ? 'Confirmação de Pagamento'
-                  : tipoAcao === 'gerar_relatorio' ? 'Confirmação de Relatório'
-                  : 'Confirmação de Consulta'}
+                    : tipoAcao === 'executar_lote' ? 'Revisão de Pacote em Lote'
+                      : tipoAcao === 'remover_aluno' || tipoAcao === 'remover_turma' ? 'Confirmação de Exclusão'
+                        : tipoAcao === 'atualizar_aluno' || tipoAcao === 'atualizar_turma' ? 'Confirmação de Alteração'
+                          : tipoAcao === 'criar_turma' ? 'Confirmação de Nova Turma'
+                            : tipoAcao === 'vincular_plano' ? 'Confirmação de Plano'
+                              : tipoAcao === 'registrar_pagamento' ? 'Confirmação de Pagamento'
+                                : tipoAcao === 'gerar_relatorio' ? 'Confirmação de Relatório'
+                                  : 'Confirmação de Consulta'}
               </h3>
-              
+
               <p className="consultor-proposta__explicacao">
                 {proposta.explicacao || 'Confira os dados abaixo antes de autorizar. Nenhuma alteração é feita no estúdio sem a sua confirmação.'}
               </p>
 
               {tipoAcao === 'cadastrar_alunos' && (
                 <>
-                  {proposta.alunos?.map((aluno, indice) => (
-                    <fieldset key={`${proposta.id}-${indice}`} disabled={confirmando}>
-                      <legend>Aluno {indice + 1}</legend>
-                      <label>Nome
-                        <input aria-label={`Nome do aluno ${indice + 1}`} autoComplete="off" required maxLength={200} value={aluno.nome} onChange={event => editarAluno(indice, 'nome', event.target.value)} />
-                      </label>
-                      <label>E-mail (opcional)
-                        <input aria-label={`E-mail do aluno ${indice + 1}`} autoComplete="off" type="email" placeholder="Opcional" maxLength={254} value={aluno.email} onChange={event => editarAluno(indice, 'email', event.target.value)} />
-                      </label>
-                      <label>Telefone (opcional)
-                        <input aria-label={`Telefone do aluno ${indice + 1}`} autoComplete="off" type="tel" placeholder="Opcional" maxLength={30} value={aluno.telefone} onChange={event => editarAluno(indice, 'telefone', event.target.value)} />
-                      </label>
-                      <button type="button" className="consultor-texto-botao" onClick={() => removerAluno(indice)} aria-label={`Remover aluno ${indice + 1} da revisão`}>Remover da lista</button>
-                    </fieldset>
-                  ))}
+                  {proposta.alunos?.map((aluno, indice) => {
+                    const erroEmailAluno = validarEmail(aluno.email);
+                    const erroTelefoneAluno = validarTelefone(aluno.telefone);
+                    return (
+                      <fieldset key={`${proposta.id}-${indice}`} disabled={confirmando}>
+                        <legend>Aluno {indice + 1}</legend>
+                        <label>Nome
+                          <input aria-label={`Nome do aluno ${indice + 1}`} autoComplete="off" required maxLength={200} value={aluno.nome} onChange={event => editarAluno(indice, 'nome', event.target.value)} />
+                        </label>
+                        <label>E-mail (opcional)
+                          <input aria-label={`E-mail do aluno ${indice + 1}`} aria-invalid={Boolean(erroEmailAluno)} autoComplete="off" type="email" placeholder="Opcional" maxLength={254} value={aluno.email} onChange={event => editarAluno(indice, 'email', event.target.value)} />
+                          {erroEmailAluno && <span className="consultor-campo-erro form-error" role="alert">{erroEmailAluno}</span>}
+                        </label>
+                        <label>Telefone (opcional)
+                          <input aria-label={`Telefone do aluno ${indice + 1}`} aria-invalid={Boolean(erroTelefoneAluno)} autoComplete="off" type="tel" placeholder="Opcional" maxLength={30} value={aluno.telefone} onChange={event => editarAluno(indice, 'telefone', event.target.value)} />
+                          {erroTelefoneAluno && <span className="consultor-campo-erro form-error" role="alert">{erroTelefoneAluno}</span>}
+                        </label>
+                        <button type="button" className="consultor-texto-botao" onClick={() => removerAluno(indice)} aria-label={`Remover aluno ${indice + 1} da revisão`}>Remover da lista</button>
+                      </fieldset>
+                    );
+                  })}
                   {(!proposta.alunos || proposta.alunos.length === 0) && <p>Todos os alunos foram removidos. Cancele para enviar uma nova solicitação.</p>}
                 </>
               )}
@@ -945,46 +954,54 @@ export default function ConsultorModal({
                   {proposta.dados.alunos_cadastrar?.length > 0 && (
                     <section className="consultor-lote__secao">
                       <h4>Novos Alunos ({proposta.dados.alunos_cadastrar.length})</h4>
-                      {proposta.dados.alunos_cadastrar.map((aluno, indice) => (
-                        <fieldset key={`cad-aluno-${indice}`} disabled={confirmando}>
-                          <legend>Aluno {indice + 1}</legend>
-                          <label>Nome
-                            <input
-                              aria-label={`Nome do novo aluno ${indice + 1}`}
-                              autoComplete="off"
-                              required
-                              maxLength={200}
-                              value={aluno.nome || ''}
-                              onChange={event => editarItemLote?.('alunos_cadastrar', indice, 'nome', event.target.value)}
-                            />
-                          </label>
-                          <label>E-mail (opcional)
-                            <input
-                              aria-label={`E-mail do novo aluno ${indice + 1}`}
-                              autoComplete="off"
-                              type="email"
-                              placeholder="Opcional"
-                              maxLength={254}
-                              value={aluno.email || ''}
-                              onChange={event => editarItemLote?.('alunos_cadastrar', indice, 'email', event.target.value)}
-                            />
-                          </label>
-                          <label>Telefone (opcional)
-                            <input
-                              aria-label={`Telefone do novo aluno ${indice + 1}`}
-                              autoComplete="off"
-                              type="tel"
-                              placeholder="Opcional"
-                              maxLength={30}
-                              value={aluno.telefone || ''}
-                              onChange={event => editarItemLote?.('alunos_cadastrar', indice, 'telefone', event.target.value)}
-                            />
-                          </label>
-                          <button type="button" className="consultor-texto-botao" onClick={() => removerItemLote?.('alunos_cadastrar', indice)}>
-                            Remover da lista
-                          </button>
-                        </fieldset>
-                      ))}
+                      {proposta.dados.alunos_cadastrar.map((aluno, indice) => {
+                        const erroEmailLote = validarEmail(aluno.email);
+                        const erroTelefoneLote = validarTelefone(aluno.telefone);
+                        return (
+                          <fieldset key={`cad-aluno-${indice}`} disabled={confirmando}>
+                            <legend>Aluno {indice + 1}</legend>
+                            <label>Nome
+                              <input
+                                aria-label={`Nome do novo aluno ${indice + 1}`}
+                                autoComplete="off"
+                                required
+                                maxLength={200}
+                                value={aluno.nome || ''}
+                                onChange={event => editarItemLote?.('alunos_cadastrar', indice, 'nome', event.target.value)}
+                              />
+                            </label>
+                            <label>E-mail (opcional)
+                              <input
+                                aria-label={`E-mail do novo aluno ${indice + 1}`}
+                                aria-invalid={Boolean(erroEmailLote)}
+                                autoComplete="off"
+                                type="email"
+                                placeholder="Opcional"
+                                maxLength={254}
+                                value={aluno.email || ''}
+                                onChange={event => editarItemLote?.('alunos_cadastrar', indice, 'email', event.target.value)}
+                              />
+                              {erroEmailLote && <span className="consultor-campo-erro form-error" role="alert">{erroEmailLote}</span>}
+                            </label>
+                            <label>Telefone (opcional)
+                              <input
+                                aria-label={`Telefone do novo aluno ${indice + 1}`}
+                                aria-invalid={Boolean(erroTelefoneLote)}
+                                autoComplete="off"
+                                type="tel"
+                                placeholder="Opcional"
+                                maxLength={30}
+                                value={aluno.telefone || ''}
+                                onChange={event => editarItemLote?.('alunos_cadastrar', indice, 'telefone', event.target.value)}
+                              />
+                              {erroTelefoneLote && <span className="consultor-campo-erro form-error" role="alert">{erroTelefoneLote}</span>}
+                            </label>
+                            <button type="button" className="consultor-texto-botao" onClick={() => removerItemLote?.('alunos_cadastrar', indice)}>
+                              Remover da lista
+                            </button>
+                          </fieldset>
+                        );
+                      })}
                     </section>
                   )}
 
@@ -1333,15 +1350,15 @@ export default function ConsultorModal({
                 <button type="submit" disabled={!podeConfirmar}>
                   {confirmando ? 'Processando…'
                     : confirmacaoPendente ? 'Tentar novamente'
-                    : tipoAcao === 'cadastrar_alunos' ? `Confirmar ${proposta.alunos?.length || 0} aluno(s)`
-                    : (tipoAcao === 'executar_lote' || tipoAcao === 'matricular_alunos') ? `Confirmar ${totalItensLote} ação(ões)`
-                    : tipoAcao === 'remover_aluno' || tipoAcao === 'remover_turma' ? 'Confirmar exclusão'
-                    : tipoAcao === 'atualizar_aluno' || tipoAcao === 'atualizar_turma' ? 'Confirmar alteração'
-                    : tipoAcao === 'criar_turma' ? 'Confirmar criação'
-                    : tipoAcao === 'vincular_plano' ? 'Confirmar vínculo'
-                    : tipoAcao === 'registrar_pagamento' ? 'Confirmar pagamento'
-                    : tipoAcao === 'gerar_relatorio' ? 'Confirmar e gerar relatório'
-                    : 'Confirmar consulta'}
+                      : tipoAcao === 'cadastrar_alunos' ? `Confirmar ${proposta.alunos?.length || 0} aluno(s)`
+                        : (tipoAcao === 'executar_lote' || tipoAcao === 'matricular_alunos') ? `Confirmar ${totalItensLote} ação(ões)`
+                          : tipoAcao === 'remover_aluno' || tipoAcao === 'remover_turma' ? 'Confirmar exclusão'
+                            : tipoAcao === 'atualizar_aluno' || tipoAcao === 'atualizar_turma' ? 'Confirmar alteração'
+                              : tipoAcao === 'criar_turma' ? 'Confirmar criação'
+                                : tipoAcao === 'vincular_plano' ? 'Confirmar vínculo'
+                                  : tipoAcao === 'registrar_pagamento' ? 'Confirmar pagamento'
+                                    : tipoAcao === 'gerar_relatorio' ? 'Confirmar e gerar relatório'
+                                      : 'Confirmar consulta'}
                 </button>
               </div>
             </form>

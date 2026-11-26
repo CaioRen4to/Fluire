@@ -211,6 +211,7 @@
 .consultor-proposta fieldset { min-width: 0; padding: 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-card); }
 .consultor-proposta legend { padding: 0 5px; font-size: 13px; font-weight: 600; }
 .consultor-proposta label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 12px; }
+.consultor-campo-erro { color: var(--color-erro); font-size: 12px; line-height: 1.35; }
 .consultor-proposta input { width: 100%; min-width: 0; padding: 10px; font-size: 16px; color: var(--color-text-primary); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px; }
 .consultor-proposta input:focus-visible, .consultor-proposta button:focus-visible, .consultor-anexo input:focus-visible, .consultor-anexo button:focus-visible { outline: 2px solid var(--color-icon-active); outline-offset: 2px; }
 .consultor-texto-botao { padding: 8px 0; text-decoration: underline; font-size: 12px; color: var(--color-text-secondary); }

@@ -66,60 +66,65 @@ export default function ReagendamentoAlunoScreen() {
   }, []);
 
   useEffect(() => {
-    if (!token) {
-      setDados(null);
-      setCarregando(false);
-      setErroLink('');
-      return;
-    }
-
-    if (demonstracao) {
-      const demo = criarReagendamentoDemo();
-      setDados(demo);
-      setDataSelecionada(demo.datas[0] || '');
-      setSemana(0);
-      setAulaId(null);
-      setErroLink('');
-      setCarregando(false);
-      return;
-    }
-
     let ativo = true;
-    setCarregando(true);
-    setErroLink('');
 
-    api.get(`/reagendamentos/${encodeURIComponent(token)}`)
-      .then((response) => {
-        if (!ativo) return;
-        const payload = response.data || {};
-        const datasApi = Array.isArray(payload.datas) ? payload.datas : [];
-        const aulasApi = Array.isArray(payload.aulas)
-          ? payload.aulas
-          : (Array.isArray(payload.turmas_disponiveis) ? payload.turmas_disponiveis : []);
+    Promise.resolve().then(() => {
+      if (!ativo) return null;
 
-        setDados({
-          aluno: payload.aluno || { nome: 'Aluno' },
-          aulaAtual: payload.aulaAtual || payload.aula_atual,
-          datas: datasApi,
-          aulas: aulasApi,
-        });
-        setDataSelecionada(datasApi[0] || '');
+      if (!token) {
+        setDados(null);
+        setCarregando(false);
+        setErroLink('');
+        return null;
+      }
+
+      if (demonstracao) {
+        const demo = criarReagendamentoDemo();
+        setDados(demo);
+        setDataSelecionada(demo.datas[0] || '');
         setSemana(0);
         setAulaId(null);
-      })
-      .catch((error) => {
-        if (!ativo) return;
-        setDados(null);
-        setErroLink(
-          extrairErro(
-            error,
-            'Não foi possível consultar sua aula por este link. Entre em contato com o estúdio para reagendar.'
-          )
-        );
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
+        setErroLink('');
+        setCarregando(false);
+        return null;
+      }
+
+      setCarregando(true);
+      setErroLink('');
+
+      return api.get(`/reagendamentos/${encodeURIComponent(token)}`)
+        .then((response) => {
+          if (!ativo) return;
+          const payload = response.data || {};
+          const datasApi = Array.isArray(payload.datas) ? payload.datas : [];
+          const aulasApi = Array.isArray(payload.aulas)
+            ? payload.aulas
+            : (Array.isArray(payload.turmas_disponiveis) ? payload.turmas_disponiveis : []);
+
+          setDados({
+            aluno: payload.aluno || { nome: 'Aluno' },
+            aulaAtual: payload.aulaAtual || payload.aula_atual,
+            datas: datasApi,
+            aulas: aulasApi,
+          });
+          setDataSelecionada(datasApi[0] || '');
+          setSemana(0);
+          setAulaId(null);
+        })
+        .catch((error) => {
+          if (!ativo) return;
+          setDados(null);
+          setErroLink(
+            extrairErro(
+              error,
+              'Não foi possível consultar sua aula por este link. Entre em contato com o estúdio para reagendar.'
+            )
+          );
+        })
+        .finally(() => {
+          if (ativo) setCarregando(false);
+        });
+    });
 
     return () => {
       ativo = false;

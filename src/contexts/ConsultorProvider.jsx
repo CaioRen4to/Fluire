@@ -82,7 +82,7 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
   const ultimoSomAudioRef = useRef(0);
   const rascunhoBaseAudioRef = useRef('');
   const transcricaoNativaRef = useRef('');
-  const ultimaInteracaoRef = useRef(Date.now());
+  const ultimaInteracaoRef = useRef(0);
   const montado = useRef(true);
 
   const registrarInteracao = useCallback(() => {
@@ -138,21 +138,28 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
 
   // Persiste a sessão ativa no histórico de 24 horas sempre que houver mensagens ou proposta
   useEffect(() => {
-    if (mensagens.length === 0 && !proposta) return;
+    if (mensagens.length === 0 && !proposta) return undefined;
+    let ativo = true;
     const agora = Date.now();
-    setSessoesRecentes(anteriores => {
-      const registro = {
-        id: sessaoId,
-        titulo: gerarTituloSessao(mensagens, proposta),
-        atualizadoEm: agora,
-        mensagens,
-        proposta,
-      };
-      const semAtual = anteriores.filter(item => item.id !== sessaoId);
-      const atualizadas = filtrarSessoes24h([registro, ...semAtual], agora);
-      salvarSessoesStorage(chaveStorage, atualizadas);
-      return atualizadas;
+    Promise.resolve().then(() => {
+      if (!ativo || !montado.current) return;
+      setSessoesRecentes(anteriores => {
+        const registro = {
+          id: sessaoId,
+          titulo: gerarTituloSessao(mensagens, proposta),
+          atualizadoEm: agora,
+          mensagens,
+          proposta,
+        };
+        const semAtual = anteriores.filter(item => item.id !== sessaoId);
+        const atualizadas = filtrarSessoes24h([registro, ...semAtual], agora);
+        salvarSessoesStorage(chaveStorage, atualizadas);
+        return atualizadas;
+      });
     });
+    return () => {
+      ativo = false;
+    };
   }, [mensagens, proposta, sessaoId, chaveStorage]);
 
   const novaSessao = useCallback(() => {
@@ -217,6 +224,10 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
       const temConteudoAtivo = mensagens.length > 0 || Boolean(proposta) || Boolean(erro);
       const emExecucao = Boolean(operacao.current) || Boolean(leitura.current) || gravandoAudio || transcrevendoAudio;
       if (!temConteudoAtivo || emExecucao) return;
+      if (!ultimaInteracaoRef.current) {
+        ultimaInteracaoRef.current = Date.now();
+        return;
+      }
       if ((Date.now() - ultimaInteracaoRef.current) >= TEMPO_INATIVIDADE_SESSAO_MS) {
         novaSessao();
       }
@@ -226,6 +237,7 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
 
   useEffect(() => {
     montado.current = true;
+    ultimaInteracaoRef.current = Date.now();
     return () => {
       montado.current = false;
       operacao.current?.abort();
