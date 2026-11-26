@@ -6,8 +6,8 @@ import { appRoutes } from './AppNavigator';
 import ConsultorProvider from '../contexts/ConsultorProvider';
 import ReagendamentoAlunoScreen from '../screens/ReagendamentoAluno/ReagendamentoAlunoScreen';
 
-export function ProtectedRoute({ children }) {
-  const { autenticado, loading } = useAuth();
+export function ProtectedRoute({ children, perfis }) {
+  const { autenticado, loading, usuario } = useAuth();
 
   if (loading) {
     return <Loading visivel texto="Carregando..." />;
@@ -15,6 +15,13 @@ export function ProtectedRoute({ children }) {
 
   if (!autenticado) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (Array.isArray(perfis) && perfis.length > 0) {
+    const perfilAtual = String(usuario?.perfil || 'admin').toLowerCase();
+    if (!perfis.includes(perfilAtual)) {
+      return <Navigate to="/dashboard" replace />;
+    }
   }
 
   return children;
@@ -51,11 +58,11 @@ export default function RootNavigator() {
             />
           ))}
 
-          {appRoutes.map(({ path, Screen }) => (
+          {appRoutes.map(({ path, Screen, perfis }) => (
             <Route
               key={path}
               path={path}
-              element={<ProtectedRoute><RouteScreen Screen={Screen} /></ProtectedRoute>}
+              element={<ProtectedRoute perfis={perfis}><RouteScreen Screen={Screen} /></ProtectedRoute>}
             />
           ))}
 

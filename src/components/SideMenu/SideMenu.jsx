@@ -10,15 +10,17 @@ const ITEMS = [
   { path: '/alunos', icon: 'people_outline', label: 'Alunos' },
   { path: '/aulas', icon: 'event_note', label: 'Aulas' },
   { path: '/historico', icon: 'history', label: 'Auditoria' },
-  { path: '/professores', icon: 'school', label: 'Professores' },
-  { path: '/financeiro', icon: 'account_balance_wallet', label: 'Financeiro' },
+  { path: '/professores', icon: 'school', label: 'Professores', perfis: ['admin', 'dev'] },
+  { path: '/financeiro', icon: 'account_balance_wallet', label: 'Financeiro', perfis: ['admin', 'dev'] },
   { path: '/perfil', icon: 'person_outline', label: 'Perfil' },
 ];
 
 export default function SideMenu({ open, onClose, permanente = false }) {
-  const { logout } = useAuth();
+  const { usuario, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const perfilAtual = String(usuario?.perfil || 'admin').toLowerCase();
+  const itensVisiveis = ITEMS.filter((item) => !item.perfis || item.perfis.includes(perfilAtual));
 
   const ref = useOverlay(open && !permanente, onClose);
 
@@ -49,7 +51,7 @@ export default function SideMenu({ open, onClose, permanente = false }) {
         </div>
         <div className="side-menu__divider" />
         <nav className="side-menu__nav">
-          {ITEMS.map((item) => {
+          {itensVisiveis.map((item) => {
             const active = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
             return (
               <NavLink

@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useInitialLoad from '../../hooks/useInitialLoad';
+import { useAuth } from '../../hooks/useAuth';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import CardAluno from '../../components/CardAluno/CardAluno';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
@@ -27,6 +28,8 @@ const FINANCEIRO_INDISPONIVEL = {
 };
 
 export default function AlunosScreen() {
+  const { usuario } = useAuth();
+  const isProfessor = String(usuario?.perfil || '').toLowerCase() === 'professor';
   const [alunos, setAlunos] = useState([]);
   const [estado, setEstado] = useState('carregando');
   const [erro, setErro] = useState(null);
@@ -43,11 +46,13 @@ export default function AlunosScreen() {
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const referencia = hojeISO();
-      const consultaFinanceira = Promise.all(
-        iniciosJanelasFinanceiras(referencia).map((inicio) => (
-          financeiroService.listarMensalidades({ inicio, meses: 4 })
-        )),
-      ).then(removerMensalidadesDuplicadas).catch(() => null);
+      const consultaFinanceira = isProfessor
+        ? Promise.resolve(null)
+        : Promise.all(
+            iniciosJanelasFinanceiras(referencia).map((inicio) => (
+              financeiroService.listarMensalidades({ inicio, meses: 4 })
+            )),
+          ).then(removerMensalidadesDuplicadas).catch(() => null);
 
       const [data, todasFreqs, mensalidades] = await Promise.all([
         alunosService.listar(),
@@ -56,7 +61,7 @@ export default function AlunosScreen() {
       ]);
       if (!isCurrent()) return;
 
-      const consultaFinanceiraDisponivel = Array.isArray(mensalidades);
+      const consultaFinanceiraDisponivel = isProfessor || Array.isArray(mensalidades);
 
       const alunosComMetricas = (Array.isArray(data) ? data : []).map((aluno) => {
         const freqsDoAluno = (Array.isArray(todasFreqs) ? todasFreqs : []).filter(
@@ -80,7 +85,7 @@ export default function AlunosScreen() {
           totalChamadas,
           frequenciaPct: pct,
           ativoCalculado: !isInativo,
-          situacaoFinanceira: consultaFinanceiraDisponivel
+          situacaoFinanceira: !isProfessor && consultaFinanceiraDisponivel
             ? situacaoFinanceiraDoAluno(mensalidades, aluno.id, referencia)
             : FINANCEIRO_INDISPONIVEL,
         };
@@ -94,7 +99,7 @@ export default function AlunosScreen() {
       setErro(e.message);
       setEstado('erro');
     }
-  }, []);
+  }, [isProfessor]);
 
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
@@ -130,7 +135,7 @@ export default function AlunosScreen() {
       <div className="alunos-list">
         {filtrados.map((aluno, i) => (
           <div key={aluno.id || i} className="fade-slide-up" style={{ animationDelay: `${i * 30}ms` }}>
-            <CardAluno aluno={aluno} onTap={() => navigate(`/alunos/${aluno.id}`)} />
+            <CardAluno aluno={aluno} ocultarFinanceiro={isProfessor} onTap={() => navigate(`/alunos/${aluno.id}`)} />
           </div>
         ))}
       </div>

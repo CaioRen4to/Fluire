@@ -2,7 +2,7 @@
   --bottom-nav-edge-padding: 6px;
   --bottom-nav-total-padding: 12px;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--bottom-nav-columns, 5), minmax(0, 1fr));
   align-items: center;
   box-sizing: border-box;
   width: auto;
@@ -32,7 +32,7 @@
   top: var(--bottom-nav-edge-padding);
   left: var(--bottom-nav-edge-padding);
   z-index: 0;
-  width: calc((100% - var(--bottom-nav-total-padding)) / 5);
+  width: calc((100% - var(--bottom-nav-total-padding)) / var(--bottom-nav-columns, 5));
   height: 52px;
   border: 1px solid rgba(236, 163, 29, 0.1);
   border-radius: 18px;

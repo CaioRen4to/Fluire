@@ -6,7 +6,7 @@ const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL',
 });
 
-export default function CardAluno({ aluno, onTap }) {
+export default function CardAluno({ aluno, onTap, ocultarFinanceiro = false }) {
   const totalChamadas = (aluno.presencas || 0) + (aluno.faltas || 0);
   const pct = aluno.frequenciaPct !== undefined
     ? aluno.frequenciaPct
@@ -34,7 +34,7 @@ export default function CardAluno({ aluno, onTap }) {
       : financeiro.codigo === 'sem-plano' ? 'person_off' : 'cloud_off';
 
   return (
-    <button type="button" className={`card-aluno card-aluno--${financeiro.codigo}`} onClick={onTap} aria-label={`Abrir cadastro de ${aluno.nome}`}>
+    <button type="button" className={`card-aluno${ocultarFinanceiro ? '' : ` card-aluno--${financeiro.codigo}`}`} onClick={onTap} aria-label={`Abrir cadastro de ${aluno.nome}`}>
       <div className="card-aluno__avatar">{inicial(aluno.nome)}</div>
 
       <div className="card-aluno__info">
@@ -45,10 +45,12 @@ export default function CardAluno({ aluno, onTap }) {
             <span aria-hidden="true" className="material-icons-outlined">{isAtivo ? 'trending_up' : 'trending_down'}</span>
             {isAtivo ? 'Ativo' : 'Inativo'} · {pct}%
           </span>
-          <span className={`card-aluno__status card-aluno__status--${financeiro.codigo}`} title={`Financeiro: ${financeiro.rotulo}. ${detalheFinanceiro}`}>
-            <span aria-hidden="true" className="material-icons-outlined">{iconeFinanceiro}</span>
-            {financeiro.rotulo}{financeiro.codigo === 'inadimplente' ? ` · ${formatadorMoeda.format(financeiro.saldoVencidoCentavos / 100)}` : ''}
-          </span>
+          {!ocultarFinanceiro && (
+            <span className={`card-aluno__status card-aluno__status--${financeiro.codigo}`} title={`Financeiro: ${financeiro.rotulo}. ${detalheFinanceiro}`}>
+              <span aria-hidden="true" className="material-icons-outlined">{iconeFinanceiro}</span>
+              {financeiro.rotulo}{financeiro.codigo === 'inadimplente' ? ` · ${formatadorMoeda.format(financeiro.saldoVencidoCentavos / 100)}` : ''}
+            </span>
+          )}
         </div>
       </div>
 

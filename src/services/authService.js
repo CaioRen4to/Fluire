@@ -1,5 +1,28 @@
-import { STORAGE_KEYS } from '../constants/storageKeys';
-import api, { extrairErro, setSession, clearSession } from './api';
+import { STORAGE_KEYS } from '../constants/storageKeys.js';
+import api, { extrairErro, setSession, clearSession } from './api.js';
+
+export const PERFIS = {
+  ADMIN: 'admin',
+  PROFESSOR: 'professor',
+  DEV: 'dev',
+};
+
+export function normalizarPerfil(valor) {
+  const bruto = typeof valor === 'object' && valor !== null ? valor.perfil : valor;
+  const limpo = String(bruto || '').trim().toLowerCase();
+  if (limpo === PERFIS.PROFESSOR || limpo === PERFIS.DEV || limpo === PERFIS.ADMIN) {
+    return limpo;
+  }
+  return PERFIS.ADMIN;
+}
+
+export function normalizarUsuarioSessao(usuario) {
+  if (!usuario || typeof usuario !== 'object') return null;
+  return {
+    ...usuario,
+    perfil: normalizarPerfil(usuario.perfil),
+  };
+}
 
 // --- Login ---
 export async function login(email, senha) {
@@ -14,13 +37,24 @@ export async function login(email, senha) {
       throw new Error('Resposta de login inválida');
     }
 
-    setSession(token, parseInt(usuario.id, 10));
-    localStorage.setItem(STORAGE_KEYS.USUARIO, JSON.stringify(usuario));
+    const usuarioNormalizado = normalizarUsuarioSessao(usuario);
+    setSession(token, parseInt(usuarioNormalizado.id, 10));
+    localStorage.setItem(STORAGE_KEYS.USUARIO, JSON.stringify(usuarioNormalizado));
 
-    return usuario;
+    return usuarioNormalizado;
   } catch (error) {
     throw new Error(extrairErro(error, 'Email ou senha incorretos'), { cause: error });
   }
+}
+
+// --- Sincronizar usuário logado com o backend ---
+export async function buscarUsuarioLogado() {
+  const response = await api.get('/usuarios/me');
+  const usuario = normalizarUsuarioSessao(response.data);
+  if (usuario) {
+    localStorage.setItem(STORAGE_KEYS.USUARIO, JSON.stringify(usuario));
+  }
+  return usuario;
 }
 
 // --- Cadastrar ---
@@ -73,7 +107,7 @@ export function carregarUsuarioSalvo() {
   try {
     const json = localStorage.getItem(STORAGE_KEYS.USUARIO);
     if (json) {
-      return JSON.parse(json);
+      return normalizarUsuarioSessao(JSON.parse(json));
     }
   } catch {
     // ignora
@@ -84,8 +118,9 @@ export function carregarUsuarioSalvo() {
 // --- Atualizar usuário salvo na sessão ---
 export function salvarUsuarioSalvo(usuario) {
   if (!usuario || typeof usuario !== 'object') return null;
-  localStorage.setItem(STORAGE_KEYS.USUARIO, JSON.stringify(usuario));
-  return usuario;
+  const normalizado = normalizarUsuarioSessao(usuario);
+  localStorage.setItem(STORAGE_KEYS.USUARIO, JSON.stringify(normalizado));
+  return normalizado;
 }
 
 // --- Tema da aplicação (Claro / Escuro) ---
