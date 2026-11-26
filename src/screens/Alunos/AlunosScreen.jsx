@@ -18,6 +18,10 @@ import {
   situacaoFinanceiraDoAluno,
 } from '../../utils/situacaoFinanceira.js';
 import { validarEmail, validarTelefone } from '../../utils/validacoes.js';
+import AbasAluno from '../../components/PlanosAluno/AbasAluno';
+import SecaoPlanoAluno from '../../components/PlanosAluno/SecaoPlanoAluno';
+import { mesAtualEmSaoPaulo } from '../../utils/financeiro.js';
+import { PLANO_VAZIO, abasDoAluno, montarPlano, podeGerirPlanos } from '../../utils/planoAluno.js';
 import './AlunosScreen.css';
 
 const FINANCEIRO_INDISPONIVEL = {
@@ -30,7 +34,8 @@ const FINANCEIRO_INDISPONIVEL = {
 
 export default function AlunosScreen() {
   const { usuario } = useAuth();
-  const isProfessor = String(usuario?.perfil || '').toLowerCase() === 'professor';
+  // Fail-closed: professor ou perfil ausente não consulta /financeiro nem vê blocos financeiros.
+  const podeFinanceiro = podeGerirPlanos(usuario);
   const [alunos, setAlunos] = useState([]);
   const [estado, setEstado] = useState('carregando');
   const [erro, setErro] = useState(null);
@@ -42,12 +47,15 @@ export default function AlunosScreen() {
   const [telefone, setTelefone] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
+  const [aba, setAba] = useState('dados');
+  const [plano, setPlano] = useState(PLANO_VAZIO);
+  const [catalogo, setCatalogo] = useState({ estado: 'inicial', planos: [], erro: '' });
   const navigate = useNavigate();
 
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const referencia = hojeISO();
-      const consultaFinanceira = isProfessor
+      const consultaFinanceira = !podeFinanceiro
         ? Promise.resolve(null)
         : Promise.all(
             iniciosJanelasFinanceiras(referencia).map((inicio) => (
@@ -62,7 +70,7 @@ export default function AlunosScreen() {
       ]);
       if (!isCurrent()) return;
 
-      const consultaFinanceiraDisponivel = isProfessor || Array.isArray(mensalidades);
+      const consultaFinanceiraDisponivel = !podeFinanceiro || Array.isArray(mensalidades);
 
       const alunosComMetricas = (Array.isArray(data) ? data : []).map((aluno) => {
         const freqsDoAluno = (Array.isArray(todasFreqs) ? todasFreqs : []).filter(
@@ -86,7 +94,7 @@ export default function AlunosScreen() {
           totalChamadas,
           frequenciaPct: pct,
           ativoCalculado: !isInativo,
-          situacaoFinanceira: !isProfessor && consultaFinanceiraDisponivel
+          situacaoFinanceira: podeFinanceiro && consultaFinanceiraDisponivel
             ? situacaoFinanceiraDoAluno(mensalidades, aluno.id, referencia)
             : FINANCEIRO_INDISPONIVEL,
         };
@@ -100,7 +108,7 @@ export default function AlunosScreen() {
       setErro(e.message);
       setEstado('erro');
     }
-  }, [isProfessor]);
+  }, [podeFinanceiro]);
 
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
@@ -117,18 +125,61 @@ export default function AlunosScreen() {
   const erroTelefone = validarTelefone(telefone);
   const formularioInvalido = Boolean(erroEmail || erroTelefone);
 
+  const abas = abasDoAluno(usuario, 'criar');
+  const abaAtiva = abas.some((item) => item.id === aba) ? aba : 'dados';
+  const mesAtual = mesAtualEmSaoPaulo();
+
+  // O catálogo só é consultado quando alguém com permissão abre a aba do plano.
+  const carregarPlanos = async () => {
+    setCatalogo({ estado: 'carregando', planos: [], erro: '' });
+    try {
+      const resposta = await financeiroService.listarPlanos();
+      const lista = Array.isArray(resposta?.planos) ? resposta.planos : Array.isArray(resposta) ? resposta : [];
+      setCatalogo({ estado: 'sucesso', planos: lista.filter((item) => item.ativo !== false && item.ativo !== 0), erro: '' });
+    } catch (e) {
+      setCatalogo({ estado: 'erro', planos: [], erro: e.message || 'Não foi possível consultar os planos.' });
+    }
+  };
+
+  const mudarAba = (id) => {
+    setAba(id);
+    if (id === 'plano' && podeFinanceiro && (catalogo.estado === 'inicial' || catalogo.estado === 'erro')) carregarPlanos();
+  };
+
+  const alterarPlano = (campo, valor) => {
+    setPlano((atual) => ({ ...atual, [campo]: valor }));
+    setErroFormulario('');
+  };
+
+  const fecharModal = () => {
+    setModalOpen(false);
+    setAba('dados');
+    setPlano(PLANO_VAZIO);
+    setCatalogo({ estado: 'inicial', planos: [], erro: '' });
+    setErroFormulario('');
+  };
+
   const handleCriar = async (e) => {
     e.preventDefault();
     if (salvando) return;
     if (formularioInvalido) {
+      setAba('dados');
       setErroFormulario(erroEmail || erroTelefone);
+      return;
+    }
+    const contrato = podeFinanceiro
+      ? montarPlano({ ...plano, mes: plano.mes || mesAtual }, mesAtual)
+      : { plano: null, erro: '' };
+    if (contrato.erro) {
+      setAba('plano');
+      setErroFormulario(contrato.erro);
       return;
     }
     setErroFormulario('');
     setSalvando(true);
     try {
-      await alunosService.criar({ nome, email, telefone });
-      setModalOpen(false);
+      await alunosService.criar({ nome, email, telefone, plano: contrato.plano });
+      fecharModal();
       setNome(''); setEmail(''); setTelefone('');
       carregar();
     } catch (e) { setErroFormulario(e.message || 'Não foi possível salvar. Tente novamente.'); }
@@ -144,7 +195,7 @@ export default function AlunosScreen() {
       <div className="alunos-list">
         {filtrados.map((aluno, i) => (
           <div key={aluno.id || i} className="fade-slide-up" style={{ animationDelay: `${i * 30}ms` }}>
-            <CardAluno aluno={aluno} ocultarFinanceiro={isProfessor} onTap={() => navigate(`/alunos/${aluno.id}`)} />
+            <CardAluno aluno={aluno} ocultarFinanceiro={!podeFinanceiro} onTap={() => navigate(`/alunos/${aluno.id}`)} />
           </div>
         ))}
       </div>
@@ -184,15 +235,42 @@ export default function AlunosScreen() {
         titulo="Novo Aluno"
         aberto={modalOpen}
         ocupado={salvando}
-        onFechar={() => setModalOpen(false)}
+        onFechar={fecharModal}
         rodape={<BotaoPrimario texto="Salvar" tipo="submit" form="form-novo-aluno" carregando={salvando} disabled={formularioInvalido} />}
       >
-        <form id="form-novo-aluno" onSubmit={handleCriar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+        {abas.length > 1 && <AbasAluno abas={abas} ativa={abaAtiva} onMudar={mudarAba} prefixo="novo-aluno" desabilitado={salvando} />}
+        {/* noValidate: um campo da aba escondida não pode bloquear o envio sem mensagem; a validação é a do handleCriar. */}
+        <form id="form-novo-aluno" noValidate onSubmit={handleCriar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
           <fieldset disabled={salvando} className="form-fields">
-          {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
-          <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
-          <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" erro={erroEmail} />
-          <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" erro={erroTelefone} />
+            {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
+            <div
+              {...(abas.length > 1 ? { role: 'tabpanel', id: 'novo-aluno-painel-dados', 'aria-labelledby': 'novo-aluno-aba-dados' } : {})}
+              className="form-fields"
+              hidden={abaAtiva !== 'dados'}
+              style={abaAtiva !== 'dados' ? { display: 'none' } : undefined}
+            >
+              <InputPadrao label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} icone="person" />
+              <InputPadrao label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} icone="mail" keyboardType="email" erro={erroEmail} />
+              <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" erro={erroTelefone} />
+            </div>
+            {abaAtiva === 'plano' && (
+              <div role="tabpanel" id="novo-aluno-painel-plano" aria-labelledby="novo-aluno-aba-plano" className="planos-aluno">
+                {catalogo.estado === 'carregando' || catalogo.estado === 'inicial' ? (
+                  <EstadoCarregando mensagem="Consultando planos..." />
+                ) : catalogo.estado === 'erro' ? (
+                  <EstadoErro mensagem={catalogo.erro} onTentarNovamente={carregarPlanos} />
+                ) : (
+                  <>
+                    <p className="planos-aluno__ajuda">
+                      {catalogo.planos.length
+                        ? 'Sem plano selecionado, o aluno é cadastrado sem plano.'
+                        : 'Não há plano ativo. O aluno pode ser cadastrado sem plano.'}
+                    </p>
+                    <SecaoPlanoAluno planos={catalogo.planos} valor={{ ...plano, mes: plano.mes || mesAtual }} onAlterar={alterarPlano} min={mesAtual} obrigatorio={false} />
+                  </>
+                )}
+              </div>
+            )}
           </fieldset>
         </form>
       </ModalFormulario>

@@ -23,6 +23,8 @@ import {
   situacaoFinanceiraDoAluno,
 } from '../../utils/situacaoFinanceira.js';
 import { validarEmail, validarTelefone } from '../../utils/validacoes.js';
+import AbasAluno from '../../components/PlanosAluno/AbasAluno';
+import { abasDoAluno, podeGerirPlanos } from '../../utils/planoAluno.js';
 import './DetalheAlunoScreen.css';
 
 const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
@@ -34,7 +36,8 @@ export default function DetalheAlunoScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { usuario } = useAuth();
-  const isProfessor = String(usuario?.perfil || '').toLowerCase() === 'professor';
+  // Fail-closed: professor ou perfil ausente não consulta /financeiro nem vê blocos financeiros.
+  const podeFinanceiro = podeGerirPlanos(usuario);
   const [aluno, setAluno] = useState(null);
   const [historico, setHistorico] = useState([]);
   const [financeiro, setFinanceiro] = useState({ disponivel: true, plano: null, situacao: null });
@@ -53,12 +56,15 @@ export default function DetalheAlunoScreen() {
   const [telefone, setTelefone] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
+  const [aba, setAba] = useState('dados');
+  const [planosVisitados, setPlanosVisitados] = useState(false);
+  const [planoOcupado, setPlanoOcupado] = useState(false);
 
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
       const alunoIdInt = parseInt(id, 10);
       const referencia = hojeISO();
-      const consultaFinanceira = isProfessor
+      const consultaFinanceira = !podeFinanceiro
         ? Promise.resolve(null)
         : Promise.all(
             iniciosJanelasFinanceiras(referencia).map((inicio) => (
@@ -235,12 +241,13 @@ export default function DetalheAlunoScreen() {
       setErro(e.message);
       setEstado('erro');
     }
-  }, [id, isProfessor]);
+  }, [id, podeFinanceiro]);
 
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
 
   const recarregarFinanceiro = async () => {
+    if (!podeFinanceiro) return true;
     const alunoIdInt = Number(id);
     const referencia = hojeISO();
     try {
@@ -263,6 +270,20 @@ export default function DetalheAlunoScreen() {
   const erroEmail = validarEmail(email);
   const erroTelefone = validarTelefone(telefone);
   const formularioInvalido = Boolean(erroEmail || erroTelefone);
+
+  const abas = abasDoAluno(usuario, 'editar');
+  const abaAtiva = abas.some((item) => item.id === aba) ? aba : 'dados';
+
+  const mudarAba = (novaAba) => {
+    setAba(novaAba);
+    if (novaAba === 'plano') setPlanosVisitados(true);
+  };
+
+  const fecharEdicao = () => {
+    setEditOpen(false);
+    setAba('dados');
+    setPlanosVisitados(false);
+  };
 
   const handleEditar = async (e) => {
     e.preventDefault();
@@ -344,7 +365,7 @@ export default function DetalheAlunoScreen() {
         </div>
 
         {/* Plano financeiro vigente */}
-        {!isProfessor && (
+        {podeFinanceiro && (
           <section className={`detalhe-aluno__plano fade-slide-up${financeiro.plano ? '' : ' detalhe-aluno__plano--vazio'}`} style={{ animationDelay: '150ms' }} aria-label="Plano atual do aluno">
             <div className="detalhe-aluno__plano-topo">
               <span aria-hidden="true" className="material-icons-outlined detalhe-aluno__plano-icone">loyalty</span>
@@ -461,15 +482,20 @@ export default function DetalheAlunoScreen() {
         </div>
       </div>
 
-      {planosOpen && <PlanosAlunoModal alunoId={id} alunoNome={aluno.nome} onFechar={() => setPlanosOpen(false)} onAtualizado={recarregarFinanceiro} />}
+      {podeFinanceiro && planosOpen && <PlanosAlunoModal alunoId={id} alunoNome={aluno.nome} onFechar={() => setPlanosOpen(false)} onAtualizado={recarregarFinanceiro} />}
 
       <ModalFormulario
         titulo="Editar Aluno"
         aberto={editOpen}
-        ocupado={salvando}
-        onFechar={() => setEditOpen(false)}
-        rodape={<BotaoPrimario texto="Salvar" tipo="submit" form="form-editar-aluno" carregando={salvando} disabled={formularioInvalido} />}
+        ocupado={salvando || planoOcupado}
+        onFechar={fecharEdicao}
+        rodape={abaAtiva === 'dados' ? <BotaoPrimario texto="Salvar" tipo="submit" form="form-editar-aluno" carregando={salvando} disabled={formularioInvalido || planoOcupado} /> : null}
       >
+        {abas.length > 1 && <AbasAluno abas={abas} ativa={abaAtiva} onMudar={mudarAba} prefixo="editar-aluno" desabilitado={salvando || planoOcupado} />}
+        <div
+          {...(abas.length > 1 ? { role: 'tabpanel', id: 'editar-aluno-painel-dados', 'aria-labelledby': 'editar-aluno-aba-dados' } : {})}
+          hidden={abaAtiva !== 'dados'}
+        >
         <form id="form-editar-aluno" onSubmit={handleEditar} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
           <fieldset disabled={salvando} className="form-fields">
           {erroFormulario && <p className="form-error" role="alert">{erroFormulario}</p>}
@@ -478,6 +504,13 @@ export default function DetalheAlunoScreen() {
           <InputPadrao label="Telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} icone="phone" mask="telefone" erro={erroTelefone} />
           </fieldset>
         </form>
+        </div>
+        {/* Fora do <form> de dados (o fluxo de planos tem o seu). Monta na primeira visita e fica, para não perder o rascunho. */}
+        {abas.length > 1 && planosVisitados && (
+          <div role="tabpanel" id="editar-aluno-painel-plano" aria-labelledby="editar-aluno-aba-plano" hidden={abaAtiva !== 'plano'}>
+            <PlanosAlunoModal embutido alunoId={id} alunoNome={aluno.nome} onAtualizado={recarregarFinanceiro} onOcupado={setPlanoOcupado} />
+          </div>
+        )}
       </ModalFormulario>
     </AppLayout>
   );

@@ -44,3 +44,11 @@
 .planos-aluno__confirmacao label { display: flex; align-items: flex-start; gap: 10px; padding-top: 14px; font-size: 13px; line-height: 1.5; cursor: pointer; }
 .planos-aluno__confirmacao input { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--color-icon-active); }
 .planos-aluno__rodape { gap: 6px; }
+
+/* Abas dos modais de aluno e painel de planos embutido na edição */
+.abas-aluno { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); }
+.abas-aluno__aba { flex: 1; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--color-text-secondary); font: inherit; font-weight: var(--fw-semibold); cursor: pointer; }
+.abas-aluno__aba[aria-selected="true"] { border-bottom-color: var(--color-primary); color: var(--color-heading); }
+.abas-aluno__aba:disabled { cursor: default; opacity: 0.6; }
+.planos-aluno__embutido { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.planos-aluno__acao-titulo { color: var(--color-heading); font-size: 15px; font-weight: var(--fw-bold); }

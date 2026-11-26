@@ -1,4 +1,5 @@
 import api, { extrairErro, getUserId } from './api';
+import { montarCorpoNovoAluno } from '../utils/planoAluno.js';
 
 export async function listar() {
   const response = await api.get('/alunos');
@@ -19,15 +20,7 @@ export async function buscarPorId(id) {
 
 export async function criar(aluno) {
   try {
-    const body = {
-      nome: aluno.nome,
-      email: aluno.email,
-      telefone: aluno.telefone,
-    };
-    const userId = getUserId();
-    if (userId) body.usuario_logado_id = userId;
-
-    const response = await api.post('/alunos', body);
+    const response = await api.post('/alunos', montarCorpoNovoAluno(aluno, getUserId()));
     const data = response.data;
     return { ...aluno, id: data?.id?.toString() || aluno.id };
   } catch (error) {
