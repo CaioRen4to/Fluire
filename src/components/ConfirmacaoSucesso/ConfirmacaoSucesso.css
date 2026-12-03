@@ -1,0 +1,7 @@
+.confirmacao-sucesso { display: flex; flex-direction: column; align-items: center; gap: var(--sp-md); padding: var(--sp-xl) var(--sp-md); text-align: center; font-weight: var(--fw-semibold); color: var(--color-text-primary); outline: none; }
+.confirmacao-sucesso svg { width: 88px; height: 88px; fill: none; stroke: var(--color-sucesso); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.confirmacao-sucesso circle,
+.confirmacao-sucesso path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: desenharTraco var(--dur-slow) var(--ease-fluir) both; }
+.confirmacao-sucesso path { animation-delay: var(--dur-fast); }
+@keyframes desenharTraco { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .confirmacao-sucesso circle, .confirmacao-sucesso path { animation: none; } }

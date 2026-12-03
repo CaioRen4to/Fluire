@@ -5,9 +5,12 @@ import { readFileSync } from 'node:fs'
 
 const { version: APP_VERSION } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
+// Mesmo carimbo no bundle e no version.json: um redeploy com a mesma versão também é detectado.
+const BUILT_AT = new Date().toISOString()
+
 // Emite dist/version.json no build e o serve no dev, para "Verificar atualizações".
 function versionJson() {
-  const corpo = () => JSON.stringify({ version: APP_VERSION, builtAt: new Date().toISOString() })
+  const corpo = () => JSON.stringify({ version: APP_VERSION, builtAt: BUILT_AT })
   return {
     name: 'fluire-version-json',
     configureServer(server) {
@@ -26,6 +29,7 @@ function versionJson() {
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(APP_VERSION),
+    __APP_BUILT_AT__: JSON.stringify(BUILT_AT),
   },
   plugins: [
     react(),

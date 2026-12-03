@@ -6,6 +6,7 @@ import ConsultorModal from '../ConsultorIA/ConsultorModal';
 import BottomNav from '../BottomNav/BottomNav';
 import NotificacoesSino from '../NotificacoesSino/NotificacoesSino';
 import NovidadesModal from '../NovidadesModal/NovidadesModal';
+import AtualizacaoBanner from '../NovidadesModal/AtualizacaoBanner';
 import SideMenu from '../SideMenu/SideMenu';
 import './AppLayout.css';
 
@@ -65,6 +66,8 @@ export default function AppLayout({
       )}
 
       <div className="app-layout__main">
+        {/* Antes do cabeçalho: no celular empurra a tela; no desktop é flutuante. */}
+        <AtualizacaoBanner />
         {/* Header */}
         <header className={`app-layout__header ${compactHeader ? 'app-layout__header--compact' : ''}`}>
           {onVoltar ? (

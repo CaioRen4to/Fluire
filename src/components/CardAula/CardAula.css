@@ -335,3 +335,10 @@
 @container (max-width: 340px) {
   .card-aula__icon-wrap { display: none; }
 }
+
+/* Barra de lotação: preenche por scaleX. */
+.card-aula__barra { display: block; width: 56px; height: 5px; margin-top: 5px; border-radius: 999px; background: var(--color-border); overflow: hidden; }
+.card-aula__barra > span { display: block; height: 100%; background: var(--color-primary); transform-origin: left; animation: lotacaoEnche var(--dur-slow) var(--ease-fluir) backwards; transition: transform var(--dur-slow) var(--ease-fluir); }
+.card-aula--lotada .card-aula__barra > span { background: var(--color-erro); }
+@keyframes lotacaoEnche { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .card-aula__barra > span { animation: none; transition: none; } }

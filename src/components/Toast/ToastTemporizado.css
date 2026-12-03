@@ -1,0 +1,17 @@
+.toast-temporizado { overflow: hidden; }
+.toast-temporizado__barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.55;
+  transform-origin: left;
+  animation-name: toastRegressivo;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.toast-temporizado--pausado .toast-temporizado__barra { animation-play-state: paused; }
+@keyframes toastRegressivo { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .toast-temporizado__barra { display: none; } }

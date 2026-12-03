@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  abaPermitida, carregarAvisos, montarAbas, montarNotificacoes, rodapeDaAba, secoesDaAba,
+  abaPermitida, carregarAvisos, montarAbas, montarNotificacoes, rodapeDaAba, secoesDaAba, chaveDasVistas, chavesDosAvisos, contarNaoVistas, gravarVistas, lerVistas, marcarVistas, podarVistas,
 } from '../src/utils/notificacoes.js';
 
 const HOJE = '2026-12-01';
@@ -150,4 +150,52 @@ test('painel: tablist acessível, atualizar, rodapé e chave de cache preservada
   assert.doesNotMatch(sino, /Novidades|Publicar comunicado|notificacoesService/);
   assert.doesNotMatch(ler('src/navigation/AppNavigator.jsx'), /\/comunicados/);
   assert.doesNotMatch(ler('src/components/SideMenu/SideMenu.jsx'), /\/comunicados/);
+});
+
+test('vistas: contagem de não vistas, marcação sem duplicar e item novo reacende', () => {
+  const grupos = [grupo('atraso', 2), grupo('aula', 1)];
+  assert.equal(contarNaoVistas(grupos, []), 3);
+  const uma = marcarVistas([], ['atraso-0']);
+  assert.equal(contarNaoVistas(grupos, uma), 2);
+  const todas = marcarVistas(uma, chavesDosAvisos(grupos));
+  assert.deepEqual(todas, ['atraso-0', 'atraso-1', 'aula-0']);
+  assert.equal(contarNaoVistas(grupos, todas), 0);
+  assert.equal(contarNaoVistas([grupo('atraso', 3)], todas), 1);
+});
+
+test('vistas: poda o que saiu da lista, mas não apaga categoria cuja consulta falhou', () => {
+  const vistas = ['atraso-1', 'plano-2', 'aula-3'];
+  const grupos = [{ id: 'atrasos', itens: [{ id: 'atraso-1' }] }];
+  assert.deepEqual(podarVistas(vistas, grupos), ['atraso-1']);
+  assert.deepEqual(podarVistas(vistas, grupos, ['alertas']), ['atraso-1', 'plano-2']);
+  assert.deepEqual(podarVistas(vistas, [], ['mensalidades', 'alertas', 'aulas']), vistas);
+});
+
+test('vistas: aula do dia seguinte é um aviso novo', () => {
+  const aulas = [{ id: 5, horarioInicio: '08:00', nome: 'Turma' }];
+  const chaves = (dia) => chavesDosAvisos(montarNotificacoes({ aulas }, dia, '07:00').grupos);
+  assert.notDeepEqual(chaves('2026-12-02'), chaves('2026-12-03'));
+});
+
+test('vistas: chave por usuário e memória quando o storage falha', () => {
+  assert.equal(chaveDasVistas(7), 'fluire_sino_vistas:7');
+  const dados = new Map();
+  const ok = { getItem: (k) => dados.get(k) ?? null, setItem: (k, v) => dados.set(k, v) };
+  gravarVistas(ok, chaveDasVistas(7), ['atraso-1']);
+  assert.deepEqual(lerVistas(ok, chaveDasVistas(7)), ['atraso-1']);
+  assert.deepEqual(lerVistas(ok, chaveDasVistas(8)), []);
+  dados.set(chaveDasVistas(8), '{quebrado');
+  assert.deepEqual(lerVistas(ok, chaveDasVistas(8)), []);
+  const cheio = { getItem: () => null, setItem() { throw new Error('quota'); } };
+  gravarVistas(cheio, chaveDasVistas(9), ['aula-1']);
+  assert.deepEqual(lerVistas(cheio, chaveDasVistas(9)), ['aula-1']);
+  gravarVistas(null, chaveDasVistas(10), ['aula-2']);
+  assert.deepEqual(lerVistas(null, chaveDasVistas(10)), ['aula-2']);
+});
+
+test('celular: aviso de atualização antes do cabeçalho e fixo só no desktop', () => {
+  const layout = ler('src/components/AppLayout/AppLayout.jsx');
+  assert.ok(layout.indexOf('<AtualizacaoBanner />') < layout.indexOf('<header'));
+  const css = ler('src/components/NovidadesModal/AtualizacaoBanner.css');
+  assert.doesNotMatch(css.slice(0, css.indexOf('@media (min-width: 900px)')), /position: fixed/);
 });

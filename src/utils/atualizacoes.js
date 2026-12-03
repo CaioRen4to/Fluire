@@ -92,7 +92,44 @@ export function versaoRemotaMaisNova(versaoAtual, remota) {
   return versaoValida(remota) && compararVersoes(remota, versaoAtual) > 0;
 }
 
-// Prévia do estado "atualização disponível": só em desenvolvimento ou para o perfil dev.
-export function podeSimularAtualizacao({ emDesenvolvimento, perfil }) {
-  return Boolean(emDesenvolvimento) || normalizarPerfil(perfil) === 'dev';
+// "Prévia de atualização" e "Verificar atualizações": só no ambiente de desenvolvimento.
+// Em produção ninguém vê, nem o perfil dev.
+export function podeUsarControlesDevAtualizacao({ isDev }) {
+  return isDev === true;
+}
+
+// Animação de "Atualizar agora": micro-etapas e duração (curta com movimento reduzido).
+export const ETAPAS_ATUALIZACAO = ['Preparando atualização...', 'Aplicando novidades...', 'Reiniciando o Fluire...'];
+export const DURACAO_ATUALIZACAO_MS = 2000;
+export const DURACAO_ATUALIZACAO_REDUZIDA_MS = 700;
+
+// Nova build publicada: versão mais nova ou, em produção, outro `builtAt` (redeploy).
+// No dev o version.json é carimbado a cada início do servidor, então só a versão conta.
+export function buildRemotaNova({ versaoAtual, builtAtAtual, remota, emProducao }) {
+  if (!remota || !versaoValida(remota.version)) return false;
+  if (versaoRemotaMaisNova(versaoAtual, remota.version)) return true;
+  if (!emProducao || !builtAtAtual || typeof remota.builtAt !== 'string' || !remota.builtAt) return false;
+  return remota.builtAt !== builtAtAtual;
+}
+
+// Flags de sessão: reabrir as novidades após atualizar e adiar o aviso.
+export const CHAVE_POS_ATUALIZACAO = 'fluire_novidades_pos_update';
+export const CHAVE_AVISO_DISPENSADO = 'fluire_aviso_atualizacao_dispensado';
+
+export function consumirFlagPosAtualizacao(storage) {
+  try {
+    if (storage?.getItem(CHAVE_POS_ATUALIZACAO) !== '1') return false;
+    storage.removeItem(CHAVE_POS_ATUALIZACAO);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Depois de atualizar, as novidades abrem mesmo que a versão já tenha sido vista.
+// Rota pública ou sem login não consome a flag; perfil sem itens visíveis não abre.
+export function deveAbrirAposAtualizacao({ autenticado, pathname, releaseVisivel, storage }) {
+  if (!autenticado || ehRotaPublica(pathname)) return false;
+  if (!consumirFlagPosAtualizacao(storage)) return false;
+  return Boolean(releaseVisivel && releaseVisivel.itens.length > 0);
 }

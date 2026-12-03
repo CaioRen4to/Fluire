@@ -7,6 +7,7 @@ import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/Esta
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import PlanosAlunoModal from '../../components/PlanosAluno/PlanosAlunoModal';
 import PagamentoModal from '../../components/PagamentoModal/PagamentoModal';
+import AnelPlanoDoAluno from '../../components/PlanosAluno/AnelPlano';
 import SecaoAvaliacoesAluno from '../../components/AvaliacoesAluno/SecaoAvaliacoesAluno';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import BotaoPrimario, { BotaoOutline, BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
@@ -391,6 +392,8 @@ export default function DetalheAlunoScreen() {
                 </span>
               )}
             </div>
+
+            {financeiro.disponivel && <AnelPlanoDoAluno alunoId={id} versao={financeiro} />}
 
             {financeiro.plano && (
               <div className="detalhe-aluno__plano-meta">

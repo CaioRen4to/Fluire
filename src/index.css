@@ -8,6 +8,13 @@
   color-scheme: light;
 
   /* Cores Primárias e Superfícies */
+  /* Movimento: lista única de durações e curvas. */
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --ease-fluir: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-saida: cubic-bezier(0.4, 0, 1, 1);
+
   --color-primary: #e59a14;
   --color-primary-dark: #9c680c;
   --color-primary-light: rgba(232, 174, 68, 0.5);
@@ -369,15 +376,15 @@ img {
 }
 
 .fade-slide-up {
-  animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeSlideUp var(--dur-base) var(--ease-fluir) both;
 }
 
 .fade-in {
-  animation: fadeIn 0.3s ease both;
+  animation: fadeIn var(--dur-base) ease both;
 }
 
 .page-enter {
-  animation: pageEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageEnter var(--dur-base) var(--ease-fluir) both;
 }
 
 /* Skeleton loading */
@@ -623,11 +630,11 @@ img {
   z-index: 10005;
   max-width: 90vw;
   white-space: normal;
-  animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: toastSlideIn var(--dur-base) var(--ease-fluir) forwards;
 }
 
 .toast-sucesso--hide {
-  animation: toastSlideOut 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: toastSlideOut var(--dur-base) var(--ease-saida) forwards;
 }
 
 .toast-sucesso__icone {
@@ -1095,4 +1102,54 @@ button:disabled {
 :root[data-theme="dark"] .prof-aula-seta,
 :root[data-theme="dark"] .prof-expandir {
   color: var(--color-status-amber-text);
+}
+
+/* ===== Troca de tela ===== */
+/* `backwards`: terminada a entrada não sobra transform (que prenderia elementos fixed). */
+.app-layout__content { animation: pageEnter var(--dur-base) var(--ease-fluir) backwards; }
+.app-layout__content .page-enter { animation: none; }
+/* Com View Transition, a entrada em CSS não repete. */
+html.vt-ativa .app-layout__content { view-transition-name: fluir-conteudo; animation-duration: .01ms; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(fluir-conteudo) { animation-duration: var(--dur-base); }
+::view-transition-new(fluir-conteudo) { animation: pageEnter var(--dur-base) var(--ease-fluir) both; }
+
+.leitor-apenas {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ===== Movimento reduzido: sem deslocamento nem loop (pageEnter, shimmer, pulse etc.) ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton { animation: none !important; background-position: 0 0; }
+}
+
+/* ===== Onda 2: microinterações compartilhadas ===== */
+@keyframes popMarcar { 50% { transform: scale(1.15); } }
+@keyframes balancoLateral { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+@keyframes numeroTroca { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Erro de validação: um balanço curto. */
+.input-padrao__wrapper--erro,
+.form-error:not(.input-padrao__erro),
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid { animation: balancoLateral var(--dur-base) ease 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .input-padrao__wrapper--erro, .form-error, input:user-invalid, select:user-invalid, textarea:user-invalid { animation: none; }
 }

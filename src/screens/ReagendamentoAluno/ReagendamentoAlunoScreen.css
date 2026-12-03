@@ -156,3 +156,12 @@
   .reagendamento__datas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .reagendamento__dia { min-height: 72px; padding: 8px 2px; gap: 4px; }
 }
+
+/* Transições entre semana/dia, revisão da troca e confirmação. */
+.reagendamento__datas, .reagendamento__troca-dia, .reagendamento__resultado { animation: reagendaEntra var(--dur-base) var(--ease-fluir) backwards; }
+.reagendamento__revisao > * { animation: reagendaEntra var(--dur-base) var(--ease-fluir) backwards; }
+.reagendamento__revisao > :nth-child(3) { animation-delay: var(--dur-fast); }
+.reagendamento__revisao > :nth-child(4) { animation-delay: var(--dur-base); }
+.reagendamento__resultado .confirmacao-sucesso { padding: 0 0 var(--sp-md); }
+@keyframes reagendaEntra { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .reagendamento__datas, .reagendamento__troca-dia, .reagendamento__resultado, .reagendamento__revisao > * { animation: none; } }

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AlertasPlanos from '../../components/AlertasPlanos/AlertasPlanos';
 import AppLayout from '../../components/AppLayout/AppLayout';
+import ToastTemporizado from '../../components/Toast/ToastTemporizado';
+import { idsRecemPagos } from '../../utils/movimento';
 import BotaoPrimario, { BotaoOutline } from '../../components/BotaoPrimario/BotaoPrimario';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import PagamentoModal from '../../components/PagamentoModal/PagamentoModal';
@@ -49,7 +52,6 @@ function BadgeAtraso({ item }) {
 export default function FinanceiroScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
   const alunoFiltro = searchParams.get('alunoId') || '';
-  const feedbackTimerRef = useRef(null);
   const envioPlanoRef = useRef(false);
   const consultaPlanoRef = useRef(0);
   const [aba, setAba] = useState(() => ABAS.some((item) => item.id === searchParams.get('aba')) ? searchParams.get('aba') : 'resumo');
@@ -60,6 +62,13 @@ export default function FinanceiroScreen() {
   const [erroResumo, setErroResumo] = useState('');
   const [mensalidades, setMensalidades] = useState([]);
   const [estadoMensalidades, setEstadoMensalidades] = useState('carregando');
+  // Linhas que acabaram de virar "pago" ganham a transição (comparação com a lista anterior).
+  const [listaVista, setListaVista] = useState(mensalidades);
+  const [recemPagas, setRecemPagas] = useState(() => new Set());
+  if (listaVista !== mensalidades) {
+    setListaVista(mensalidades);
+    setRecemPagas(idsRecemPagos(listaVista, mensalidades));
+  }
   const [erroMensalidades, setErroMensalidades] = useState('');
   const [lancamentos, setLancamentos] = useState([]);
   const [estadoLancamentos, setEstadoLancamentos] = useState('carregando');
@@ -233,11 +242,7 @@ export default function FinanceiroScreen() {
     setErroLancamentos('');
   };
 
-  const mostrarFeedback = (mensagem) => {
-    if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
-    setFeedback(mensagem);
-    feedbackTimerRef.current = window.setTimeout(() => setFeedback(''), 3200);
-  };
+  const mostrarFeedback = (mensagem) => setFeedback(mensagem);
 
   const mesesDisponiveis = useMemo(() => {
     if (resumo.length) return resumo.map((item) => item.mes);
@@ -664,7 +669,7 @@ export default function FinanceiroScreen() {
       </div>
 
       {estadoMensalidades === 'carregando' ? (
-        <EstadoCarregando mensagem="Carregando mensalidades..." />
+        <Esqueleto tipo="mensalidades" mensagem="Carregando mensalidades..." />
       ) : estadoMensalidades === 'erro' ? (
         <EstadoErro mensagem={erroMensalidades} onTentarNovamente={() => carregarMensalidades()} />
       ) : mensalidadesFiltradas.length === 0 ? (
@@ -676,7 +681,7 @@ export default function FinanceiroScreen() {
               <thead><tr><th>Aluno e plano</th><th>Competência e vencimento</th><th>Saldo</th><th>Situação</th><th><span className="sr-only">Ação</span></th></tr></thead>
               <tbody>
                 {mensalidadesFiltradas.map((item) => (
-                  <tr key={item.id} className={item.atraso_anterior ? 'financeiro-linha--atraso' : undefined}>
+                  <tr key={item.id} className={recemPagas.has(item.id) ? 'financeiro-linha--recem-paga' : item.atraso_anterior ? 'financeiro-linha--atraso' : undefined}>
                     <td><strong>{item.aluno_nome}</strong><span>{item.plano_nome}</span></td>
                     <td>{rotuloMes(mesDaDataCivil(item.competencia))}<span className="financeiro-tabela-sub">Vence {formatarDataCivil(item.vencimento)}</span></td>
                     <td>
@@ -705,7 +710,7 @@ export default function FinanceiroScreen() {
 
           <div className="financeiro-lista-mobile">
             {mensalidadesFiltradas.map((item) => (
-              <article className="financeiro-item-card" key={item.id}>
+              <article className={`financeiro-item-card${recemPagas.has(item.id) ? ' financeiro-linha--recem-paga' : ''}`} key={item.id}>
                 <header><div><h3>{item.aluno_nome}</h3><p>{item.plano_nome} · {rotuloMes(mesDaDataCivil(item.competencia))}</p></div><div className="financeiro-situacao"><StatusPagamento status={item.status_pagamento} /><BadgeAtraso item={item} /></div></header>
                 <dl className="financeiro-item-card__grid">
                   <div><dt>Vencimento</dt><dd>{formatarDataCivil(item.vencimento)}</dd></div>
@@ -750,7 +755,7 @@ export default function FinanceiroScreen() {
       </div>
 
       {estadoLancamentos === 'carregando' ? (
-        <EstadoCarregando mensagem="Carregando lançamentos..." />
+        <Esqueleto tipo="lancamentos" mensagem="Carregando lançamentos..." />
       ) : estadoLancamentos === 'erro' ? (
         <EstadoErro mensagem={erroLancamentos} onTentarNovamente={() => carregarLancamentos()} />
       ) : lancamentosFiltrados.length === 0 ? (
@@ -804,7 +809,7 @@ export default function FinanceiroScreen() {
       </div>
 
       {estadoPlanos === 'carregando' ? (
-        <EstadoCarregando mensagem="Carregando planos..." />
+        <Esqueleto tipo="planos" mensagem="Carregando planos..." />
       ) : estadoPlanos === 'erro' ? (
         <EstadoErro mensagem={erroPlanos} onTentarNovamente={() => carregarPlanosEAlunos()} />
       ) : planos.length === 0 ? (
@@ -834,7 +839,7 @@ export default function FinanceiroScreen() {
 
   return (
     <AppLayout titulo="Gestão Financeira">
-      {feedback && <div className="toast-sucesso financeiro-toast" role="status"><span aria-hidden="true" className="material-icons toast-sucesso__icone">check_circle</span><span className="toast-sucesso__texto">{feedback}</span></div>}
+      {feedback && <ToastTemporizado key={feedback} duracao={3200} onFim={() => setFeedback('')} className="toast-sucesso financeiro-toast"><span aria-hidden="true" className="material-icons toast-sucesso__icone">check_circle</span><span className="toast-sucesso__texto">{feedback}</span></ToastTemporizado>}
 
       <div className="financeiro-page page-enter">
         <div className="financeiro-toolbar">

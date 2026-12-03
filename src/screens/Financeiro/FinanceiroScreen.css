@@ -2371,3 +2371,15 @@
   .financeiro-tabela tbody td:first-child strong { font-size: 15px; line-height: 1.35; }
   .financeiro-tabela tbody td:first-child span { margin-top: 6px; font-size: 12.5px; }
 }
+
+/* Mensalidade que acabou de ser paga: do âmbar do pendente ao verde, e volta ao normal. */
+@keyframes linhaPaga {
+  0% { background-color: rgba(236, 163, 29, 0.28); }
+  45% { background-color: rgba(38, 127, 88, 0.24); }
+}
+.financeiro-tabela tr.financeiro-linha--recem-paga,
+.financeiro-item-card.financeiro-linha--recem-paga { animation: linhaPaga calc(var(--dur-slow) * 4) var(--ease-fluir) 1; }
+@media (prefers-reduced-motion: reduce) {
+  .financeiro-tabela tr.financeiro-linha--recem-paga,
+  .financeiro-item-card.financeiro-linha--recem-paga { animation: none; box-shadow: inset 3px 0 0 var(--color-sucesso); }
+}

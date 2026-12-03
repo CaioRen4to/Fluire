@@ -12,7 +12,7 @@
   padding-top: max(12px, env(safe-area-inset-top, 0px));
   background: rgba(48, 44, 29, 0.42);
   backdrop-filter: blur(6px);
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn var(--dur-base) ease;
 }
 
 .consultor-modal {
@@ -27,7 +27,7 @@
   border: 1px solid var(--color-border);
   background: linear-gradient(155deg, var(--color-surface-muted), var(--color-bottom-bar));
   box-shadow: 0 24px 80px rgba(48, 44, 29, 0.22);
-  animation: slideInUp 0.3s ease both;
+  animation: slideInUp var(--dur-base) var(--ease-fluir) both;
 }
 
 .consultor-header {
@@ -171,7 +171,6 @@
 .consultor-barra-status { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .consultor-status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px; background: var(--color-card); border: 1px solid var(--color-border); font-size: 12px; color: var(--color-text-secondary); margin: 0; }
 .consultor-status-pill--gravando { border-color: rgba(239, 68, 68, 0.35); color: var(--color-heading); font-weight: 500; }
-.consultor-ponto-gravacao { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: pulse 1s ease infinite; flex-shrink: 0; }
 .consultor-aviso-rodape { margin: 8px 0 0 0; font-size: 11px; color: var(--color-text-secondary); text-align: center; }
 .consultor-erro { margin-bottom: 8px; }
 .consultor-conversa { display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; }
@@ -200,7 +199,19 @@
 .consultor-mensagem__autor { display: block; font-size: 10px; font-weight: 600; color: var(--color-eyebrow); margin-bottom: 6px; }
 .consultor-mensagem p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .consultor-pensando { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-secondary); margin-top: 16px; }
-.consultor-pensando > span { width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); animation: pulse 1.2s ease infinite; }
+/* Pensando: três gotas em onda. Gravando: barras (indicador decorativo, não mede o volume). */
+.consultor-ondas { display: inline-flex; align-items: center; gap: 4px; height: 18px; flex-shrink: 0; }
+.consultor-ondas i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary); animation: consultorOnda calc(var(--dur-slow) * 3) var(--ease-fluir) infinite; }
+.consultor-ondas i:nth-child(2) { background: var(--color-primary-dark); animation-delay: var(--dur-fast); }
+.consultor-ondas i:nth-child(3) { animation-delay: calc(var(--dur-fast) * 2); }
+.consultor-ondas--voz { gap: 3px; }
+.consultor-ondas--voz i { width: 3px; height: 16px; border-radius: 2px; background: #ef4444; animation-name: consultorVoz; animation-duration: calc(var(--dur-slow) * 2); }
+.consultor-ondas--voz i:nth-child(2) { background: #ef4444; }
+.consultor-ondas--voz i:nth-child(4) { animation-delay: var(--dur-base); }
+.consultor-ondas--voz i:nth-child(5) { animation-delay: var(--dur-fast); }
+@keyframes consultorOnda { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
+@keyframes consultorVoz { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .consultor-ondas i { animation: none; } .consultor-ondas--voz i:nth-child(odd) { transform: scaleY(0.6); } }
 
 .consultor-proposta { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; flex-shrink: 0; }
 .consultor-proposta h3 { font-size: 17px; }

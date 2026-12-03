@@ -191,7 +191,8 @@
   margin: var(--sp-xs) var(--sp-sm) 0;
 }
 .side-menu__versao-btn {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -213,10 +214,10 @@
   align-items: center;
   gap: var(--sp-xs);
   padding: 0 var(--sp-md);
-  border: 1px solid var(--color-primary);
+  border: 1px solid #a37315;
   border-radius: 999px;
-  background: var(--gradient-primary-soft);
-  color: var(--color-accent-text);
+  background: linear-gradient(135deg, #f4b440, #eca31d);
+  color: #2c2315;
   font: inherit;
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-semibold);
@@ -225,4 +226,4 @@
 .side-menu__atualizar .material-icons-outlined { font-size: 18px; }
 .side-menu__atualizar:disabled { opacity: 0.6; cursor: default; }
 .side-menu__versao-btn:focus-visible,
-.side-menu__atualizar:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.side-menu__atualizar:focus-visible { outline: 3px solid var(--color-primary-dark); outline-offset: 2px; }

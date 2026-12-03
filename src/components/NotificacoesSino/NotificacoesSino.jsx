@@ -5,9 +5,11 @@ import { listarAgendaPorData } from '../../services/aulasService';
 import { listarAlertasPlanos, listarMensalidades } from '../../services/financeiroService';
 import { relogioDoEstudio } from '../../utils/dashboardDiario';
 import {
-  CATEGORIAS, abaPermitida, carregarAvisos, montarAbas, montarNotificacoes, rodapeDaAba, secoesDaAba,
+  CATEGORIAS, abaPermitida, carregarAvisos, chaveDasVistas, chaveVista, chavesDosAvisos, contarNaoVistas,
+  gravarVistas, lerVistas, marcarVistas, montarAbas, montarNotificacoes, podarVistas, rodapeDaAba, secoesDaAba,
 } from '../../utils/notificacoes';
 import './NotificacoesSino.css';
+import { deveBalancarSino } from '../../utils/movimento';
 
 const SERVICOS = { listarAgenda: listarAgendaPorData, listarMensalidades, listarAlertasPlanos };
 const VALIDADE_MS = 60_000;
@@ -27,12 +29,26 @@ function consultar(usuario, hoje, forcar) {
   return cache.promessa;
 }
 
+// Avisos da última consulta completa por usuário: sobrevive à troca de tela.
+const ultimosAvisos = new Map();
+
+// Só o acesso a window.localStorage já pode lançar (armazenamento bloqueado).
+function armazenamento() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export default function NotificacoesSino() {
   const { usuario } = useAuth();
   const [dados, setDados] = useState(null);
   const [aberto, setAberto] = useState(false);
   const [abaPedida, setAbaPedida] = useState('todas');
   const [atualizando, setAtualizando] = useState(false);
+  const [balancando, setBalancando] = useState(false);
+  const [, setMarcacoes] = useState(0);
   const raiz = useRef(null);
   const botao = useRef(null);
   const painel = useRef(null);
@@ -48,7 +64,20 @@ export default function NotificacoesSino() {
     setAtualizando(true);
     const resultado = await consultar({ id: usuarioId, perfil }, relogioDoEstudio().hoje, forcar);
     if (numero !== consultaAtual.current) return;
-    setDados({ ...resultado, relogio: relogioDoEstudio() });
+    const relogio = relogioDoEstudio();
+    const avisos = montarNotificacoes(resultado, relogio.hoje, relogio.hora).grupos;
+    const chaveStorage = chaveDasVistas(usuarioId);
+    const vistas = lerVistas(armazenamento(), chaveStorage);
+    const podadas = podarVistas(vistas, avisos, resultado.falhas);
+    if (podadas.length !== vistas.length) gravarVistas(armazenamento(), chaveStorage, podadas);
+    // Consulta com falha parcial não conta: a volta dos dados não é aviso novo.
+    if (!resultado.falhas.length) {
+      const chave = `${usuarioId}|${perfil}`;
+      const atuais = chavesDosAvisos(avisos);
+      if (deveBalancarSino(ultimosAvisos.get(chave), atuais, podadas)) setBalancando(true);
+      ultimosAvisos.set(chave, atuais);
+    }
+    setDados({ ...resultado, relogio });
     setAtualizando(false);
   }, [usuarioId, perfil]);
 
@@ -91,7 +120,23 @@ export default function NotificacoesSino() {
   const { grupos, total } = dados
     ? montarNotificacoes(dados, dados.relogio.hoje, dados.relogio.hora)
     : { grupos: [], total: 0 };
-  const rotulo = !dados ? 'Notificações' : total === 0 ? 'Notificações: nenhum aviso' : `Notificações: ${total} ${total === 1 ? 'aviso' : 'avisos'}`;
+  const vistas = lerVistas(armazenamento(), chaveDasVistas(usuarioId));
+  const conjuntoVistas = new Set(vistas);
+  const naoVistas = contarNaoVistas(grupos, vistas);
+  const rotulo = !dados ? 'Notificações'
+    : total === 0 ? 'Notificações: nenhum aviso'
+      : naoVistas === 0 ? 'Notificações: nenhum aviso não visto'
+        : `Notificações: ${naoVistas} ${naoVistas === 1 ? 'aviso não visto' : 'avisos não vistos'}`;
+  const marcar = (chaves) => {
+    const chaveStorage = chaveDasVistas(usuarioId);
+    gravarVistas(armazenamento(), chaveStorage, marcarVistas(lerVistas(armazenamento(), chaveStorage), chaves));
+    setMarcacoes((n) => n + 1);
+  };
+  const marcarTodas = () => {
+    marcar(chavesDosAvisos(grupos));
+    // O botão some em seguida: o foco volta para o painel.
+    painel.current?.focus();
+  };
   // Sem dados não há perfil confirmado pela consulta: nenhuma aba é desenhada.
   const abas = dados ? montarAbas({ gestao: dados.gestao, grupos, falhas: dados.falhas }) : [];
   const abaAtiva = dados ? abaPermitida(abas, abaPedida) : '';
@@ -128,8 +173,8 @@ export default function NotificacoesSino() {
       onBlur={(evento) => { if (evento.relatedTarget && !evento.currentTarget.contains(evento.relatedTarget)) setAberto(false); }}
     >
       <button ref={botao} type="button" className="sino__botao" aria-label={rotulo} aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? painelId : undefined} onClick={alternar}>
-        <span aria-hidden="true" className="material-icons-outlined">notifications</span>
-        {total > 0 && <span className="sino__selo" aria-hidden="true">{total > 99 ? '99+' : total}</span>}
+        <span aria-hidden="true" className={`material-icons-outlined${balancando ? ' sino__balanco' : ''}`} onAnimationEnd={() => setBalancando(false)}>notifications</span>
+        {naoVistas > 0 && <span key={naoVistas} className="sino__selo" aria-hidden="true">{naoVistas > 99 ? '99+' : naoVistas}</span>}
       </button>
 
       {aberto && (
@@ -147,6 +192,13 @@ export default function NotificacoesSino() {
               <span aria-hidden="true" className="material-icons">close</span>
             </button>
           </div>
+
+          {naoVistas > 0 && (
+            <div className="sino__acoes">
+              <span>{naoVistas} {naoVistas === 1 ? 'não vista' : 'não vistas'}</span>
+              <button type="button" onClick={marcarTodas}>Marcar todas como vistas</button>
+            </div>
+          )}
 
           {abas.length > 0 && (
             <div className="sino__abas" role="tablist" aria-label="Categorias de notificações" onKeyDown={teclaNasAbas}>
@@ -182,9 +234,12 @@ export default function NotificacoesSino() {
               <section key={secao.id} className={`sino__grupo sino__grupo--${secao.id}`} aria-label={`${CATEGORIAS[secao.id].titulo}: ${secao.total}`}>
                 <h3>{CATEGORIAS[secao.id].titulo}</h3>
                 <ul>
-                  {secao.itens.map((item) => (
+                  {secao.itens.map((item) => {
+                    const visto = conjuntoVistas.has(chaveVista(item));
+                    return (
                     <li key={item.id}>
-                      <Link to={item.destino} className="sino__item" onClick={() => setAberto(false)}>
+                      <Link to={item.destino} className={`sino__item ${visto ? 'sino__item--visto' : 'sino__item--novo'}`} onClick={() => { marcar([chaveVista(item)]); setAberto(false); }}>
+                        {!visto && <span className="sino__ponto" role="img" aria-label="Não visto" />}
                         <span aria-hidden="true" className="sino__marca material-icons-outlined">{CATEGORIAS[secao.id].icone}</span>
                         <span className="sino__texto">
                           <span className="sino__linha"><strong>{item.titulo}</strong><span className="sino__meta">{item.meta}</span></span>
@@ -193,7 +248,8 @@ export default function NotificacoesSino() {
                         <span aria-hidden="true" className="sino__seta material-icons">chevron_right</span>
                       </Link>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 {secao.total > secao.itens.length && (
                   <button type="button" className="sino__ver-todos" onClick={() => selecionarAba(secao.id)}>

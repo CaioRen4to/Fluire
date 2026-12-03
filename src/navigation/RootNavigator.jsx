@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { useAuth } from '../hooks/useAuth';
 import { mensagemAcessoNegado, temAcesso } from '../services/authService';
 import Loading from '../components/Loading/Loading';
+import TransicaoDeTelas from '../components/TransicaoDeTelas/TransicaoDeTelas';
 import { authRoutes } from './AuthNavigator';
 import { appRoutes } from './AppNavigator';
 import ConsultorProvider from '../contexts/ConsultorProvider';
@@ -41,7 +42,9 @@ function RouteScreen({ Screen }) {
 export default function RootNavigator() {
   const { usuario } = useAuth();
   return (
-    <BrowserRouter>
+    /* Navegação síncrona: a View Transition precisa da tela nova já no DOM. */
+    <BrowserRouter useTransitions={false}>
+      <TransicaoDeTelas />
       <ConsultorProvider key={usuario?.id ?? 'visitante'} usuarioId={usuario?.id ?? 'visitante'}>
         <Routes>
           <Route path="/reagendar" element={<RouteScreen Screen={ReagendamentoAlunoScreen} />} />

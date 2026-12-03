@@ -1,6 +1,7 @@
 import { CAPACIDADE_MAXIMA_AULA } from '../../constants/agenda.js';
 import { resumoCapacidade } from '../../utils/agendaAulas.js';
 import './CardAula.css';
+import { fracaoLotacao } from '../../utils/movimento';
 
 export default function CardAula({
   aula,
@@ -106,6 +107,9 @@ export default function CardAula({
           <span className={`card-aula__alunos card-aula__alunos--ocupada ${ocupacao.lotada ? 'card-aula__alunos--lotada' : ''}`}>
             {ocupacao.texto}
             <small>{ocupacao.lotada ? 'Lotada' : `${ocupacao.vagas} ${ocupacao.vagas === 1 ? 'vaga' : 'vagas'}`}</small>
+            <span aria-hidden="true" className="card-aula__barra">
+              <span style={{ transform: `scaleX(${fracaoLotacao(ocupacao.total, ocupacao.capacidade)})` }} />
+            </span>
           </span>
         </div>
       </div>

@@ -389,7 +389,7 @@
   font-weight: var(--fw-semibold);
   color: var(--color-primary-dark);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-base) var(--ease-fluir), opacity var(--dur-base) var(--ease-fluir), background-color var(--dur-base) var(--ease-fluir), border-color var(--dur-base) var(--ease-fluir), color var(--dur-base) var(--ease-fluir), box-shadow var(--dur-base) var(--ease-fluir);
   box-shadow: var(--shadow-card-sm);
   white-space: nowrap;
 }
@@ -450,7 +450,7 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s;
+  transition: transform var(--dur-fast) ease, opacity var(--dur-fast) ease, background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .aulas-turno-mobile-pill__icon {
@@ -892,7 +892,7 @@
   background: rgba(236, 163, 29, 0.12);
   border: 1px solid rgba(236, 163, 29, 0.3);
   font-family: inherit;
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-base) var(--ease-fluir), opacity var(--dur-base) var(--ease-fluir), background-color var(--dur-base) var(--ease-fluir), border-color var(--dur-base) var(--ease-fluir), color var(--dur-base) var(--ease-fluir), box-shadow var(--dur-base) var(--ease-fluir);
 }
 
 .aulas-toolbar__chip--cap-btn:hover,
@@ -974,7 +974,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform var(--dur-fast) ease, opacity var(--dur-fast) ease, background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .aulas-cap-stepper__btn:hover:not(:disabled) {
@@ -1035,7 +1035,7 @@
   font-weight: var(--fw-bold);
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform var(--dur-fast) ease, opacity var(--dur-fast) ease, background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .aulas-cap-preset-btn:hover {
@@ -1115,3 +1115,13 @@
 @media (min-width: 860px) {
   .aulas-pipelines { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 }
+
+/* Troca de dia: slide curto na direção escolhida. */
+.aulas-troca { min-width: 0; }
+.aulas-troca--proximo { animation: diaProximo var(--dur-base) var(--ease-fluir) backwards; }
+.aulas-troca--anterior { animation: diaAnterior var(--dur-base) var(--ease-fluir) backwards; }
+.aulas-troca--proximo .fade-slide-up, .aulas-troca--anterior .fade-slide-up { animation: none; }
+.aulas-conteudo-scroll { overflow-x: clip; }
+@keyframes diaProximo { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes diaAnterior { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .aulas-troca--proximo, .aulas-troca--anterior { animation: none; } }

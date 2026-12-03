@@ -93,3 +93,28 @@
   .sino__seta { display: none; }
   .sino__meta { font-size: 12.5px; }
 }
+
+/* Balança uma vez quando chega aviso novo; o contador dá um pop; o painel abre a partir do sino. */
+.sino__balanco { animation: sinoBalanco calc(var(--dur-slow) * 2) ease 1; transform-origin: 50% 0; }
+@keyframes sinoBalanco { 20% { transform: rotate(16deg); } 40% { transform: rotate(-13deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+.sino__selo { animation: popMarcar var(--dur-base) var(--ease-fluir) 1; }
+.sino__painel { transform-origin: top right; animation: sinoAbre var(--dur-base) var(--ease-fluir) backwards; }
+@keyframes sinoAbre { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+/* No desktop o aviso de atualização é flutuante: sai da frente do painel aberto. */
+@media (min-width: 900px) { .app-layout:has(.sino__painel) .aviso-atualizacao { visibility: hidden; } }
+/* No celular o aviso empurra o cabeçalho: o painel desconta a altura dele. */
+@media (max-width: 899px) { .app-layout__main:has(> .aviso-atualizacao) .sino__painel { max-height: calc(100dvh - 180px); } }
+
+/* Vistas: o que é novo tem bolinha e destaque; o já visto fica mais discreto (sem perder contraste). */
+.sino__acoes { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 0 10px 4px 16px; background: var(--sino-topo); color: var(--color-text-secondary); font-size: 12.5px; }
+.sino__acoes button { min-height: 44px; margin-left: auto; padding: 0 10px; border-radius: 10px; color: var(--color-heading); font-size: 13px; font-weight: 700; cursor: pointer; }
+.sino__acoes button:hover { background: var(--color-card); }
+.sino__item { position: relative; }
+.sino__item--novo { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+.sino__ponto { position: absolute; top: 8px; left: 2px; width: 8px; height: 8px; border-radius: 999px; background: #8f2f22; }
+:root[data-theme='dark'] .sino__ponto { background: #f3bc4f; }
+.sino__item--visto .sino__linha strong, .sino__item--visto .sino__meta { font-weight: 500; color: var(--color-text-secondary); }
+.sino__item--visto .sino__marca { background: transparent; box-shadow: inset 0 0 0 1px var(--sino-borda); }
+@media (prefers-reduced-motion: reduce) {
+  .sino__balanco, .sino__selo, .sino__painel { animation: none; }
+}

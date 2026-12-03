@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import logoFluire from '../../assets/images/logo-fluire.png';
 import BotaoPrimario, { BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
+import ConfirmacaoSucesso from '../../components/ConfirmacaoSucesso/ConfirmacaoSucesso';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import api, { extrairErro } from '../../services/api';
 import { dataLocal } from '../../utils/dataAula';
@@ -226,10 +227,13 @@ export default function ReagendamentoAlunoScreen() {
             <p className="reagendamento__nota">Se quiser manter sua aula, não precisa fazer nada.</p>
           </main>
         ) : resultado ? (
-          <main className="reagendamento__estado reagendamento__painel">
-            <div className={`reagendamento__estado-icone ${resultado === 'reagendado' ? 'reagendamento__estado-icone--sucesso' : ''}`}>
-              <Icone nome={resultado === 'reagendado' ? 'check_circle' : 'event_available'} />
-            </div>
+          <main className="reagendamento__estado reagendamento__painel reagendamento__resultado">
+            {resultado === 'reagendado' ? (
+              // Só chega aqui depois da resposta de sucesso da API (ou na demonstração).
+              <ConfirmacaoSucesso decorativo />
+            ) : (
+              <div className="reagendamento__estado-icone"><Icone nome="event_available" /></div>
+            )}
             <h1 ref={resultadoRef} tabIndex={-1}>
               {resultado === 'reagendado'
                 ? (demonstracao ? 'Reagendamento simulado!' : 'Reagendamento confirmado!')
@@ -294,7 +298,7 @@ export default function ReagendamentoAlunoScreen() {
                   </div>
                 )}
 
-                <div className="reagendamento__datas" role="group" aria-label="Datas para reagendamento">
+                <div key={semana} className="reagendamento__datas" role="group" aria-label="Datas para reagendamento">
                   {datasVisiveis.map(data => (
                     <button
                       key={data}
@@ -318,6 +322,7 @@ export default function ReagendamentoAlunoScreen() {
                     <div><h2 id="escolher-horario-titulo">Escolha um horário</h2><p>{formatarData(dataSelecionada)}</p></div>
                   </div>
 
+                  <div key={dataSelecionada} className="reagendamento__troca-dia">
                   {aulasComVagas.length === 0 ? (
                     <div className="reagendamento__sem-vagas">
                       <Icone nome="event_busy" />
@@ -344,6 +349,7 @@ export default function ReagendamentoAlunoScreen() {
                       })}
                     </fieldset>
                   )}
+                  </div>
                 </div>
               </section>
             </main>
@@ -372,10 +378,12 @@ export default function ReagendamentoAlunoScreen() {
                 </div>
               }
             >
+              <div className="reagendamento__revisao">
               <p className="reagendamento__modal-texto">Confira a troca antes de confirmar.</p>
               <ResumoAula aula={dados.aulaAtual} titulo="De · sua aula atual" />
               <div className="reagendamento__troca"><Icone nome="arrow_downward" /></div>
               {aulaSelecionada && <ResumoAula aula={aulaSelecionada} titulo="Para · sua nova aula" destaque />}
+              </div>
               {erroConfirmacao && <p className="reagendamento__nota" role="alert">{erroConfirmacao}</p>}
               <p className="reagendamento__nota">
                 {demonstracao

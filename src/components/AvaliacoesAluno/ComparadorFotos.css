@@ -1,0 +1,14 @@
+.comparador { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-md); margin-bottom: var(--sp-md); }
+.comparador__painel { display: flex; flex-direction: column; align-items: center; gap: var(--sp-sm); width: 100%; animation: fadeIn var(--dur-base) var(--ease-fluir) both; }
+.comparador__seletores { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-sm); width: 100%; }
+.comparador__campo { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-body-sm); color: var(--color-text-secondary); }
+.comparador__campo select { min-height: 44px; width: 100%; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-text-primary); font: inherit; }
+/* pan-y: no toque, arrastar na horizontal move a divisória e na vertical continua rolando a página. */
+.comparador__moldura { position: relative; width: 100%; max-width: 420px; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-muted); touch-action: pan-y; user-select: none; cursor: ew-resize; }
+.comparador__moldura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.comparador__cima { background: var(--color-surface-muted); }
+.comparador__divisor { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--color-primary); outline: none; }
+.comparador__divisor .material-icons { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--color-primary); color: #2c2315; font-size: 20px; box-shadow: var(--shadow-elevated); }
+.comparador__divisor:focus-visible .material-icons { outline: 3px solid var(--color-text-primary); outline-offset: 2px; }
+.comparador__ajuda { font-size: var(--fs-body-sm); color: var(--color-text-secondary); }
+@media (prefers-reduced-motion: reduce) { .comparador__painel { animation: none; } }

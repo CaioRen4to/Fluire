@@ -14,6 +14,7 @@ import {
 } from '../../utils/financeiro.js';
 import { montarPlano } from '../../utils/planoAluno.js';
 import { avisoInicioAjustado, mensagemErroRenovacao } from '../../utils/pagamentos';
+import { AnelPlano } from './AnelPlano';
 import './PlanosAlunoModal.css';
 
 const SITUACOES = { ativo: 'Ativo', cancelado: 'Cancelado', encerrado: 'Encerrado', futuro: 'Agendado' };
@@ -194,6 +195,7 @@ export default function PlanosAlunoModal({ alunoId, alunoNome, onFechar, onAtual
                       <span className={`planos-aluno__status${vinculo.situacao === 'ativo' ? ' planos-aluno__status--ativo' : ''}`}>{SITUACOES[vinculo.situacao] || vinculo.situacao || 'Histórico'}</span>
                     </div>
                     <p className="planos-aluno__periodo">{formatarDataCivil(vinculo.inicio_em)} até {vinculo.fim_em ? formatarDataCivil(vinculo.fim_em) : 'prazo indeterminado'}</p>
+                    {vinculo.situacao === 'ativo' && <AnelPlano vinculo={vinculo} />}
                     <dl className="planos-aluno__detalhes">
                       <div><dt>Valor do ciclo</dt><dd>{formatarMoeda(vinculo.valor_ciclo)}</dd></div>
                       <div><dt>Vencimento</dt><dd>Dia {vinculo.dia_vencimento}</dd></div>

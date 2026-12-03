@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import BotaoPrimario, { BotaoOutline } from '../BotaoPrimario/BotaoPrimario';
 import { EstadoCarregando, EstadoErro } from '../EstadoVisual/EstadoVisual';
 import ModalFormulario from '../ModalFormulario/ModalFormulario';
+import ConfirmacaoSucesso from '../ConfirmacaoSucesso/ConfirmacaoSucesso';
+import { ESPERA_CHECK_MS } from '../../utils/movimento';
 import * as financeiroService from '../../services/financeiroService';
 import { formatarDataCivil, formatarMoeda, hojeEmSaoPaulo, mesDaDataCivil, rotuloMes } from '../../utils/financeiro';
 import {
@@ -47,8 +49,18 @@ export default function PagamentoModal({ alunoId, alunoNome, alunos = [], mensal
   const [etapa, setEtapa] = useState('formulario');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [sucesso, setSucesso] = useState('');
   const emEnvio = useRef(false);
   const consulta = useRef(0);
+  const montado = useRef(true);
+  const esperaCheck = useRef(null);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+      clearTimeout(esperaCheck.current);
+    };
+  }, []);
   // Uma chave por abertura e por operação: retentativas e duplo clique reenviam a mesma.
   const [chaves] = useState(() => ({ parcelas: gerarUuidV4(), renovacao: gerarUuidV4() }));
 
@@ -120,10 +132,15 @@ export default function PagamentoModal({ alunoId, alunoNome, alunos = [], mensal
     setErro('');
     try {
       const resultado = await operacao();
-      await onConcluido?.(resultado);
+      // A API confirmou (e a resposta foi conferida): só agora o check aparece.
+      setSucesso(resultado.mensagem);
+      const espera = new Promise((resolve) => { esperaCheck.current = setTimeout(resolve, ESPERA_CHECK_MS); });
+      await Promise.all([onConcluido?.(resultado), espera]);
       emEnvio.current = false;
-      onFechar();
+      // Desmontado no meio da espera (navegação): ninguém para fechar.
+      if (montado.current) onFechar();
     } catch (e) {
+      setSucesso('');
       setErro(resultadoIncerto(e) ? `${mensagemDeErro(e)} ${AVISO_INCERTO}` : mensagemDeErro(e));
       // Conflito: os dados mudaram no servidor. Atualiza o modal e a tela de trás.
       if (e.status === 409) {
@@ -187,8 +204,9 @@ export default function PagamentoModal({ alunoId, alunoNome, alunos = [], mensal
       aberto
       ocupado={salvando}
       onFechar={fechar}
-      rodape={rodape}
+      rodape={sucesso ? null : rodape}
     >
+      {sucesso ? <ConfirmacaoSucesso mensagem={sucesso} /> : (
       <div className="financeiro-form pagamento-modal">
         {alunoId == null && (
           <SelectFinanceiro label="Aluno" icone="person" value={escolhido} disabled={salvando} onChange={(evento) => trocarAluno(evento.target.value)}>
@@ -272,6 +290,7 @@ export default function PagamentoModal({ alunoId, alunoNome, alunos = [], mensal
           </div>
         )}
       </div>
+      )}
     </ModalFormulario>
   );
 }

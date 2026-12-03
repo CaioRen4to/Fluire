@@ -13,7 +13,9 @@
   font-size: var(--fs-title-md);
   font-weight: var(--fw-semibold);
   cursor: pointer;
-  transition: opacity 0.2s, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+  transition: opacity var(--dur-base), transform var(--dur-fast) var(--ease-fluir), box-shadow var(--dur-base);
   min-height: 52px;
   letter-spacing: 0.1px;
   box-shadow: 0 2px 8px rgba(236, 163, 29, 0.2);
@@ -49,13 +51,31 @@
   font-size: 20px;
 }
 
-.botao-primario__spinner {
-  width: 22px;
-  height: 22px;
-  border: 3px solid rgba(48, 44, 29, 0.25);
-  border-top-color: var(--color-text-primary);
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+.botao-primario__conteudo { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-sm); }
+
+/* Carregando: texto suavizado e uma barra fluindo na base do botão. */
+.botao-primario[aria-busy='true']:disabled { opacity: 0.85; cursor: progress; }
+.botao-primario[aria-busy='true'] .botao-primario__conteudo { opacity: 0.65; }
+.botao-primario__fluxo {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40%;
+  height: 4px;
+  border-radius: 4px;
+  background: currentColor;
+  animation: botaoFluxo calc(var(--dur-slow) * 3) ease-in-out infinite;
+}
+@keyframes botaoFluxo { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+.botao-primario--sucesso:disabled { opacity: 1; }
+.botao-primario--sucesso .botao-primario__conteudo { visibility: hidden; }
+.botao-primario__check { position: absolute; font-size: 28px; animation: botaoCheck var(--dur-base) var(--ease-fluir) both; }
+@keyframes botaoCheck { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .botao-primario__fluxo { width: 100%; animation: none !important; }
+  .botao-primario:active:not(:disabled) { transform: none; }
 }
 
 /* ===== Botão Texto ===== */

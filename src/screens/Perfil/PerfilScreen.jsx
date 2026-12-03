@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import AppLayout from '../../components/AppLayout/AppLayout';
+import ToastTemporizado from '../../components/Toast/ToastTemporizado';
 import { EstadoCarregando } from '../../components/EstadoVisual/EstadoVisual';
 import * as usuariosService from '../../services/usuariosService';
 import * as authService from '../../services/authService';
@@ -26,14 +27,6 @@ export default function PerfilScreen() {
   const [confirmaTxt, setConfirmaTxt] = useState('');
   const [excluindo, setExcluindo] = useState(false);
   const [erroExclusao, setErroExclusao] = useState('');
-
-  useEffect(() => {
-    if (!mensagemSucesso) return undefined;
-    const timer = setTimeout(() => {
-      setMensagemSucesso('');
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, [mensagemSucesso]);
 
   const usuarioAtual = usuario
     ? {
@@ -172,10 +165,10 @@ export default function PerfilScreen() {
   return (
     <AppLayout titulo="Meu Perfil">
       {mensagemSucesso && (
-        <div className="toast-sucesso" role="status" aria-live="polite">
+        <ToastTemporizado key={mensagemSucesso} duracao={4000} onFim={() => setMensagemSucesso('')} className="toast-sucesso">
           <span aria-hidden="true" className="material-icons-outlined toast-sucesso__icone">check_circle</span>
           <span className="toast-sucesso__texto">{mensagemSucesso}</span>
-        </div>
+        </ToastTemporizado>
       )}
 
       <div className="perfil-content">

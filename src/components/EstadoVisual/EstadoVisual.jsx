@@ -1,3 +1,4 @@
+import OndasVazio from './OndasVazio';
 import './EstadoVisual.css';
 
 export function EstadoCarregando({ mensagem = 'Carregando...' }) {
@@ -26,7 +27,7 @@ export function EstadoErro({ mensagem = 'Ocorreu um erro', onTentarNovamente }) 
 export function EstadoVazio({ titulo, subtitulo, icone = 'inbox', onAcao, textoAcao }) {
   return (
     <div className="estado-visual estado-vazio fade-slide-up">
-      <span aria-hidden="true" className="material-icons estado-icone">{icone}</span>
+      <OndasVazio icone={icone} />
       <p className="estado-titulo">{titulo}</p>
       {subtitulo && <p className="estado-subtitulo">{subtitulo}</p>}
       {onAcao && textoAcao && (

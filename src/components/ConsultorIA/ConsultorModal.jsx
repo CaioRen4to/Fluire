@@ -902,7 +902,7 @@ export default function ConsultorModal({
               ))}
             </div>
           )}
-          {enviando && <p className="consultor-pensando" role="status"><span aria-hidden="true" />A FluirIA está preparando uma resposta…</p>}
+          {enviando && <p className="consultor-pensando" role="status"><span aria-hidden="true" className="consultor-ondas"><i /><i /><i /></span>A FluirIA está preparando uma resposta…</p>}
           {proposta && (
             <form className="consultor-proposta" onSubmit={event => { event.preventDefault(); if (podeConfirmar) confirmar(); }}>
               <h3>
@@ -1382,12 +1382,13 @@ export default function ConsultorModal({
               {lendoImagem && <p className="consultor-status-pill" role="status">Lendo foto…</p>}
               {gravandoAudio && (
                 <p className="consultor-status-pill consultor-status-pill--gravando" role="status">
-                  <span className="consultor-ponto-gravacao" aria-hidden="true" />
+                  <span className="consultor-ondas consultor-ondas--voz" aria-hidden="true"><i /><i /><i /><i /><i /></span>
                   Ouvindo ({formatarDuracaoAudio(segundosAudio)}) — {segundosAudio > 6 ? 'Modo Whisper (áudio longo)' : 'Modo rápido ao vivo'} • encerra após 5s em silêncio
                 </p>
               )}
               {transcrevendoAudio && (
                 <p className="consultor-status-pill" role="status">
+                  <span className="consultor-ondas" aria-hidden="true"><i /><i /><i /></span>
                   Transcrevendo áudio com Whisper…
                 </p>
               )}

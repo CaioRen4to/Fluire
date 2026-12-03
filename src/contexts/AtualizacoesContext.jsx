@@ -1,22 +1,62 @@
-/* global __APP_VERSION__ */
+/* global __APP_VERSION__, __APP_BUILT_AT__ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useAuth } from '../hooks/useAuth';
 import { CHANGELOG } from '../data/changelog';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 import {
+  CHAVE_AVISO_DISPENSADO,
+  CHAVE_POS_ATUALIZACAO,
+  buildRemotaNova,
   chaveVersaoVista,
   filtrarHistoricoPorPerfil,
   gravarVersaoVista,
   lerVersaoVista,
-  podeSimularAtualizacao,
-  versaoRemotaMaisNova,
+  podeUsarControlesDevAtualizacao,
 } from '../utils/atualizacoes';
+import AtualizacaoOverlay from '../components/NovidadesModal/AtualizacaoOverlay';
 import { AtualizacoesContext } from './AtualizacoesState';
 
 // Injetada pelo vite.config.js a partir do package.json.
 const VERSAO_ATUAL = typeof __APP_VERSION__ === 'undefined' ? '0.0.0' : __APP_VERSION__;
+const BUILT_AT_ATUAL = typeof __APP_BUILT_AT__ === 'undefined' ? null : __APP_BUILT_AT__;
 const INTERVALO_VERIFICACAO_MS = 30 * 60 * 1000;
+// Se o service worker não assumir o controle, recarrega mesmo assim (a tela não fica presa).
+const ESPERA_RECARGA_MS = 4000;
+
+// Espera o service worker novo terminar de instalar, sem prender a tela.
+function esperarInstalacao(worker) {
+  if (!worker || worker.state !== 'installing') return Promise.resolve();
+  return new Promise((resolve) => {
+    const limite = setTimeout(resolve, ESPERA_RECARGA_MS);
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installing') return;
+      clearTimeout(limite);
+      resolve();
+    });
+  });
+}
+
+const ehBuildNova = (remota) => buildRemotaNova({
+  versaoAtual: VERSAO_ATUAL, builtAtAtual: BUILT_AT_ATUAL, remota, emProducao: import.meta.env.PROD,
+});
+
+function lerSessao(chave) {
+  try {
+    return window.sessionStorage.getItem(chave);
+  } catch {
+    return null;
+  }
+}
+
+function gravarSessao(chave, valor) {
+  try {
+    if (valor === null) window.sessionStorage.removeItem(chave);
+    else window.sessionStorage.setItem(chave, valor);
+  } catch {
+    // Sem sessionStorage (bloqueado): segue sem a flag.
+  }
+}
 
 export default function AtualizacoesProvider({ children }) {
   const { usuario } = useAuth();
@@ -34,11 +74,12 @@ export default function AtualizacoesProvider({ children }) {
   });
 
   const [aberto, setAberto] = useState(false);
-  const [versaoRemota, setVersaoRemota] = useState(null);
+  const [buildRemota, setBuildRemota] = useState(null);
   const [verificando, setVerificando] = useState(false);
   const [resultadoVerificacao, setResultadoVerificacao] = useState(null);
   const [simulada, setSimulada] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
+  const [avisoDispensado, setAvisoDispensado] = useState(() => lerSessao(CHAVE_AVISO_DISPENSADO) === '1');
 
   const perfil = usuario?.perfil;
   const chave = chaveVersaoVista(STORAGE_KEYS.VERSAO_VISTA, usuario?.id);
@@ -47,8 +88,8 @@ export default function AtualizacoesProvider({ children }) {
     () => historico.find((release) => release.versao === VERSAO_ATUAL) ?? null,
     [historico],
   );
-  const podeSimular = podeSimularAtualizacao({ emDesenvolvimento: import.meta.env.DEV, perfil });
-  const novaBuildRemota = versaoRemotaMaisNova(VERSAO_ATUAL, versaoRemota);
+  const podeSimular = podeUsarControlesDevAtualizacao({ isDev: import.meta.env.DEV });
+  const novaBuildRemota = ehBuildNova(buildRemota);
   const dispensadoSessaoRef = useRef(null);
   const atualizacaoDisponivel = precisaAtualizar || novaBuildRemota || (podeSimular && simulada);
 
@@ -58,9 +99,9 @@ export default function AtualizacoesProvider({ children }) {
       await registroRef.current?.update();
       const resposta = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!resposta.ok) throw new Error('version.json indisponível');
-      const { version } = await resposta.json();
-      setVersaoRemota(version);
-      const resultado = versaoRemotaMaisNova(VERSAO_ATUAL, version) ? 'disponivel' : 'atual';
+      const remota = await resposta.json();
+      setBuildRemota(remota);
+      const resultado = ehBuildNova(remota) ? 'disponivel' : 'atual';
       setResultadoVerificacao(resultado);
       return resultado;
     } catch {
@@ -84,27 +125,43 @@ export default function AtualizacoesProvider({ children }) {
     };
   }, [verificar]);
 
-  const atualizar = useCallback(async () => {
-    if (!precisaAtualizar && !novaBuildRemota) {
-      // Prévia (dev): sem build nova de verdade, só encerra o estado simulado.
-      setSimulada(false);
-      return;
+  // O clique só abre a animação; a atualização real roda quando ela termina.
+  const atualizar = useCallback(() => {
+    if (atualizacaoDisponivel) setAtualizando(true);
+  }, [atualizacaoDisponivel]);
+
+  const dispensarAviso = useCallback(() => {
+    setAvisoDispensado(true);
+    gravarSessao(CHAVE_AVISO_DISPENSADO, '1');
+  }, []);
+
+  // Ligar a prévia traz o aviso de volta, mesmo que tenha sido adiado.
+  const alternarSimulacao = useCallback(() => {
+    if (!simulada) {
+      setAvisoDispensado(false);
+      gravarSessao(CHAVE_AVISO_DISPENSADO, null);
     }
-    setAtualizando(true);
+    setSimulada(!simulada);
+  }, [simulada]);
+
+  const aplicarAtualizacao = useCallback(async () => {
+    gravarSessao(CHAVE_POS_ATUALIZACAO, '1');
+    gravarSessao(CHAVE_AVISO_DISPENSADO, null);
     try {
-      if (precisaAtualizar) {
-        await updateServiceWorker(true);
-      } else {
+      if (!precisaAtualizar && novaBuildRemota) {
         await registroRef.current?.update();
-        if (registroRef.current?.waiting) {
-          await updateServiceWorker(true);
-          return;
-        }
-        window.location.reload();
+        await esperarInstalacao(registroRef.current?.installing);
       }
-    } finally {
-      setAtualizando(false);
+      if (precisaAtualizar || (novaBuildRemota && registroRef.current?.waiting)) {
+        await updateServiceWorker(true);
+        setTimeout(() => window.location.reload(), ESPERA_RECARGA_MS);
+        return;
+      }
+    } catch {
+      // Falha no service worker: a recarga abaixo busca a build nova.
     }
+    // Também é o fim da prévia (dev), que recarrega como o fluxo real.
+    window.location.reload();
   }, [precisaAtualizar, novaBuildRemota, updateServiceWorker]);
 
   const abrir = useCallback(() => setAberto(true), []);
@@ -131,13 +188,26 @@ export default function AtualizacoesProvider({ children }) {
     atualizacaoDisponivel,
     atualizando,
     atualizar,
+    avisoDispensado,
+    dispensarAviso,
     verificar,
     verificando,
     resultadoVerificacao,
     podeSimular,
     simulada,
-    alternarSimulacao: () => setSimulada((atual) => !atual),
-  }), [historico, releaseAtual, aberto, abrir, fechar, lerVista, atualizacaoDisponivel, atualizando, atualizar, verificar, verificando, resultadoVerificacao, podeSimular, simulada]);
+    alternarSimulacao,
+  }), [historico, releaseAtual, aberto, abrir, fechar, lerVista, atualizacaoDisponivel, atualizando, atualizar, avisoDispensado, dispensarAviso, verificar, verificando, resultadoVerificacao, podeSimular, simulada, alternarSimulacao]);
 
-  return <AtualizacoesContext.Provider value={valor}>{children}</AtualizacoesContext.Provider>;
+  return (
+    <AtualizacoesContext.Provider value={valor}>
+      {children}
+      {atualizando && (
+        <AtualizacaoOverlay
+          versaoAtual={VERSAO_ATUAL}
+          versaoNova={novaBuildRemota && buildRemota.version !== VERSAO_ATUAL ? buildRemota.version : null}
+          onConcluir={aplicarAtualizacao}
+        />
+      )}
+    </AtualizacoesContext.Provider>
+  );
 }

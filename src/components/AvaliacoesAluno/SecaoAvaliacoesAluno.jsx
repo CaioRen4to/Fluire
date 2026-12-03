@@ -4,6 +4,8 @@ import ModalFormulario from '../ModalFormulario/ModalFormulario';
 import BotaoPrimario, { BotaoOutline, BotaoTexto } from '../BotaoPrimario/BotaoPrimario';
 import * as avaliacoesService from '../../services/avaliacoesService';
 import { formatarDataSimples, hojeISO } from '../../utils';
+import ComparadorFotos from './ComparadorFotos';
+import OndasVazio from '../EstadoVisual/OndasVazio';
 import './SecaoAvaliacoesAluno.css';
 
 function criarEstadoInicialFormulario(avaliacao = null) {
@@ -119,7 +121,7 @@ export default function SecaoAvaliacoesAluno({ alunoId, alunoNome }) {
           : Promise.resolve(null),
       ]);
 
-      if (!ativo) return;
+      // Guarda mesmo que o efeito já tenha sido limpo: marcar "carregando" o reexecuta, e o dado é por avaliação.
       setImagensCache((prev) => ({
         ...prev,
         [avId]: {
@@ -316,7 +318,7 @@ export default function SecaoAvaliacoesAluno({ alunoId, alunoNome }) {
         </div>
       ) : avaliacoes.length === 0 ? (
         <div className="secao-avaliacoes__vazio">
-          <span aria-hidden="true" className="material-icons-outlined">photo_camera</span>
+          <OndasVazio icone="photo_camera" />
           <p>Nenhuma ficha de avaliação registrada para {alunoNome || 'este aluno'}.</p>
           <small>
             Inicie a ficha com a foto do <strong>&ldquo;Antes&rdquo;</strong> e adicione a foto do{' '}
@@ -347,6 +349,8 @@ export default function SecaoAvaliacoesAluno({ alunoId, alunoNome }) {
 
           {avaliacaoSelecionada && (
             <div className="secao-avaliacoes__painel">
+              <ComparadorFotos avaliacoes={avaliacoes} alunoNome={alunoNome} />
+
               {/* Painel Visual Antes x Depois */}
               <div className="secao-avaliacoes__comparador">
                 <div className="secao-avaliacoes__foto-card">

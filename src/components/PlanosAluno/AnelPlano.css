@@ -1,0 +1,10 @@
+.anel-plano { display: flex; align-items: center; gap: var(--sp-md); margin-top: var(--sp-md); }
+.anel-plano__grafico { position: relative; display: grid; place-items: center; width: 64px; height: 64px; flex-shrink: 0; }
+.anel-plano__grafico svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 5; }
+.anel-plano__grafico circle { stroke: var(--color-border); }
+.anel-plano__grafico .anel-plano__avanco { stroke: var(--color-primary); stroke-linecap: round; stroke-dasharray: 100; animation: anelEnche var(--dur-slow) var(--ease-fluir) backwards; }
+.anel-plano__grafico strong { position: relative; font-size: 13px; font-variant-numeric: tabular-nums; }
+.anel-plano p { display: flex; flex-direction: column; margin: 0; font-size: var(--fs-body-sm); color: var(--color-text-secondary); }
+.anel-plano p strong { color: var(--color-text-primary); font-size: var(--fs-body-md); }
+@keyframes anelEnche { from { stroke-dashoffset: 100; } }
+@media (prefers-reduced-motion: reduce) { .anel-plano__grafico .anel-plano__avanco { animation: none; } }

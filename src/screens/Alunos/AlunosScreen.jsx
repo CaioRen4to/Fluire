@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import CardAluno from '../../components/CardAluno/CardAluno';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import BotaoPrimario from '../../components/BotaoPrimario/BotaoPrimario';
@@ -191,7 +192,7 @@ export default function AlunosScreen() {
   };
 
   const conteudo = () => {
-    if (estado === 'carregando') return <EstadoCarregando mensagem="Carregando alunos..." />;
+    if (estado === 'carregando') return <Esqueleto tipo="alunos" mensagem="Carregando alunos..." />;
     if (estado === 'erro') return <EstadoErro mensagem={erro} onTentarNovamente={recarregar} />;
     if (estado === 'vazio') return <EstadoVazio titulo="Nenhum aluno cadastrado" subtitulo="Cadastre o primeiro aluno para começar" onAcao={abrirModal} textoAcao="Novo aluno" />;
     if (filtrados.length === 0) return <EstadoVazio titulo="Nenhum resultado" subtitulo="Tente buscar por outro nome, e-mail ou telefone" icone="search_off" />;

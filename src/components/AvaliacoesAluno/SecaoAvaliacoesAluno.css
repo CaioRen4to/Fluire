@@ -75,7 +75,7 @@
   color: var(--color-text-secondary);
 }
 
-.secao-avaliacoes__vazio .material-icons-outlined {
+.secao-avaliacoes__vazio > .material-icons-outlined {
   font-size: 38px;
   color: var(--color-primary);
   opacity: 0.75;

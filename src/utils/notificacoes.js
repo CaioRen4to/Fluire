@@ -2,6 +2,7 @@
 import { centavosDe, formatarCentavos, formatarDataCivil } from './financeiro.js';
 import { podeGerirPlanos } from './planoAluno.js';
 import { rotaAgenda, rotaDetalheAula } from './agendaAulas.js';
+import { STORAGE_KEYS } from '../constants/storageKeys.js';
 
 const DESTINO_MENSALIDADES = '/financeiro?aba=mensalidades';
 const dia = (valor) => String(valor || '').slice(0, 10);
@@ -78,6 +79,8 @@ function avisosDeAula(aulas, hoje, hora) {
     .sort((a, b) => String(a.horarioInicio).localeCompare(String(b.horarioInicio)))
     .map((aula) => ({
       id: `aula-${aula.id}-${aula.horarioInicio}`,
+      // A mesma turma em outro dia é um aviso novo.
+      chaveVista: `aula-${aula.id}-${aula.horarioInicio}@${hoje}`,
       titulo: aula.nome || 'Aula',
       meta: String(aula.horarioInicio).slice(0, 5),
       detalhe: `${aula.horarioInicio?.slice(0, 5) <= hora ? 'Em andamento' : 'Hoje'}${aula.horarioFim ? ` · até ${aula.horarioFim.slice(0, 5)}` : ''}`,
@@ -146,4 +149,45 @@ export function rodapeDaAba(abaId, gestao, hoje) {
   if (gestao !== true || abaId === 'aulas') return { rotulo: 'Ver Agenda de hoje', destino: rotaAgenda(hoje) };
   if (abaId === 'atrasos' || abaId === 'planos') return { rotulo: 'Abrir Mensalidades', destino: DESTINO_MENSALIDADES };
   return { rotulo: 'Ir para Financeiro', destino: '/financeiro' };
+}
+
+// ===== Avisos já vistos (só neste aparelho, por usuário) =====
+export const chaveVista = (item) => item.chaveVista || item.id;
+export const chaveDasVistas = (usuarioId) => `${STORAGE_KEYS.SINO_VISTAS}:${usuarioId ?? 'anonimo'}`;
+export const chavesDosAvisos = (grupos = []) => grupos.flatMap((grupo) => grupo.itens.map(chaveVista));
+export const contarNaoVistas = (grupos, vistas = []) => {
+  const conjunto = new Set(vistas);
+  return chavesDosAvisos(grupos).filter((chave) => !conjunto.has(chave)).length;
+};
+export const marcarVistas = (vistas = [], novas = []) => [...new Set([...vistas, ...novas])];
+
+// Prefixo da chave -> consulta de carregarAvisos que a alimenta.
+const FONTE_DO_PREFIXO = { atraso: 'mensalidades', plano: 'alertas', aula: 'aulas' };
+
+/** Esquece o que saiu da lista. Consulta que falhou não apaga nada: a ausência não é confiável. */
+export function podarVistas(vistas = [], grupos = [], falhas = []) {
+  const atuais = new Set(chavesDosAvisos(grupos));
+  return vistas.filter((chave) => atuais.has(chave) || falhas.includes(FONTE_DO_PREFIXO[chave.split('-')[0]]));
+}
+
+// Se o storage falhar (modo privado, cota cheia), o estado vale em memória durante a sessão.
+const vistasEmMemoria = new Map();
+
+export function lerVistas(storage, chave) {
+  if (vistasEmMemoria.has(chave)) return vistasEmMemoria.get(chave);
+  try {
+    const lista = JSON.parse(storage?.getItem(chave) ?? '[]');
+    return Array.isArray(lista) ? lista.filter((item) => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function gravarVistas(storage, chave, vistas) {
+  try {
+    storage.setItem(chave, JSON.stringify(vistas));
+    vistasEmMemoria.delete(chave);
+  } catch {
+    vistasEmMemoria.set(chave, vistas);
+  }
 }

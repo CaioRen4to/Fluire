@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
+import ToastTemporizado from '../../components/Toast/ToastTemporizado';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import * as aulasService from '../../services/aulasService';
@@ -41,6 +42,8 @@ export default function FrequenciaScreen() {
   const [salvandoGeral, setSalvandoGeral] = useState(false);
   const [salvoComSucesso, setSalvoComSucesso] = useState(false);
   const [snack, setSnack] = useState(null);
+  // Última marcação feita pela pessoa: só ela anima (dados carregados não).
+  const [ultimaMarcacao, setUltimaMarcacao] = useState(null);
   const [modalResetAberto, setModalResetAberto] = useState(false);
 
   const dataParam = dataDoParametro(searchParams.get('data'));
@@ -114,14 +117,6 @@ export default function FrequenciaScreen() {
     carregar();
   };
 
-  // Auto-limpeza do toast
-  useEffect(() => {
-    if (snack) {
-      const t = setTimeout(() => setSnack(null), 3000);
-      return () => clearTimeout(t);
-    }
-  }, [snack]);
-
   // Limpa feedback de sucesso após delay
   useEffect(() => {
     if (salvoComSucesso) {
@@ -134,6 +129,7 @@ export default function FrequenciaScreen() {
   const toggleStatusAluno = (alunoId, novoStatus) => {
     if (salvandoGeral) return;
     const key = String(alunoId);
+    setUltimaMarcacao({ id: key, status: novoStatus });
     setFrequenciasTemporarias((prev) => {
       const atual = prev[key];
       // Se clicar no mesmo status já ativo, desmarca para pending (undefined)
@@ -415,13 +411,13 @@ export default function FrequenciaScreen() {
               <div className="freq-summary-counters">
                 <div className="freq-stat-pill freq-stat-pill--presente" title="Alunos presentes">
                   <span aria-hidden="true" className="freq-stat-dot freq-stat-dot--presente" />
-                  <span className="freq-stat-num">{resumo.presentes}</span>
+                  <span key={resumo.presentes} className="freq-stat-num">{resumo.presentes}</span>
                   <span className="freq-stat-label">presentes</span>
                 </div>
 
                 <div className="freq-stat-pill freq-stat-pill--falta" title="Alunos ausentes">
                   <span aria-hidden="true" className="freq-stat-dot freq-stat-dot--falta" />
-                  <span className="freq-stat-num">{resumo.ausentes}</span>
+                  <span key={resumo.ausentes} className="freq-stat-num">{resumo.ausentes}</span>
                   <span className="freq-stat-label">faltas</span>
                 </div>
 
@@ -430,7 +426,7 @@ export default function FrequenciaScreen() {
                   title="Alunos pendentes de marcação"
                 >
                   <span aria-hidden="true" className="freq-stat-dot freq-stat-dot--pendente" />
-                  <span className="freq-stat-num">{resumo.pendentes}</span>
+                  <span key={resumo.pendentes} className="freq-stat-num">{resumo.pendentes}</span>
                   <span className="freq-stat-label">pendentes</span>
                 </div>
               </div>
@@ -541,7 +537,7 @@ export default function FrequenciaScreen() {
                         >
                           <button
                             type="button"
-                            className={`freq-segment-btn freq-segment-btn--presente ${status === 1 ? 'freq-segment-btn--active' : ''}`}
+                            className={`freq-segment-btn freq-segment-btn--presente ${status === 1 ? 'freq-segment-btn--active' : ''} ${status === 1 && ultimaMarcacao?.id === id && ultimaMarcacao.status === 1 ? 'freq-segment-btn--pop' : ''}`}
                             onClick={() => toggleStatusAluno(id, 1)}
                             disabled={salvandoGeral}
                             aria-pressed={status === 1}
@@ -555,7 +551,7 @@ export default function FrequenciaScreen() {
 
                           <button
                             type="button"
-                            className={`freq-segment-btn freq-segment-btn--falta ${status === 0 ? 'freq-segment-btn--active' : ''}`}
+                            className={`freq-segment-btn freq-segment-btn--falta ${status === 0 ? 'freq-segment-btn--active' : ''} ${status === 0 && ultimaMarcacao?.id === id && ultimaMarcacao.status === 0 ? 'freq-segment-btn--balanco' : ''}`}
                             onClick={() => toggleStatusAluno(id, 0)}
                             disabled={salvandoGeral}
                             aria-pressed={status === 0}
@@ -676,16 +672,17 @@ export default function FrequenciaScreen() {
 
       {/* Toast Flutuante com feedback de estados */}
       {snack && (
-        <div
+        <ToastTemporizado
+          key={`${snack.tipo}-${snack.texto}`}
+          duracao={3000}
+          onFim={() => setSnack(null)}
           className={`freq-toast freq-toast--${snack.tipo || 'info'} freq-toast--no-nav`}
-          role="status"
-          aria-live="polite"
         >
           <span aria-hidden="true" className="material-icons">
             {snack.tipo === 'sucesso' ? 'check_circle' : snack.tipo === 'erro' ? 'error_outline' : 'info'}
           </span>
           <span>{snack.texto}</span>
-        </div>
+        </ToastTemporizado>
       )}
     </AppLayout>
   );

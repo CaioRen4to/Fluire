@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test tests/apiUrl.test.mjs tests/dataAula.test.mjs tests/historicoRegistros.test.mjs tests/situacaoFinanceira.test.mjs tests/dashboardDiario.test.mjs tests/financeiro.test.mjs tests/agendaAulas.test.mjs tests/frequenciaUtils.test.mjs tests/avaliacoesService.test.mjs tests/consultor.test.mjs tests/perfis.test.mjs tests/planoAluno.test.mjs tests/pagamentos.test.mjs tests/adiantamento.test.mjs tests/notificacoes.test.mjs tests/atualizacoes.test.mjs",
+    "test": "node --test tests/apiUrl.test.mjs tests/dataAula.test.mjs tests/historicoRegistros.test.mjs tests/situacaoFinanceira.test.mjs tests/dashboardDiario.test.mjs tests/financeiro.test.mjs tests/agendaAulas.test.mjs tests/frequenciaUtils.test.mjs tests/avaliacoesService.test.mjs tests/consultor.test.mjs tests/perfis.test.mjs tests/planoAluno.test.mjs tests/pagamentos.test.mjs tests/adiantamento.test.mjs tests/notificacoes.test.mjs tests/atualizacoes.test.mjs tests/movimento.test.mjs tests/polimento.test.mjs",
     "test:auditoria": "node --test tests/historicoRegistros.test.mjs",
     "preview": "vite preview"
   },

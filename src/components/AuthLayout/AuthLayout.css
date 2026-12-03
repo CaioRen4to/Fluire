@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: slideInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slideInUp var(--dur-slow) var(--ease-fluir) both;
 }
 
 .auth-layout__logo {
@@ -32,10 +32,11 @@
   justify-content: center;
 }
 
-/* Animação pulse suave na logo ao carregar — sem distorcer */
-@keyframes logoPulse {
-  0%   { opacity: 0; transform: scale(0.9); }
-  60%  { opacity: 1; transform: scale(1.04); }
+/* "Respiro" da logo: uma vez só, na entrada. */
+@keyframes logoRespiro {
+  0%   { opacity: 0; transform: scale(1); }
+  25%  { opacity: 1; transform: scale(1); }
+  60%  { transform: scale(1.03); }
   100% { opacity: 1; transform: scale(1); }
 }
 
@@ -43,7 +44,17 @@
   width: 100%;
   height: auto;
   object-fit: contain;
-  animation: logoPulse 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  animation: logoRespiro calc(var(--dur-slow) * 4) ease-in-out both;
+}
+
+/* Brilho dourado único no botão ao entrar. */
+@keyframes botaoBrilho {
+  50% { box-shadow: 0 0 0 4px rgba(236, 163, 29, 0.22), 0 0 22px rgba(236, 163, 29, 0.55); }
+}
+.auth-layout__form .botao-primario:not(:disabled) { animation: botaoBrilho calc(var(--dur-slow) * 2) ease-in-out var(--dur-slow) 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-layout__card, .auth-layout__logo-img, .auth-layout__form .botao-primario:not(:disabled) { animation: none; }
 }
 
 .auth-layout__titulo {

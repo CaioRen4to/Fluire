@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import useOverlay from '../../hooks/useOverlay';
+import animarSaida from '../../utils/animarSaida';
 import './ModalFormulario.css';
 
 /**
@@ -17,6 +18,12 @@ export default function ModalFormulario({ titulo, aberto, onFechar, children, ro
   const titleId = useId();
   const fechar = () => { if (!ocupado) onFechar(); };
   const ref = useOverlay(aberto, fechar);
+
+  useLayoutEffect(() => {
+    if (!aberto) return undefined;
+    const overlay = ref.current?.parentElement;
+    return () => animarSaida(overlay);
+  }, [aberto, ref]);
 
   if (!aberto) return null;
 

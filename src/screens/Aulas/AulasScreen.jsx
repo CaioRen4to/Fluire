@@ -2,7 +2,9 @@ import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import AppLayout from '../../components/AppLayout/AppLayout';
-import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
+import { EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
+import OndasVazio from '../../components/EstadoVisual/OndasVazio';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
 import BotaoPrimario, { BotaoOutline } from '../../components/BotaoPrimario/BotaoPrimario';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
@@ -28,6 +30,7 @@ import {
 } from '../../constants/agenda.js';
 import { montarAgendaDoDia, rotaDetalheAula, rotaFrequenciaAula, validarFormularioTurma } from '../../utils/agendaAulas.js';
 import './AulasScreen.css';
+import { direcaoDoDia } from '../../utils/movimento';
 
 const DIAS = [
   { nome: 'Segunda', dia: 'Seg' },
@@ -74,6 +77,12 @@ export default function AulasScreen() {
   }, [dataParam]);
 
   const selectedDateISO = useMemo(() => formatarDataISO(selectedDate), [selectedDate]);
+  const [diaVisto, setDiaVisto] = useState(selectedDateISO);
+  const [direcaoDia, setDirecaoDia] = useState('');
+  if (diaVisto !== selectedDateISO) {
+    setDiaVisto(selectedDateISO);
+    setDirecaoDia(direcaoDoDia(diaVisto, selectedDateISO));
+  }
 
   const atualizarData = (novaData) => {
     const iso = formatarDataISO(novaData);
@@ -651,7 +660,7 @@ export default function AulasScreen() {
 
       {/* ── Grade de Pipelines: Manhã, Tarde e Noite Lado a Lado ── */}
       <div className="aulas-conteudo-scroll">
-        {estado === 'carregando' && <EstadoCarregando mensagem="Carregando horários da agenda..." />}
+        {estado === 'carregando' && <Esqueleto tipo="aulas" mensagem="Carregando horários da agenda..." />}
         {estado === 'erro' && <EstadoErro mensagem={erro} onTentarNovamente={recarregar} />}
 
         {estado === 'sucesso' && !temAlgumaOcorrenciaNaBusca && termoBusca && (
@@ -664,7 +673,7 @@ export default function AulasScreen() {
         )}
 
         {estado === 'sucesso' && (temAlgumaOcorrenciaNaBusca || !termoBusca) && (
-          <>
+          <div key={selectedDateISO} className={direcaoDia ? `aulas-troca aulas-troca--${direcaoDia}` : undefined}>
             <div className="aulas-pipelines">
               {PERIODOS_AGENDA.map((periodo) => {
                 const visivelMobile = periodoFiltroMobile === 'todos' || periodoFiltroMobile === periodo.id;
@@ -707,6 +716,7 @@ export default function AulasScreen() {
                     <div className="aulas-pipeline__cards">
                       {termoBusca && !temMatchNoPeriodo ? (
                         <div className="aulas-pipeline__vazio">
+                          <OndasVazio icone="event_busy" />
                           <span>Sem turmas neste turno para a busca</span>
                         </div>
                       ) : (
@@ -773,7 +783,7 @@ export default function AulasScreen() {
                 </div>
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
 

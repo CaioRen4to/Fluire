@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import useInitialLoad from '../../hooks/useInitialLoad';
 import { useAuth } from '../../hooks/useAuth';
 import AppLayout from '../../components/AppLayout/AppLayout';
-import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
+import { EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
+import Esqueleto from '../../components/Esqueleto/Esqueleto';
+import NumeroAnimado from '../../components/NumeroAnimado/NumeroAnimado';
 import { buscarPainelDiario } from '../../services/dashboardDiarioService';
 import { relogioDoEstudio, montarAgenda, frequenciaDaSemana, vencidasDoMes } from '../../utils/dashboardDiario.js';
 import { formatarDataAula } from '../../utils/dataAula.js';
@@ -13,6 +15,8 @@ import './DashboardScreen.css';
 const moeda = (valor) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorEmCentavos(valor) / 100);
 const STATUS = { agendada: 'Agendada', andamento: 'Em andamento', encerrada: 'Encerrada', 'sem-horario': 'Horário a definir' };
 function Icone({ children }) { return <span aria-hidden="true" className="material-icons-outlined">{children}</span>; }
+const contado = (valor, formatar) => (valor == null ? '—' : <NumeroAnimado valor={valor} formatar={formatar} />);
+const centavosEmMoeda = (centavos) => moeda(centavos / 100);
 
 function DashboardProfessor({ usuario, dados, relogio, atualizado, recarregar, expandido, setExpandido, dataTexto, saudacao }) {
   const agenda = montarAgenda(dados, relogio.hoje, relogio.hora);
@@ -40,9 +44,9 @@ function DashboardProfessor({ usuario, dados, relogio, atualizado, recarregar, e
         </header>
 
         <div className="diario-resumo" aria-label="Resumo de hoje">
-          <div><Icone>event_note</Icone><strong>{agenda?.length ?? '—'}</strong><span>Aulas hoje</span></div>
-          <div><Icone>groups</Icone><strong>{previstos ?? '—'}</strong><span>Alunos previstos</span></div>
-          <div><Icone>fact_check</Icone><strong>{pendentes ?? '—'}</strong><span>Chamadas pendentes</span></div>
+          <div><Icone>event_note</Icone><strong>{contado(agenda?.length)}</strong><span>Aulas hoje</span></div>
+          <div><Icone>groups</Icone><strong>{contado(previstos)}</strong><span>Alunos previstos</span></div>
+          <div><Icone>fact_check</Icone><strong>{contado(pendentes)}</strong><span>Chamadas pendentes</span></div>
         </div>
 
         <div className="diario-colunas">
@@ -123,7 +127,7 @@ function DashboardProfessor({ usuario, dados, relogio, atualizado, recarregar, e
               ) : (
                 <>
                   <div className="diario-presenca">
-                    <strong>{semana.percentual}%</strong>
+                    <strong>{contado(semana.percentual, (n) => `${n}%`)}</strong>
                     <span>de presença nas chamadas registradas<small>{semana.presencas} presenças · {semana.faltas} faltas</small></span>
                   </div>
                   <div className="diario-progresso" role="progressbar" aria-label="Presença na semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={semana.percentual}>
@@ -217,7 +221,7 @@ export default function DashboardScreen() {
   const recarregar = () => { setErro(false); setTentativa((valor) => valor + 1); };
 
   if (erro) return <AppLayout titulo="Inicial"><EstadoErro mensagem="Não foi possível atualizar o painel." onTentarNovamente={recarregar} /></AppLayout>;
-  if (!dados || dados.tentativa !== tentativa || dados.referencia !== relogio.hoje) return <AppLayout titulo="Inicial"><EstadoCarregando mensagem="Preparando o seu dia..." /></AppLayout>;
+  if (!dados || dados.tentativa !== tentativa || dados.referencia !== relogio.hoje) return <AppLayout titulo="Inicial"><Esqueleto tipo="painel" mensagem="Preparando o seu dia..." /></AppLayout>;
   if (!dados.aulas && !dados.financeiro && !dados.alunos && !dados.frequencias) return <AppLayout titulo="Inicial"><EstadoErro mensagem="Os dados do estúdio estão indisponíveis agora." onTentarNovamente={recarregar} /></AppLayout>;
 
   const dataTexto = new Date(relogio.hoje + 'T12:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
@@ -257,9 +261,9 @@ export default function DashboardScreen() {
       </header>
 
       <div className="diario-resumo" aria-label="Resumo de hoje">
-        <div><Icone>event_note</Icone><strong>{agenda?.length ?? '—'}</strong><span>Aulas hoje</span></div>
-        <div><Icone>groups</Icone><strong>{previstos ?? '—'}</strong><span>Alunos previstos</span></div>
-        <div><Icone>fact_check</Icone><strong>{pendentes ?? '—'}</strong><span>Chamadas pendentes</span></div>
+        <div><Icone>event_note</Icone><strong>{contado(agenda?.length)}</strong><span>Aulas hoje</span></div>
+        <div><Icone>groups</Icone><strong>{contado(previstos)}</strong><span>Alunos previstos</span></div>
+        <div><Icone>fact_check</Icone><strong>{contado(pendentes)}</strong><span>Chamadas pendentes</span></div>
       </div>
 
       <div className="diario-colunas">
@@ -283,7 +287,7 @@ export default function DashboardScreen() {
         <div className="diario-lateral">
           <section className="diario-painel diario-financeiro" aria-labelledby="diario-financeiro-titulo">
             <header className="diario-titulo"><div><span className="diario-sobretitulo">{mesTexto}</span><h2 id="diario-financeiro-titulo">Financeiro do mês</h2></div><Icone>account_balance_wallet</Icone></header>
-            {financeiro ? <><div className="diario-saldo"><span>Saldo realizado no mês</span><strong className={valorEmCentavos(financeiro.saldo_realizado) < 0 ? 'diario-negativo' : ''}>{moeda(financeiro.saldo_realizado)}</strong></div><dl className="diario-fluxo"><div><dt>Entradas recebidas</dt><dd>{moeda(financeiro.entradas_realizadas)}</dd></div><div><dt>Saídas pagas</dt><dd>{moeda(financeiro.saidas_realizadas)}</dd></div></dl></> : <p className="diario-indisponivel" role="status">Resumo financeiro indisponível. Tente atualizar.</p>}
+            {financeiro ? <><div className="diario-saldo"><span>Saldo realizado no mês</span><strong className={valorEmCentavos(financeiro.saldo_realizado) < 0 ? 'diario-negativo' : ''}>{contado(valorEmCentavos(financeiro.saldo_realizado), centavosEmMoeda)}</strong></div><dl className="diario-fluxo"><div><dt>Entradas recebidas</dt><dd>{contado(valorEmCentavos(financeiro.entradas_realizadas), centavosEmMoeda)}</dd></div><div><dt>Saídas pagas</dt><dd>{contado(valorEmCentavos(financeiro.saidas_realizadas), centavosEmMoeda)}</dd></div></dl></> : <p className="diario-indisponivel" role="status">Resumo financeiro indisponível. Tente atualizar.</p>}
             {vencidas ? <div className={'diario-cobranca' + (vencidas.alunos ? ' diario-cobranca--atencao' : '')}><Icone>{vencidas.alunos ? 'receipt_long' : 'check_circle'}</Icone><div><strong>{vencidas.alunos ? vencidas.alunos + (vencidas.alunos === 1 ? ' aluno com mensalidade vencida' : ' alunos com mensalidades vencidas') : 'Nenhuma mensalidade vencida'}</strong><span>{vencidas.alunos ? moeda(vencidas.saldo / 100) + ' em atraso · competência deste mês' : 'Entre as mensalidades deste mês'}</span></div></div> : <p className="diario-indisponivel">Não foi possível consultar as mensalidades.</p>}
             <Link className="diario-link-acao" to="/financeiro">Consultar financeiro<Icone>arrow_forward</Icone></Link>
           </section>
@@ -291,7 +295,7 @@ export default function DashboardScreen() {
           <section className="diario-painel" aria-labelledby="diario-frequencia-titulo">
             <header className="diario-titulo"><div><span className="diario-sobretitulo">De segunda até hoje</span><h2 id="diario-frequencia-titulo">Frequência da semana</h2></div><Icone>people_outline</Icone></header>
             {!semana ? <p className="diario-indisponivel" role="status">Frequência indisponível. Tente atualizar.</p> : semana.total === 0 ? <p className="diario-indisponivel">Ainda não há chamadas registradas nesta semana.</p> : <>
-              <div className="diario-presenca"><strong>{semana.percentual}%</strong><span>de presença nas chamadas registradas<small>{semana.presencas} presenças · {semana.faltas} faltas</small></span></div>
+              <div className="diario-presenca"><strong>{contado(semana.percentual, (n) => `${n}%`)}</strong><span>de presença nas chamadas registradas<small>{semana.presencas} presenças · {semana.faltas} faltas</small></span></div>
               <div className="diario-progresso" role="progressbar" aria-label="Presença na semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={semana.percentual}><span style={{ width: semana.percentual + '%' }} /></div>
               {semana.atencao == null ? <p className="diario-nota">Não foi possível consultar os alunos.</p> : semana.atencao.length > 0 ? <div className="diario-acompanhar"><h3>Vale acompanhar</h3><p>Até 50% de presença, com ao menos duas chamadas na semana.</p>{semana.atencao.slice(0, 3).map((aluno) => <Link key={aluno.id} to={'/alunos/' + aluno.id}><strong>{aluno.nome}</strong><span>{aluno.faltas} faltas / {aluno.total} aulas<Icone>chevron_right</Icone></span></Link>)}{semana.atencao.length > 3 && <p>Mais {semana.atencao.length - 3} alunos com frequência baixa.</p>}</div> : <p className="diario-nota">Nenhum aluno com frequência baixa nas chamadas desta semana.</p>}
             </>}

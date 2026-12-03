@@ -1,22 +1,26 @@
 import './BotaoPrimario.css';
 
-export default function BotaoPrimario({ texto, onClick, carregando = false, icone, disabled = false, tipo = 'button', cor, form }) {
+export default function BotaoPrimario({ texto, onClick, carregando = false, icone, disabled = false, tipo = 'button', cor, form, sucesso = false }) {
   return (
     <button
       type={tipo}
       form={form}
       aria-busy={carregando}
-      aria-label={carregando ? texto : undefined}
-      className={`botao-primario ${cor === 'erro' ? 'botao-primario--erro' : ''}`}
+      aria-label={carregando || sucesso ? texto : undefined}
+      className={`botao-primario ${cor === 'erro' ? 'botao-primario--erro' : ''} ${sucesso && !carregando ? 'botao-primario--sucesso' : ''}`}
       onClick={onClick}
-      disabled={carregando || disabled}
+      disabled={carregando || sucesso || disabled}
     >
-      {carregando ? (
-        <span className="botao-primario__spinner" />
-      ) : (
+      {/* O conteúdo continua no lugar: o botão não muda de tamanho entre os estados. */}
+      <span className="botao-primario__conteudo">
+        {icone && <span aria-hidden="true" className="material-icons-outlined botao-primario__icone">{icone}</span>}
+        {texto}
+      </span>
+      {carregando && <span aria-hidden="true" className="botao-primario__fluxo" />}
+      {sucesso && !carregando && (
         <>
-          {icone && <span aria-hidden="true" className="material-icons-outlined botao-primario__icone">{icone}</span>}
-          {texto}
+          <span aria-hidden="true" className="material-icons botao-primario__check">check</span>
+          <span className="leitor-apenas" role="status">Concluído</span>
         </>
       )}
     </button>

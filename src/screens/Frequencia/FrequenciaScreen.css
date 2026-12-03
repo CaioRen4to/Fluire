@@ -42,7 +42,7 @@
   background: rgba(236, 163, 29, 0.12);
   color: var(--color-icon-active);
   border: 1px solid rgba(236, 163, 29, 0.25);
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) ease, opacity var(--dur-base) ease, background-color var(--dur-base) ease, border-color var(--dur-base) ease, color var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 
 .freq-header-btn-toggle-nav:hover {
@@ -324,7 +324,7 @@
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) ease, opacity var(--dur-base) ease, background-color var(--dur-base) ease, border-color var(--dur-base) ease, color var(--dur-base) ease, box-shadow var(--dur-base) ease;
   touch-action: manipulation;
   user-select: none;
 }
@@ -556,7 +556,7 @@
   font-weight: var(--fw-semibold);
   cursor: pointer;
   touch-action: manipulation;
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-base) var(--ease-fluir), opacity var(--dur-base) var(--ease-fluir), background-color var(--dur-base) var(--ease-fluir), border-color var(--dur-base) var(--ease-fluir), color var(--dur-base) var(--ease-fluir), box-shadow var(--dur-base) var(--ease-fluir);
   user-select: none;
 }
 
@@ -662,14 +662,6 @@
   height: 7px;
   border-radius: 50%;
   background: #d97706;
-  box-shadow: 0 0 0 rgba(217, 119, 6, 0.4);
-  animation: freqPulse 1.8s infinite;
-}
-
-@keyframes freqPulse {
-  0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.6); }
-  70% { box-shadow: 0 0 0 6px rgba(217, 119, 6, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
 }
 
 .freq-synced-pill {
@@ -703,7 +695,7 @@
   font-size: 12.5px;
   font-weight: var(--fw-semibold);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) ease, opacity var(--dur-base) ease, background-color var(--dur-base) ease, border-color var(--dur-base) ease, color var(--dur-base) ease, box-shadow var(--dur-base) ease;
   touch-action: manipulation;
 }
 
@@ -741,7 +733,7 @@
   font-weight: var(--fw-bold);
   box-shadow: 0 4px 14px rgba(163, 115, 21, 0.32);
   cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-base) var(--ease-fluir), opacity var(--dur-base) var(--ease-fluir), background-color var(--dur-base) var(--ease-fluir), border-color var(--dur-base) var(--ease-fluir), color var(--dur-base) var(--ease-fluir), box-shadow var(--dur-base) var(--ease-fluir);
   touch-action: manipulation;
   user-select: none;
   white-space: nowrap;
@@ -810,7 +802,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-base) ease, opacity var(--dur-base) ease, background-color var(--dur-base) ease, border-color var(--dur-base) ease, color var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 
 .freq-modal-btn--cancel {
@@ -959,4 +951,12 @@
   .freq-student-name { -webkit-line-clamp: 3; overflow-wrap: anywhere; }
   .freq-segmented-control { width: 100%; }
   .freq-segmented-control > button { flex: 1; justify-content: center; min-height: 44px; }
+}
+
+/* Confirmação da marcação: pop na presença, balanço curto na falta. */
+.freq-segment-btn--pop .material-icons { animation: popMarcar var(--dur-fast) var(--ease-fluir) 1; }
+.freq-segment-btn--balanco { animation: balancoLateral var(--dur-fast) ease 1; }
+.freq-stat-num { display: inline-block; animation: numeroTroca var(--dur-base) var(--ease-fluir) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .freq-segment-btn--pop .material-icons, .freq-segment-btn--balanco, .freq-stat-num { animation: none; }
 }

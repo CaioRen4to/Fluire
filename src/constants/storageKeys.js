@@ -4,4 +4,5 @@ export const STORAGE_KEYS = {
   USUARIO: 'api_usuario',
   THEME: 'fluire_theme',
   VERSAO_VISTA: 'fluire_versao_vista',
+  SINO_VISTAS: 'fluire_sino_vistas',
 };
