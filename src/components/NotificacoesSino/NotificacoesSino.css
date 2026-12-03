@@ -118,3 +118,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sino__balanco, .sino__selo, .sino__painel { animation: none; }
 }
+
+/* Celulares estreitos (320–360px); tablet e desktop não mudam. */
+@media (max-width: 340px) {
+  .sino__aba { padding-left: 3px; padding-right: 3px; font-size: 12px; }
+}

@@ -98,7 +98,7 @@
 }
 
 .bottom-nav__item--active .bottom-nav__icon {
-  color: var(--color-text-primary);
+  color: var(--color-on-primary);
   background: var(--gradient-primary);
   box-shadow: 0 4px 12px rgba(163, 115, 21, 0.24);
   transform: translateY(-1px);

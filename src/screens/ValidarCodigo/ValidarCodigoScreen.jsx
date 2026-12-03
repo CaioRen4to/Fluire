@@ -137,7 +137,7 @@ export default function ValidarCodigoScreen() {
           <div className="timer-bar">
             <div
               className={`timer-bar__fill ${timerExpirado ? 'timer-bar__fill--expired' : ''}`}
-              style={{ width: `${timerPercent}%` }}
+              style={{ transform: `scaleX(${timerPercent / 100})` }}
             />
           </div>
           <div className={`timer-text ${timerExpirado ? 'timer-text--expired' : ''}`}>

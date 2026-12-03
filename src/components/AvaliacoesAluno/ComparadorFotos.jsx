@@ -59,6 +59,8 @@ export default function ComparadorFotos({ avaliacoes, alunoNome }) {
   const [escolha, setEscolha] = useState({ a: '', b: '' });
   const [imagens, setImagens] = useState({});
   const pedidos = useRef(new Set());
+  // Respostas de uma abertura anterior são descartadas.
+  const abertura = useRef(0);
 
   const a = fotos.find((foto) => foto.chave === escolha.a) || fotos[0];
   const b = fotos.find((foto) => foto.chave === escolha.b) || fotos.at(-1);
@@ -72,14 +74,16 @@ export default function ComparadorFotos({ avaliacoes, alunoNome }) {
       if (!item || pedidos.current.has(item)) return;
       pedidos.current.add(item);
       const [avaliacaoId, tipo] = item.split(':');
+      const vez = abertura.current;
       avaliacoesService.obterImagemPrivada(avaliacaoId, tipo)
         .catch(() => null)
-        .then((src) => setImagens((atual) => ({ ...atual, [item]: src })));
+        .then((src) => { if (vez === abertura.current) setImagens((atual) => ({ ...atual, [item]: src })); });
     });
   }, [itemA, itemB]);
 
   const alternar = () => {
     if (aberto) {
+      abertura.current += 1;
       pedidos.current.clear();
       setImagens({});
     }

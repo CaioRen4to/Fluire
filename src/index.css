@@ -16,7 +16,9 @@
   --ease-saida: cubic-bezier(0.4, 0, 1, 1);
 
   --color-primary: #e59a14;
-  --color-primary-dark: #9c680c;
+  --color-primary-dark: #744a08;
+  /* Tinta sobre âmbar (botões e seleções), igual nos dois temas. */
+  --color-on-primary: #2c2315;
   --color-primary-light: rgba(232, 174, 68, 0.5);
   --color-bg: #ecd09c;
   --color-card: #f4dfba;
@@ -31,7 +33,7 @@
   --color-text-secondary: #635035;
   --color-text-light: #f8f8f8;
   --color-heading: #543612;
-  --color-accent-text: #7a4f0e;
+  --color-accent-text: #744a08;
   --color-eyebrow: #7b5316;
 
   /* Popup e Destaques */
@@ -40,7 +42,7 @@
   --color-shadow: rgba(48, 38, 20, 0.18);
 
   /* Ícones Bottom Navigation */
-  --color-icon-active: #9c680c;
+  --color-icon-active: #744a08;
   --color-icon-inactive: #705932;
 
   /* Botões Específicos */
@@ -48,15 +50,27 @@
   --color-btn-falta: rgba(194, 69, 59, 0.88);
 
   /* Status */
-  --color-sucesso: #267f58;
+  --color-sucesso: #1d6b48;
   --color-alerta: #d18615;
-  --color-erro: #c2453b;
-  --color-ativo: #267f58;
+  --color-erro: #9c2f27;
+  --color-ativo: #1d6b48;
   --color-em-andamento: #d18615;
   --color-lotado: rgba(194, 69, 59, 0.72);
-  --color-finance-ok: #227651;
-  --color-finance-overdue: #be4137;
-  --color-finance-neutral: #a3731a;
+  --color-finance-ok: #1d6b48;
+  --color-finance-overdue: #9c2f27;
+  --color-finance-neutral: #7a5410;
+
+  /* Selos e avisos (o tema escuro redefine). */
+  --color-status-green-text: #135238;
+  --color-status-green-bg: rgba(38, 127, 88, 0.14);
+  --color-status-green-border: rgba(38, 127, 88, 0.3);
+  --color-status-red-text: #912a22;
+  --color-status-red-bg: rgba(194, 69, 59, 0.13);
+  --color-status-red-border: rgba(194, 69, 59, 0.3);
+  --color-status-amber-text: #6d4508;
+  --color-status-amber-bg: rgba(229, 154, 20, 0.18);
+  --color-status-amber-border: rgba(163, 115, 21, 0.32);
+  --color-status-orange-text: #853f19;
 
   /* Espaçamentos */
   --sp-xs: 4px;
@@ -86,7 +100,7 @@
   /* Gradientes derivados da paleta existente */
   --gradient-bg: linear-gradient(160deg, #f4dcb4 0%, #f6e2b9 60%, #f4dcb4 100%);
   --gradient-card: linear-gradient(135deg, #f8e9ce 0%, #f5e4c4 100%);
-  --gradient-primary: linear-gradient(135deg, #eca31d 0%, #a37315 100%);
+  --gradient-primary: linear-gradient(135deg, #f0ab28 0%, #cb901d 100%);
   --gradient-primary-soft: linear-gradient(135deg, rgba(236, 163, 29, 0.14) 0%, rgba(163, 115, 21, 0.06) 100%);
 
   /* Tipografia */
@@ -162,7 +176,7 @@
   --color-status-green-text: #8ad3b3;
   --color-status-green-bg: rgba(108, 192, 155, 0.16);
   --color-status-green-border: rgba(138, 211, 179, 0.28);
-  --color-status-green-solid: #3d8e6b;
+  --color-status-green-solid: #317356;
 
   --color-status-red-text: #f09e96;
   --color-status-red-bg: rgba(226, 118, 108, 0.16);
@@ -186,7 +200,7 @@
   /* Gradientes na paleta Fluire escura */
   --gradient-bg: linear-gradient(160deg, #211b12 0%, #292116 60%, #211b12 100%);
   --gradient-card: linear-gradient(135deg, #33291d 0%, #2b2217 100%);
-  --gradient-primary: linear-gradient(135deg, #eca31d 0%, #b57e16 100%);
+  --gradient-primary: linear-gradient(135deg, #f0ab28 0%, #c88d1a 100%);
   --gradient-primary-soft: linear-gradient(135deg, rgba(236, 163, 29, 0.2) 0%, rgba(163, 115, 21, 0.09) 100%);
 }
 
@@ -252,8 +266,7 @@ img {
 
 /* --- Material Icons Helper --- */
 .material-icons,
-.material-icons-outlined,
-.material-icons-round {
+.material-icons-outlined {
   font-size: 24px;
   vertical-align: middle;
   user-select: none;
@@ -453,7 +466,7 @@ img {
 }
 
 .select-wrapper:focus-within .select-wrapper__icon {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .select-wrapper__select {
@@ -493,7 +506,7 @@ img {
 }
 
 .select-wrapper:focus-within .select-wrapper__arrow {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   transform: rotate(180deg);
 }
 
@@ -715,7 +728,8 @@ img {
   height: 100%;
   background: var(--color-primary);
   border-radius: 2px;
-  transition: width 1s linear;
+  transform-origin: left;
+  transition: transform 1s linear;
 }
 
 .timer-bar__fill--expired {
@@ -886,7 +900,7 @@ button:disabled {
 :root:not([data-theme="dark"]) .diario-status--andamento,
 :root:not([data-theme="dark"]) .hist-icon--criacao,
 :root:not([data-theme="dark"]) .hist-action--criacao {
-  color: #1d6b48;
+  color: var(--color-status-green-text);
   background: rgba(38, 127, 88, 0.16);
   border-color: rgba(38, 127, 88, 0.28);
 }
@@ -899,7 +913,7 @@ button:disabled {
 :root:not([data-theme="dark"]) .financeiro-saldo-chip--negativo,
 :root:not([data-theme="dark"]) .hist-icon--exclusao,
 :root:not([data-theme="dark"]) .hist-action--exclusao {
-  color: #a6332a;
+  color: var(--color-status-red-text);
   background: rgba(194, 69, 59, 0.16);
   border-color: rgba(194, 69, 59, 0.28);
 }
@@ -909,7 +923,7 @@ button:disabled {
 :root:not([data-theme="dark"]) .financeiro-status--pendente,
 :root:not([data-theme="dark"]) .hist-icon--atualizacao,
 :root:not([data-theme="dark"]) .hist-action--atualizacao {
-  color: #82530d;
+  color: var(--color-status-amber-text);
   background: rgba(229, 154, 20, 0.2);
   border-color: rgba(163, 115, 21, 0.3);
 }

@@ -136,7 +136,7 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  color: #8b6426;
+  color: var(--color-status-amber-text);
   background: linear-gradient(140deg, #f5e5c8, #efdaa7);
   border: 1px solid rgba(163, 115, 21, .18);
   border-radius: 17px;
@@ -161,7 +161,7 @@
 
 .prof-hoje {
   padding: 2px 7px;
-  color: #35664f;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, .12);
   border-radius: 99px;
   font-size: 11px;
@@ -174,7 +174,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  color: #9b783f;
+  color: var(--color-status-amber-text);
   background: rgba(236, 163, 29, .08);
   border-radius: 10px;
   font-size: 21px;
@@ -193,8 +193,8 @@
 }
 
 .prof-agenda-titulo { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.prof-agenda-titulo > .material-icons-outlined { color: #9b783f; font-size: 18px; }
-.prof-agenda-titulo h3 { color: #765320; font-size: 12px; font-weight: var(--fw-semibold); }
+.prof-agenda-titulo > .material-icons-outlined { color: var(--color-status-amber-text); font-size: 18px; }
+.prof-agenda-titulo h3 { color: var(--color-status-amber-text); font-size: 12px; font-weight: var(--fw-semibold); }
 .prof-sem-aulas { color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
 .prof-agenda-lista { display: grid; gap: 8px; }
 
@@ -215,11 +215,11 @@
 }
 
 .prof-aula-item:hover { background: var(--color-surface-muted); border-color: rgba(163, 115, 21, .28); }
-.prof-aula-icone { color: #a37315; font-size: 20px; }
+.prof-aula-icone { color: var(--color-status-amber-text); font-size: 20px; }
 .prof-aula-info { display: grid; min-width: 0; gap: 3px; }
 .prof-aula-nome { font-size: 13px; font-weight: var(--fw-medium); }
 .prof-aula-dia { color: var(--color-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
-.prof-aula-seta { color: #9b783f; font-size: 20px; }
+.prof-aula-seta { color: var(--color-status-amber-text); font-size: 20px; }
 
 .professores-page button:focus-visible {
   outline: 2px solid #a37315;
@@ -329,7 +329,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  color: var(--color-text-primary);
+  color: var(--color-on-primary);
   background: var(--gradient-primary);
   border: 1px solid rgba(163, 115, 21, .28);
   border-radius: 14px;
@@ -367,12 +367,12 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: var(--fw-medium);
-  color: #765320;
+  color: var(--color-status-amber-text);
   background: rgba(236, 163, 29, .14);
 }
 
 .prof-perfil-tag--admin {
-  color: #5c3f14;
+  color: var(--color-status-amber-text);
   background: rgba(163, 115, 21, .22);
 }
 
@@ -396,7 +396,7 @@
 }
 
 .prof-perfil-info > .material-icons-outlined {
-  color: #9b783f;
+  color: var(--color-status-amber-text);
   font-size: 18px;
 }
 
@@ -503,4 +503,9 @@
   .professores-cabecalho-acoes { width: 100%; }
   .professores-cabecalho-acoes > button { flex: 1 1 130px; justify-content: center; min-height: 44px; }
   .professores-cabecalho-acoes .professores-cabecalho-icone { display: none; }
+}
+
+/* Celulares estreitos (320–360px); tablet e desktop não mudam. */
+@media (max-width: 639px) {
+  .prof-perfil-btn { min-height: 44px; }
 }

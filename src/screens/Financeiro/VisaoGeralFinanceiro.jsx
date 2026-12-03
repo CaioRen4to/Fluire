@@ -23,7 +23,7 @@ import {
   montarSerieFluxoCaixa,
 } from '../../utils/financeiro';
 
-const CORES_ENTRADAS = ['#2f725b', '#eca31d'];
+const CORES_ENTRADAS = ['var(--color-finance-ok)', '#eca31d'];
 
 class CardErrorBoundary extends Component {
   constructor(props) {
@@ -408,7 +408,7 @@ export default function VisaoGeralFinanceiro({
                             patternTransform="rotate(45)"
                           >
                             <rect width="8" height="8" fill="rgba(47, 114, 91, 0.16)" />
-                            <line x1="0" y1="0" x2="0" y2="8" stroke="#2f725b" strokeWidth="3" strokeOpacity="0.65" />
+                            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--color-finance-ok)" strokeWidth="3" strokeOpacity="0.65" />
                           </pattern>
                           <pattern
                             id="padrao-saida-prevista"
@@ -418,7 +418,7 @@ export default function VisaoGeralFinanceiro({
                             patternTransform="rotate(45)"
                           >
                             <rect width="8" height="8" fill="rgba(157, 48, 48, 0.14)" />
-                            <line x1="0" y1="0" x2="0" y2="8" stroke="#9d3030" strokeWidth="3" strokeOpacity="0.65" />
+                            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--color-finance-overdue)" strokeWidth="3" strokeOpacity="0.65" />
                           </pattern>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(119, 101, 64, 0.16)" vertical={false} />
@@ -445,7 +445,7 @@ export default function VisaoGeralFinanceiro({
                           dataKey="entradasRealizadas"
                           name="Entradas realizadas"
                           stackId="entradas"
-                          fill="#2f725b"
+                          fill="var(--color-finance-ok)"
                           radius={[0, 0, 4, 4]}
                           maxBarSize={isMobile ? 22 : 34}
                         />
@@ -454,7 +454,7 @@ export default function VisaoGeralFinanceiro({
                           name="Entradas previstas"
                           stackId="entradas"
                           fill="url(#padrao-entrada-prevista)"
-                          stroke="#2f725b"
+                          stroke="var(--color-finance-ok)"
                           strokeDasharray="3 2"
                           radius={[6, 6, 0, 0]}
                           maxBarSize={isMobile ? 22 : 34}
@@ -463,7 +463,7 @@ export default function VisaoGeralFinanceiro({
                           dataKey="saidasRealizadas"
                           name="Saídas realizadas"
                           stackId="saidas"
-                          fill="#9d3030"
+                          fill="var(--color-finance-overdue)"
                           radius={[0, 0, 4, 4]}
                           maxBarSize={isMobile ? 22 : 34}
                         />
@@ -472,7 +472,7 @@ export default function VisaoGeralFinanceiro({
                           name="Saídas previstas"
                           stackId="saidas"
                           fill="url(#padrao-saida-prevista)"
-                          stroke="#9d3030"
+                          stroke="var(--color-finance-overdue)"
                           strokeDasharray="3 2"
                           radius={[6, 6, 0, 0]}
                           maxBarSize={isMobile ? 22 : 34}
@@ -691,7 +691,7 @@ export default function VisaoGeralFinanceiro({
                       >
                         <span
                           className="fin-ov-barra__preenchimento fin-ov-barra__preenchimento--saida"
-                          style={{ width: `${Math.max(item.percentual, 4)}%` }}
+                          style={{ transform: `scaleX(${Math.max(item.percentual, 4) / 100})` }}
                         />
                       </div>
                     </li>
@@ -754,7 +754,7 @@ export default function VisaoGeralFinanceiro({
                     >
                       <span
                         className="fin-ov-barra__preenchimento fin-ov-barra__preenchimento--entrada"
-                        style={{ width: `${item.percentualEntradasRealizadas}%` }}
+                        style={{ transform: `scaleX(${item.percentualEntradasRealizadas / 100})` }}
                       />
                     </div>
                   </div>
@@ -776,7 +776,7 @@ export default function VisaoGeralFinanceiro({
                     >
                       <span
                         className="fin-ov-barra__preenchimento fin-ov-barra__preenchimento--saida"
-                        style={{ width: `${item.percentualSaidasRealizadas}%` }}
+                        style={{ transform: `scaleX(${item.percentualSaidasRealizadas / 100})` }}
                       />
                     </div>
                   </div>

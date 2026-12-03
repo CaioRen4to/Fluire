@@ -54,12 +54,12 @@
   font-size: 12px;
   font-weight: var(--fw-semibold);
   background: rgba(109, 184, 154, 0.15);
-  color: #35664f;
+  color: var(--color-status-green-text);
 }
 
 .detalhe-aluno__badge--inativo {
   background: rgba(232, 122, 122, 0.15);
-  color: #993e3e;
+  color: var(--color-status-red-text);
 }
 
 .detalhe-aluno__stats {
@@ -143,7 +143,7 @@
 }
 
 .detalhe-aluno__row .material-icons-outlined {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   font-size: 20px;
   flex-shrink: 0;
   background: rgba(236, 163, 29, 0.1);
@@ -224,8 +224,8 @@
   white-space: nowrap;
 }
 
-.detalhe-aluno__plano-status--em-dia { color: #276d50; background: rgba(42, 145, 102, 0.11); }
-.detalhe-aluno__plano-status--inadimplente { color: #a1453e; background: rgba(205, 83, 74, 0.11); }
+.detalhe-aluno__plano-status--em-dia { color: var(--color-status-green-text); background: rgba(42, 145, 102, 0.11); }
+.detalhe-aluno__plano-status--inadimplente { color: var(--color-status-red-text); background: rgba(205, 83, 74, 0.11); }
 
 .detalhe-aluno__plano-meta {
   display: grid;
@@ -360,7 +360,7 @@
 }
 
 .detalhe-aluno__historico-card-icon {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   font-size: 18px;
   flex-shrink: 0;
   background: rgba(236, 163, 29, 0.1);
@@ -425,19 +425,19 @@
 
 .detalhe-aluno__status-badge--presente {
   background: rgba(46, 125, 50, 0.12);
-  color: #2e7d32;
+  color: var(--color-status-green-text);
   border: 1px solid rgba(46, 125, 50, 0.28);
 }
 
 .detalhe-aluno__status-badge--ausente {
   background: rgba(211, 47, 47, 0.12);
-  color: #c62828;
+  color: var(--color-status-red-text);
   border: 1px solid rgba(211, 47, 47, 0.28);
 }
 
 .detalhe-aluno__status-badge--pendente {
   background: rgba(236, 163, 29, 0.12);
-  color: #b37700;
+  color: var(--color-status-amber-text);
   border: 1px solid rgba(236, 163, 29, 0.28);
 }
 
@@ -498,3 +498,8 @@
 .detalhe-aluno__aviso-pagamento { margin: 0; padding: 10px 12px; border: 1px solid var(--color-primary); border-radius: 12px; color: var(--color-text-primary); font-size: 14px; }
 .detalhe-aluno__plano-acoes { flex-wrap: wrap; }
 .detalhe-aluno__plano-acoes > .botao-primario { width: auto; flex: 1 1 200px; min-height: 44px; }
+
+/* Celulares estreitos (320–360px); tablet e desktop não mudam. */
+@media (max-width: 639px) {
+  .detalhe-aluno__historico-nome, .detalhe-aluno__historico-meta-item span { white-space: normal; overflow-wrap: anywhere; }
+}

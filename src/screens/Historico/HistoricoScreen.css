@@ -83,7 +83,7 @@
 
 .hist-filter--active,
 .hist-filter--active:hover {
-  color: #765320;
+  color: var(--color-status-amber-text);
   background: var(--color-card);
   border-color: rgba(163, 115, 21, 0.2);
   box-shadow: var(--shadow-card-sm);
@@ -127,19 +127,19 @@
 }
 
 .hist-icon--criacao {
-  color: #3d7558;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, 0.12);
   border-color: rgba(109, 184, 154, 0.16);
 }
 
 .hist-icon--atualizacao {
-  color: #a37315;
+  color: var(--color-status-amber-text);
   background: rgba(236, 163, 29, 0.11);
   border-color: rgba(163, 115, 21, 0.12);
 }
 
 .hist-icon--exclusao {
-  color: #c0392b;
+  color: var(--color-status-red-text);
   background: rgba(220, 53, 69, 0.12);
   border-color: rgba(220, 53, 69, 0.16);
 }
@@ -184,7 +184,7 @@
 }
 
 .hist-action--criacao {
-  color: #3d7558;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, 0.1);
 }
 
@@ -194,7 +194,7 @@
 }
 
 .hist-action--exclusao {
-  color: #c0392b;
+  color: var(--color-status-red-text);
   background: rgba(220, 53, 69, 0.09);
 }
 
@@ -222,7 +222,7 @@
 
 .hist-panel .estado-icone {
   font-size: 42px;
-  color: #a37315;
+  color: var(--color-status-amber-text);
 }
 
 .hist-panel .estado-titulo {

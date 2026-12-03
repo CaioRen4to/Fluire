@@ -1,4 +1,4 @@
-import api, { extrairErro } from './api.js';
+import api, { extrairErro, getCacheado } from './api.js';
 
 async function executar(requisicao, mensagemErro) {
   try {
@@ -16,7 +16,7 @@ async function executar(requisicao, mensagemErro) {
 export async function buscarResumo(inicio) {
   const params = inicio ? { inicio } : {};
   return executar(
-    () => api.get('/financeiro/resumo', { params }),
+    () => getCacheado('/financeiro/resumo', { params }),
     'Erro ao carregar o resumo financeiro',
   );
 }
@@ -30,7 +30,7 @@ export async function listarMensalidades({ inicio, meses = 4, alunoId, status, i
   if (incluirAtrasados) params.incluir_atrasados = true;
 
   return executar(
-    () => api.get('/financeiro/mensalidades', { params }),
+    () => getCacheado('/financeiro/mensalidades', { params }),
     'Erro ao carregar as mensalidades',
   );
 }
@@ -71,7 +71,7 @@ export async function listarMensalidadesAbertasAluno(alunoId) {
 
 export async function listarAlertasPlanos(dias = 30) {
   return executar(
-    () => api.get('/financeiro/planos/alertas', { params: { dias } }),
+    () => getCacheado('/financeiro/planos/alertas', { params: { dias } }),
     'Erro ao carregar os alertas de planos',
   );
 }
@@ -124,7 +124,7 @@ export async function excluirLancamento(id) {
 
 export async function listarPlanos() {
   return executar(
-    () => api.get('/financeiro/planos'),
+    () => getCacheado('/financeiro/planos'),
     'Erro ao carregar os planos',
   );
 }

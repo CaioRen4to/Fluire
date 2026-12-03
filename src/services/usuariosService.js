@@ -1,4 +1,4 @@
-import api, { extrairErro } from './api.js';
+import api, { extrairErro, getCacheado } from './api.js';
 
 export function normalizarPerfilUsuario(perfil, tipoUsuario) {
   const valor = String(perfil || '').trim().toLowerCase();
@@ -18,7 +18,7 @@ export function EhElegivelComoProfessor(usuario) {
 }
 
 export async function listar() {
-  const response = await api.get('/usuarios');
+  const response = await getCacheado('/usuarios');
   const data = response.data;
   if (!Array.isArray(data)) return [];
   return data

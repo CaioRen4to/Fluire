@@ -37,7 +37,7 @@
 }
 
 .input-padrao__wrapper:focus-within .input-padrao__icon {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .input-padrao__field {

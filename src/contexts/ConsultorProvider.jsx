@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConsultorContext } from './ConsultorContext';
+import { enviarOtimista, restaurarPendentes } from './envioConsultor';
 import { enviarMensagemConsultor, confirmarAlunosConsultor, transcreverAudioConsultor } from '../services/consultorService';
 import * as alunosService from '../services/alunosService';
 import * as aulasService from '../services/aulasService';
@@ -65,6 +66,8 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
   const [proposta, setProposta] = useState(null);
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // Último envio que falhou (texto e foto), para "Tentar novamente".
+  const [falha, setFalha] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
   const [lendoImagem, setLendoImagem] = useState(false);
   const [confirmacaoPendente, setConfirmacaoPendente] = useState(false);
@@ -182,6 +185,7 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
     setTranscrevendoAudio(false);
     setSegundosAudio(0);
     setErro('');
+    setFalha(null);
     setImagem(null);
     setRascunhoState('');
     setProposta(null);
@@ -213,10 +217,11 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
     setTranscrevendoAudio(false);
     setSegundosAudio(0);
     setErro('');
+    setFalha(null);
     setImagem(null);
     setRascunhoState('');
     setSessaoId(alvo.id);
-    setMensagens(Array.isArray(alvo.mensagens) ? alvo.mensagens : []);
+    setMensagens(Array.isArray(alvo.mensagens) ? restaurarPendentes(alvo.mensagens) : []);
     setProposta(alvo.proposta || null);
     setSessoesRecentes(filtradas);
   }, [chaveStorage]);
@@ -283,30 +288,49 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
     leitor.readAsDataURL(arquivo);
   }
 
-  async function enviar(texto) {
+  async function enviar(texto, novaTentativa = null) {
     if (operacao.current || leitura.current || proposta) return;
     registrarInteracao();
-    const mensagem = texto.trim();
-    if (!mensagem && !imagem) return;
+    const mensagem = novaTentativa ? novaTentativa.mensagem : texto.trim();
+    const foto = novaTentativa ? novaTentativa.foto : imagem;
+    if (!mensagem && !foto) return;
     if (mensagem.length > LIMITE_MENSAGEM) { setErro('A mensagem deve ter até 6.000 caracteres.'); return; }
     const controlador = new AbortController();
     operacao.current = controlador;
     setEnviando(true);
     setErro('');
-    const foto = imagem;
+    setFalha(null);
     try {
-      const resposta = await enviarMensagemConsultor({
-        mensagem, historico: prepararHistorico(mensagens), ...(foto ? { imagem: foto.dados } : {}),
-      }, controlador.signal);
-      if (!montado.current || controlador.signal.aborted) return;
-      if (typeof resposta?.mensagem !== 'string' || (resposta.proposta && !validarProposta(resposta.proposta))) {
-        throw new Error('A FluirIA retornou uma resposta inválida. Tente novamente.');
+      const resultado = await enviarOtimista({
+        bolha: novaMensagem('usuario', mensagem + (foto ? `${mensagem ? '\n' : ''}[Foto enviada]` : '')),
+        texto: mensagem,
+        foto,
+        mensagens,
+        novaTentativa,
+        atualizar: setMensagens,
+        limparCompositor: () => { setRascunhoState(''); setImagem(null); },
+        cancelado: () => !montado.current || controlador.signal.aborted,
+        chamarApi: async (pedido) => {
+          const retorno = await enviarMensagemConsultor({
+            mensagem: pedido.mensagem,
+            historico: prepararHistorico(pedido.historico),
+            ...(pedido.foto ? { imagem: pedido.foto.dados } : {}),
+          }, controlador.signal);
+          if (typeof retorno?.mensagem !== 'string' || (retorno.proposta && !validarProposta(retorno.proposta))) {
+            throw new Error('A FluirIA retornou uma resposta inválida. Tente novamente.');
+          }
+          return retorno;
+        },
+      });
+      if (resultado.cancelado) return;
+      if (resultado.falha) {
+        setFalha(resultado.falha);
+        setErro(extrairErro(resultado.erro, 'Não foi possível conversar com a FluirIA.'));
+        return;
       }
+      const { resposta } = resultado;
       registrarInteracao();
-      setMensagens(anteriores => [...anteriores,
-        novaMensagem('usuario', mensagem + (foto ? `${mensagem ? '\n' : ''}[Foto enviada]` : '')),
-        novaMensagem('consultor', resposta.mensagem),
-      ]);
+      setMensagens(anteriores => [...anteriores, novaMensagem('consultor', resposta.mensagem)]);
       setProposta(resposta.proposta ? {
         ...resposta.proposta,
         alunos: normalizarAlunos(resposta.proposta.alunos || []),
@@ -314,10 +338,6 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
         explicacao: resposta.proposta.explicacao || '',
         dados: resposta.proposta.dados || {}
       } : null);
-      setRascunhoState('');
-      setImagem(null);
-    } catch (error) {
-      if (montado.current && !controlador.signal.aborted) setErro(extrairErro(error, 'Não foi possível conversar com a FluirIA.'));
     } finally {
       if (operacao.current === controlador) operacao.current = null;
       if (montado.current) setEnviando(false);
@@ -993,6 +1013,8 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
       carregarSessao,
       registrarInteracao,
       enviar,
+      falhaId: falha?.id,
+      tentarNovamente: () => (falha ? enviar('', falha) : undefined),
       selecionarImagem,
       alternarGravacaoAudio,
       editarAluno,

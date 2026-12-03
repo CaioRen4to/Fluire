@@ -85,7 +85,7 @@ test('detecção de versão remota', () => {
 
 test('changelog: versão do package.json existe, é válida e itens têm categoria conhecida', () => {
   const { version } = JSON.parse(ler('package.json'));
-  assert.equal(version, '1.5.0');
+  assert.equal(version, '1.6.0');
   assert.ok(CHANGELOG.some((r) => r.versao === version));
   for (const r of CHANGELOG) {
     assert.ok(versaoValida(r.versao));

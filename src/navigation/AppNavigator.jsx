@@ -1,14 +1,16 @@
-import DashboardScreen from '../screens/Dashboard/DashboardScreen';
-import AlunosScreen from '../screens/Alunos/AlunosScreen';
-import DetalheAlunoScreen from '../screens/DetalheAluno/DetalheAlunoScreen';
-import AulasScreen from '../screens/Aulas/AulasScreen';
-import DetalheAulaScreen from '../screens/DetalheAula/DetalheAulaScreen';
-import FrequenciaScreen from '../screens/Frequencia/FrequenciaScreen';
-import HistoricoScreen from '../screens/Historico/HistoricoScreen';
-import PerfilScreen from '../screens/Perfil/PerfilScreen';
-import ProfessoresScreen from '../screens/Professores/ProfessoresScreen';
-import FinanceiroScreen from '../screens/Financeiro/FinanceiroScreen';
-import CadastroScreen from '../screens/Cadastro/CadastroScreen';
+import telaSobDemanda from './telaSobDemanda';
+
+const DashboardScreen = telaSobDemanda(() => import('../screens/Dashboard/DashboardScreen'));
+const AlunosScreen = telaSobDemanda(() => import('../screens/Alunos/AlunosScreen'));
+const DetalheAlunoScreen = telaSobDemanda(() => import('../screens/DetalheAluno/DetalheAlunoScreen'));
+const AulasScreen = telaSobDemanda(() => import('../screens/Aulas/AulasScreen'));
+const DetalheAulaScreen = telaSobDemanda(() => import('../screens/DetalheAula/DetalheAulaScreen'));
+const FrequenciaScreen = telaSobDemanda(() => import('../screens/Frequencia/FrequenciaScreen'));
+const HistoricoScreen = telaSobDemanda(() => import('../screens/Historico/HistoricoScreen'));
+const PerfilScreen = telaSobDemanda(() => import('../screens/Perfil/PerfilScreen'));
+const ProfessoresScreen = telaSobDemanda(() => import('../screens/Professores/ProfessoresScreen'));
+const FinanceiroScreen = telaSobDemanda(() => import('../screens/Financeiro/FinanceiroScreen'));
+const CadastroScreen = telaSobDemanda(() => import('../screens/Cadastro/CadastroScreen'));
 
 export const appRoutes = [
   { path: '/dashboard', Screen: DashboardScreen },

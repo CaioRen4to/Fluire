@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { STORAGE_KEYS } from '../constants/storageKeys.js';
 import { resolveApiUrl } from '../utils/resolveApiUrl.js';
+import { criarCacheLeitura } from './cacheLeitura.js';
 
 const envMeta = import.meta.env || {};
 
@@ -15,6 +16,30 @@ const api = axios.create({
   },
 });
 
+// --- Cache de leitura ---
+
+const cache = criarCacheLeitura({ ttl: 60_000 });
+export const versaoDoCache = cache.versao;
+
+/** Sem argumento apaga tudo; com URLs, só as leituras desses caminhos. */
+export function invalidarCache(urls) {
+  cache.invalidar(urls && ((chave) => urls.some((url) => chave.split('|')[1] === url)));
+}
+
+/**
+ * GET com cache de 60 s e um único pedido em voo por sessão + URL + parâmetros.
+ * Cada chamador recebe uma cópia; qualquer mutação, login ou logout apaga o cache.
+ */
+export async function getCacheado(url, { params, forcar = false } = {}) {
+  const ordenados = Object.keys(params || {}).sort().map((nome) => [nome, params[nome]]);
+  const sessao = typeof localStorage === 'undefined' ? '' : getToken() || '';
+  const chave = `${sessao}|${url}|${JSON.stringify(ordenados)}`;
+  const data = await cache.obter(chave, async () => (await api.get(url, params ? { params } : undefined)).data, { forcar });
+  return { data: structuredClone(data) };
+}
+
+const ehMutacao = (config) => !['get', 'head', 'options'].includes(String(config?.method || 'get').toLowerCase());
+
 // --- Helpers de sessão ---
 
 export function getToken() {
@@ -27,11 +52,13 @@ export function getUserId() {
 }
 
 export function setSession(token, userId) {
+  cache.invalidar();
   localStorage.setItem(STORAGE_KEYS.TOKEN, token);
   localStorage.setItem(STORAGE_KEYS.USER_ID, String(userId));
 }
 
 export function clearSession() {
+  cache.invalidar();
   localStorage.removeItem(STORAGE_KEYS.TOKEN);
   localStorage.removeItem(STORAGE_KEYS.USER_ID);
   localStorage.removeItem(STORAGE_KEYS.USUARIO);
@@ -56,6 +83,8 @@ export function isRotaPublica(pathname = typeof window !== 'undefined' ? window.
 // --- Interceptor de request: injeta Bearer token ---
 
 api.interceptors.request.use((config) => {
+  // Antes e depois da mutação: leituras feitas durante o envio também não podem ficar guardadas.
+  if (ehMutacao(config)) cache.invalidar();
   if (!isRotaPublica(typeof window !== 'undefined' ? window.location?.pathname : '', config?.url)) {
     const token = getToken();
     if (token) {
@@ -68,8 +97,13 @@ api.interceptors.request.use((config) => {
 // --- Interceptor de response: trata erros ---
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (ehMutacao(response.config)) cache.invalidar();
+    return response;
+  },
   (error) => {
+    // Erro ou resposta perdida também invalida: o servidor pode ter gravado.
+    if (ehMutacao(error.config)) cache.invalidar();
     if (
       error.response?.status === 401 &&
       !isRotaPublica(typeof window !== 'undefined' ? window.location?.pathname : '', error.config?.url)

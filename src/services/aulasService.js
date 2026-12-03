@@ -1,4 +1,4 @@
-import api, { extrairErro, getUserId } from './api';
+import api, { extrairErro, getUserId, getCacheado } from './api';
 import {
   DIAS_SEMANA_OPCOES,
   calcularHorarioFimPadrao,
@@ -174,7 +174,7 @@ function montarPayloadTurma(turma) {
 
 export async function listar(apenasAtivas = true) {
   const params = apenasAtivas ? { ativo: true } : {};
-  const response = await api.get('/turmas', { params });
+  const response = await getCacheado('/turmas', { params });
   const data = response.data;
   const lista = Array.isArray(data) ? data : (data?.turmas || data?.dados || []);
   if (!Array.isArray(lista)) return [];
@@ -182,7 +182,7 @@ export async function listar(apenasAtivas = true) {
 }
 
 export async function listarAgendaPorData(dataISO) {
-  const response = await api.get('/turmas/agenda', { params: { data: dataISO } });
+  const response = await getCacheado('/turmas/agenda', { params: { data: dataISO } });
   const data = response.data;
   const bruta = Array.isArray(data?.turmas)
     ? data.turmas

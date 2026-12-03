@@ -1,8 +1,8 @@
-import api, { extrairErro, getUserId } from './api.js';
+import api, { extrairErro, getCacheado, getUserId } from './api.js';
 import { montarCorpoNovoAluno } from '../utils/planoAluno.js';
 
 export async function listar() {
-  const response = await api.get('/alunos');
+  const response = await getCacheado('/alunos');
   const data = response.data;
   if (!Array.isArray(data)) return [];
   return data.filter((item) => item && typeof item === 'object');

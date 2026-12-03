@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { listarAgendaPorData } from '../../services/aulasService';
 import { listarAlertasPlanos, listarMensalidades } from '../../services/financeiroService';
+import { invalidarCache, versaoDoCache } from '../../services/api';
 import { relogioDoEstudio } from '../../utils/dashboardDiario';
 import {
   CATEGORIAS, abaPermitida, carregarAvisos, chaveDasVistas, chaveVista, chavesDosAvisos, contarNaoVistas,
@@ -16,13 +17,17 @@ const VALIDADE_MS = 60_000;
 const EVENTO_AVISOS_DESATUALIZADOS = 'fluire:avisos-desatualizados';
 
 // O cabeçalho é remontado a cada tela: o cache evita repetir as consultas a cada navegação.
-let cache = { chave: '', em: 0, promessa: null };
+let cache = { chave: '', em: 0, versao: 0, promessa: null };
+const LEITURAS_DO_SINO = ['/turmas/agenda', '/financeiro/mensalidades', '/financeiro/planos/alertas'];
 
 function consultar(usuario, hoje, forcar) {
   const chave = `${usuario?.id}|${usuario?.perfil}|${hoje}`;
-  if (forcar || cache.chave !== chave || Date.now() - cache.em > VALIDADE_MS) {
+  // `versaoDoCache` muda após qualquer gravação: a cópia do sino também envelhece.
+  if (forcar || cache.chave !== chave || cache.versao !== versaoDoCache() || Date.now() - cache.em > VALIDADE_MS) {
+    // "Atualizar" e abrir o painel ignoram o cache de leitura.
+    if (forcar) invalidarCache(LEITURAS_DO_SINO);
     const promessa = carregarAvisos(usuario, hoje, SERVICOS);
-    cache = { chave, em: Date.now(), promessa };
+    cache = { chave, em: Date.now(), versao: versaoDoCache(), promessa };
     // Falha parcial não fica guardada: a próxima tela tenta de novo.
     promessa.then((dados) => { if (dados.falhas.length && cache.promessa === promessa) cache.em = 0; });
   }

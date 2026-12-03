@@ -227,3 +227,8 @@
 .side-menu__atualizar:disabled { opacity: 0.6; cursor: default; }
 .side-menu__versao-btn:focus-visible,
 .side-menu__atualizar:focus-visible { outline: 3px solid var(--color-primary-dark); outline-offset: 2px; }
+
+/* Celulares estreitos (320–360px); tablet e desktop não mudam. */
+@media (max-width: 639px) {
+  .side-menu__header .modal-fechar { width: 44px; height: 44px; }
+}

@@ -30,7 +30,7 @@
 }
 .matricula__ocupacao small { font-size: 11px; font-weight: var(--fw-medium); color: var(--color-text-secondary); }
 .matricula__ocupacao--lotada { border-color: var(--color-lotado); background: rgba(232, 122, 122, 0.12); }
-.matricula__ocupacao--lotada small { color: #a1453e; font-weight: var(--fw-bold); }
+.matricula__ocupacao--lotada small { color: var(--color-status-red-text); font-weight: var(--fw-bold); }
 
 .matricula__aviso,
 .matricula__info {
@@ -45,8 +45,8 @@
 }
 .matricula__aviso .material-icons-outlined,
 .matricula__info .material-icons-outlined { font-size: 18px; flex-shrink: 0; }
-.matricula__aviso--sucesso { background: rgba(109, 184, 154, 0.16); color: #2a6f55; border: 1px solid rgba(109, 184, 154, 0.4); }
-.matricula__aviso--erro { background: rgba(232, 122, 122, 0.14); color: #a1453e; border: 1px solid rgba(232, 122, 122, 0.4); }
+.matricula__aviso--sucesso { background: rgba(109, 184, 154, 0.16); color: var(--color-status-green-text); border: 1px solid rgba(109, 184, 154, 0.4); }
+.matricula__aviso--erro { background: rgba(232, 122, 122, 0.14); color: var(--color-status-red-text); border: 1px solid rgba(232, 122, 122, 0.4); }
 .matricula__info { background: var(--color-surface-muted); color: var(--color-text-secondary); border: 1px solid var(--color-border); }
 
 .matricula__secao { display: flex; flex-direction: column; gap: var(--sp-sm); }
@@ -114,7 +114,7 @@
   overflow-wrap: anywhere;
 }
 .matricula__nome small { font-size: 12px; font-weight: var(--fw-regular); color: var(--color-text-secondary); }
-.matricula__nome .matricula__tag { color: #a1453e; font-weight: var(--fw-semibold); }
+.matricula__nome .matricula__tag { color: var(--color-status-red-text); font-weight: var(--fw-semibold); }
 
 .matricula__acao {
   display: inline-flex;
@@ -137,7 +137,7 @@
 .matricula__acao:active:not(:disabled) { transform: scale(0.96); }
 .matricula__acao:disabled { opacity: 0.55; cursor: not-allowed; }
 .matricula__acao .material-icons-outlined { font-size: 18px; }
-.matricula__acao--remover { border-color: rgba(205, 83, 74, 0.35); background: rgba(232, 122, 122, 0.1); color: #a1453e; }
+.matricula__acao--remover { border-color: rgba(205, 83, 74, 0.35); background: rgba(232, 122, 122, 0.1); color: var(--color-status-red-text); }
 .matricula__acao--remover:hover:not(:disabled) { background: rgba(232, 122, 122, 0.2); }
 
 @media (max-width: 374px) {
@@ -210,13 +210,13 @@
 .matricula__btn-adicionar {
   background: rgba(236, 163, 29, 0.14);
   border: 1px solid rgba(163, 115, 21, 0.35);
-  color: #784503;
+  color: var(--color-status-amber-text);
 }
 
 .matricula__btn-remover {
   background: rgba(232, 122, 122, 0.12);
   border: 1px solid rgba(205, 83, 74, 0.35);
-  color: #a1453e;
+  color: var(--color-status-red-text);
 }
 
 .matricula__btn-secundario:disabled,
@@ -260,7 +260,7 @@
 .matricula__modo-btn--ativo {
   border-color: var(--color-primary);
   background: rgba(236, 163, 29, 0.16);
-  color: #6e4502;
+  color: var(--color-status-amber-text);
 }
 
 .matricula__dias-wrap,
@@ -309,7 +309,7 @@
 .matricula__dia-chip--ativo {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  color: #2e2417;
+  color: var(--color-on-primary);
 }
 
 .matricula__input-data {
@@ -331,4 +331,10 @@
 @media (max-width: 1099px), (pointer: coarse) {
   .matricula__btn-secundario, .matricula__btn-adicionar, .matricula__btn-remover { min-height: 44px; }
   .matricula__dia-chip { min-width: 44px; min-height: 44px; }
+}
+
+/* Celulares estreitos (320–360px); tablet e desktop não mudam. */
+@media (max-width: 639px) {
+  .matricula__modo-btn { min-height: 44px; }
+  .matricula__busca input { min-height: 44px; }
 }

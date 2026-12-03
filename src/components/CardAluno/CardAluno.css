@@ -102,9 +102,9 @@
 
 .card-aluno__status .material-icons-outlined { font-size: 13px; }
 .card-aluno__status--ativo,
-.card-aluno__status--em-dia { color: #276d50; background: rgba(42, 145, 102, 0.09); border-color: rgba(42, 145, 102, 0.13); }
+.card-aluno__status--em-dia { color: var(--color-status-green-text); background: rgba(42, 145, 102, 0.09); border-color: rgba(42, 145, 102, 0.13); }
 .card-aluno__status--inativo,
-.card-aluno__status--inadimplente { color: #a1453e; background: rgba(205, 83, 74, 0.09); border-color: rgba(205, 83, 74, 0.14); }
+.card-aluno__status--inadimplente { color: var(--color-status-red-text); background: rgba(205, 83, 74, 0.09); border-color: rgba(205, 83, 74, 0.14); }
 .card-aluno__status--sem-plano { color: var(--color-accent-text); background: rgba(177, 135, 55, 0.1); border-color: rgba(177, 135, 55, 0.15); }
 .card-aluno__status--indisponivel { color: var(--color-text-secondary); background: rgba(113, 107, 96, 0.08); }
 
@@ -128,4 +128,9 @@
 @media (max-width: 374px) {
   .card-aluno__avatar { width: 42px; height: 42px; }
   .card-aluno__seta { display: none; }
+}
+
+/* Celulares estreitos (320–360px); tablet e desktop não mudam. */
+@media (max-width: 639px) {
+  .card-aluno__detalhe { white-space: normal; overflow-wrap: anywhere; }
 }

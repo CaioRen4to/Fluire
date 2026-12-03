@@ -1,4 +1,4 @@
-import api, { extrairErro } from './api';
+import api, { extrairErro, getCacheado } from './api';
 
 function extrairListaFrequencias(data) {
   if (Array.isArray(data)) return data;
@@ -10,8 +10,9 @@ function extrairListaFrequencias(data) {
   return [];
 }
 
-export async function listar() {
-  const response = await api.get('/frequencias');
+// `alunoId` filtra no servidor; um backend sem o filtro ignora o parâmetro e a tela segue filtrando.
+export async function listar({ alunoId } = {}) {
+  const response = await getCacheado('/frequencias', alunoId != null ? { params: { aluno_id: alunoId } } : undefined);
   const list = extrairListaFrequencias(response.data);
   return list.filter((item) => item && typeof item === 'object').map(parseFrequencia);
 }

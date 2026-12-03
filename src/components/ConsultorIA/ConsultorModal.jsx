@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useOverlay from '../../hooks/useOverlay';
 import './ConsultorModal.css';
 import ConsultorIcon from './ConsultorIcon';
+import { formatarRespostaIA, textoSimples } from './formatarRespostaIA';
 import { LIMITE_MENSAGEM, contarItensLote, formatarDuracaoAudio, imprimirRelatorioConsultor } from '../../utils/consultor';
 import { validarEmail, validarTelefone } from '../../utils/validacoes';
 import { formatarMoeda } from '../../utils/financeiro';
@@ -24,6 +25,74 @@ const STATUS_MENSALIDADE = {
   parcial: 'Pago parcial',
 };
 
+
+const trechos = (lista) => lista.map((trecho, i) => {
+  if (trecho.tipo === 'negrito') return <strong key={i}>{trechos(trecho.filhos)}</strong>;
+  if (trecho.tipo === 'italico') return <em key={i}>{trechos(trecho.filhos)}</em>;
+  if (trecho.tipo === 'codigo') return <code key={i}>{trecho.texto}</code>;
+  return trecho.texto;
+});
+const linhas = (lista) => lista.map((linha, i) => <Fragment key={i}>{i > 0 && <br />}{trechos(linha)}</Fragment>);
+
+function TextoRico({ texto }) {
+  return (
+    <div className="consultor-texto">
+      {formatarRespostaIA(texto).map((bloco, i) => {
+        if (bloco.tipo === 'titulo') return <h4 key={i}>{trechos(bloco.trechos)}</h4>;
+        if (bloco.tipo === 'codigo') return <pre key={i}><code>{bloco.linhas.join('\n')}</code></pre>;
+        if (bloco.tipo === 'paragrafo') return <p key={i}>{linhas(bloco.linhas)}</p>;
+        const Lista = bloco.ordenada ? 'ol' : 'ul';
+        return (
+          <Lista key={i} start={bloco.ordenada ? bloco.inicio : undefined}>
+            {bloco.itens.map((item, j) => <li key={j} className={item.sub ? 'consultor-texto__sub' : undefined}>{linhas(item.linhas)}</li>)}
+          </Lista>
+        );
+      })}
+    </div>
+  );
+}
+
+const SIMBOLOS = {
+  copiar: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></>,
+  certo: <path d="m4 12.5 5 5L20 6.5" />,
+  alerta: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5m0 3.4v.1" /></>,
+};
+const Simbolo = ({ nome }) => <svg className="consultor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{SIMBOLOS[nome]}</svg>;
+
+function CopiarResposta({ texto }) {
+  const [situacao, setSituacao] = useState('');
+  useEffect(() => {
+    if (!situacao) return undefined;
+    const relogio = setTimeout(() => setSituacao(''), 2000);
+    return () => clearTimeout(relogio);
+  }, [situacao]);
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(textoSimples(texto));
+      setSituacao('Copiado');
+    } catch {
+      setSituacao('Não foi possível copiar');
+    }
+  };
+  return (
+    <button type="button" className="consultor-copiar" onClick={copiar} aria-label={situacao || 'Copiar resposta'}>
+      <Simbolo nome={situacao === 'Copiado' ? 'certo' : 'copiar'} />
+      <span role="status">{situacao || 'Copiar'}</span>
+    </button>
+  );
+}
+
+/** Dados de uma ação em pares rótulo/valor; itens sem valor não aparecem. */
+function Dados({ itens }) {
+  return (
+    <dl className="consultor-dados">
+      {itens.filter(([, valor]) => valor).map(([rotulo, valor]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{valor}</dd></div>)}
+    </dl>
+  );
+}
+
+const FOTO_ENVIADA = /\n?\[Foto enviada\]$/;
+const Avatar = () => <span className="consultor-selo-marca" aria-hidden="true"><ConsultorIcon nome="auto_awesome" /></span>;
 
 function CardConsultaInterativo({ mensagemId, estrutura, ehRelatorio = false, onExecutarAcao, onRegistrarInteracao }) {
   const [itemAberto, setItemAberto] = useState(null);
@@ -701,7 +770,7 @@ function CardConsultaInterativo({ mensagemId, estrutura, ehRelatorio = false, on
  */
 export default function ConsultorModal({
   aberto, onFechar, rascunho, onRascunhoChange,
-  mensagens = [], onEnviar, enviando = false, erro = '',
+  mensagens = [], onEnviar, enviando = false, erro = '', falhaId, tentarNovamente,
   imagem, selecionarImagem, lendoImagem = false,
   gravandoAudio = false, transcrevendoAudio = false, segundosAudio = 0, alternarGravacaoAudio,
   proposta, editarAluno, removerAluno, editarItemLote, removerItemLote, editarDadosProposta, executarAcaoCardConsulta, cancelarProposta, confirmar,
@@ -711,6 +780,9 @@ export default function ConsultorModal({
   const tituloId = useId();
   const ref = useOverlay(aberto, onFechar);
   const conversaRef = useRef(null);
+  const campoRef = useRef(null);
+  const conversaVisivel = useRef(false);
+  const estavaEnviando = useRef(false);
   const disponivel = typeof onEnviar === 'function';
   const ocupado = enviando || confirmando || lendoImagem || transcrevendoAudio;
   const podeEnviar = disponivel && !ocupado && !gravandoAudio && !proposta && (!!rascunho.trim() || !!imagem);
@@ -737,14 +809,31 @@ export default function ConsultorModal({
   }, [aberto, registrarInteracao]);
 
   useEffect(() => {
-    if (aberto && conversaRef.current && (mensagens.length > 0 || enviando)) {
-      conversaRef.current.scrollTop = conversaRef.current.scrollHeight;
+    const area = conversaRef.current;
+    if (!aberto || !area) { conversaVisivel.current = false; return; }
+    if (mensagens.length > 0 || enviando) {
+      // Ao abrir vai direto ao fim; depois, cada novidade rola suave.
+      const suave = conversaVisivel.current && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      area.scrollTo({ top: area.scrollHeight, behavior: suave ? 'smooth' : 'auto' });
     }
-  }, [aberto, mensagens.length, ultimaMensagem, enviando, proposta?.id]);
+    conversaVisivel.current = true;
+  }, [aberto, mensagens.length, ultimaMensagem, enviando, erro, proposta?.id]);
+
+  // Fim da resposta: no computador o foco volta ao campo (no celular isso abriria o teclado).
+  useEffect(() => {
+    const terminou = estavaEnviando.current && !enviando;
+    estavaEnviando.current = enviando;
+    if (!terminou || !aberto || !window.matchMedia?.('(pointer: fine)').matches) return;
+    const foco = document.activeElement;
+    if (!foco || foco === document.body || foco.closest('.consultor-compositor')) campoRef.current?.focus({ preventScroll: true });
+  }, [enviando, aberto]);
 
   const enviar = (event) => {
     event.preventDefault();
-    if (podeEnviar) onEnviar(rascunho.trim());
+    if (!podeEnviar) return;
+    onEnviar(rascunho.trim());
+    // O botão de enviar fica desabilitado: no computador o foco continua no campo.
+    if (window.matchMedia?.('(pointer: fine)').matches) campoRef.current?.focus({ preventScroll: true });
   };
 
   if (!aberto) return null;
@@ -820,8 +909,25 @@ export default function ConsultorModal({
             <div className="consultor-conversa" role="log" aria-label="Conversa com a FluirIA" aria-live="polite" aria-relevant="additions text">
               {mensagens.map(mensagem => (
                 <div key={mensagem.id} className={`consultor-mensagem consultor-mensagem--${mensagem.autor === 'usuario' ? 'usuario' : 'consultor'}${(mensagem.relatorio || mensagem.consulta) ? ' consultor-mensagem--relatorio' : ''}`}>
-                  <span className="consultor-mensagem__autor">{mensagem.autor === 'usuario' ? 'Você' : 'FluirIA'}</span>
-                  <p>{mensagem.texto}</p>
+                  <span className="consultor-mensagem__autor">
+                    {mensagem.autor !== 'usuario' && <Avatar />}
+                    {mensagem.autor === 'usuario' ? 'Você' : 'FluirIA'}
+                    {mensagem.autor !== 'usuario' && mensagem.texto.startsWith('Revisão cancelada.') && <span className="consultor-selo consultor-selo--neutro">Cancelada</span>}
+                  </span>
+                  {mensagem.autor === 'usuario' ? (
+                    <>
+                      {mensagem.texto.replace(FOTO_ENVIADA, '') && <p>{mensagem.texto.replace(FOTO_ENVIADA, '')}</p>}
+                      {FOTO_ENVIADA.test(mensagem.texto) && <span className="consultor-foto-enviada"><ConsultorIcon nome="image" />Foto enviada</span>}
+                    </>
+                  ) : <TextoRico texto={mensagem.texto} />}
+                  {mensagem.falhou && (
+                    <div className="consultor-falha">
+                      <span className="consultor-falha__situacao"><Simbolo nome="alerta" />Não enviada</span>
+                      {mensagem.id === falhaId && tentarNovamente && !proposta && (
+                        <button type="button" className="consultor-falha__tentar" disabled={ocupado} onClick={tentarNovamente}><ConsultorIcon nome="restart_alt" />Tentar novamente</button>
+                      )}
+                    </div>
+                  )}
                   {mensagem.relatorio && (
                     <div className="consultor-relatorio" role="region" aria-label={mensagem.relatorio.titulo || 'Relatório do estúdio'}>
                       <div className="consultor-relatorio__cabecalho">
@@ -898,25 +1004,32 @@ export default function ConsultorModal({
                       onRegistrarInteracao={registrarInteracao}
                     />
                   )}
+                  {mensagem.autor !== 'usuario' && <CopiarResposta texto={mensagem.texto} />}
                 </div>
               ))}
             </div>
           )}
-          {enviando && <p className="consultor-pensando" role="status"><span aria-hidden="true" className="consultor-ondas"><i /><i /><i /></span>A FluirIA está preparando uma resposta…</p>}
+          {enviando && <p className="consultor-pensando" role="status"><Avatar /><span aria-hidden="true" className="consultor-ondas"><i /><i /><i /></span>A FluirIA está pensando…</p>}
           {proposta && (
             <form className="consultor-proposta" onSubmit={event => { event.preventDefault(); if (podeConfirmar) confirmar(); }}>
-              <h3>
-                {tipoAcao === 'cadastrar_alunos' ? 'Revisão de Cadastro'
-                  : tipoAcao === 'matricular_alunos' ? 'Confirmação de Matrículas em Lote'
-                    : tipoAcao === 'executar_lote' ? 'Revisão de Pacote em Lote'
-                      : tipoAcao === 'remover_aluno' || tipoAcao === 'remover_turma' ? 'Confirmação de Exclusão'
-                        : tipoAcao === 'atualizar_aluno' || tipoAcao === 'atualizar_turma' ? 'Confirmação de Alteração'
-                          : tipoAcao === 'criar_turma' ? 'Confirmação de Nova Turma'
-                            : tipoAcao === 'vincular_plano' ? 'Confirmação de Plano'
-                              : tipoAcao === 'registrar_pagamento' ? 'Confirmação de Pagamento'
-                                : tipoAcao === 'gerar_relatorio' ? 'Confirmação de Relatório'
-                                  : 'Confirmação de Consulta'}
-              </h3>
+              <div className="consultor-proposta__topo">
+                <Avatar />
+                <h3>
+                  {tipoAcao === 'cadastrar_alunos' ? 'Revisão de Cadastro'
+                    : tipoAcao === 'matricular_alunos' ? 'Confirmação de Matrículas em Lote'
+                      : tipoAcao === 'executar_lote' ? 'Revisão de Pacote em Lote'
+                        : tipoAcao === 'remover_aluno' || tipoAcao === 'remover_turma' ? 'Confirmação de Exclusão'
+                          : tipoAcao === 'atualizar_aluno' || tipoAcao === 'atualizar_turma' ? 'Confirmação de Alteração'
+                            : tipoAcao === 'criar_turma' ? 'Confirmação de Nova Turma'
+                              : tipoAcao === 'vincular_plano' ? 'Confirmação de Plano'
+                                : tipoAcao === 'registrar_pagamento' ? 'Confirmação de Pagamento'
+                                  : tipoAcao === 'gerar_relatorio' ? 'Confirmação de Relatório'
+                                    : 'Confirmação de Consulta'}
+                </h3>
+                <span className={`consultor-selo consultor-selo--${/^remover_/.test(tipoAcao) ? 'perigo' : 'aviso'}`}>
+                  {confirmando ? 'Processando' : confirmacaoPendente ? 'Sem resposta ainda' : 'Aguardando você'}
+                </span>
+              </div>
 
               <p className="consultor-proposta__explicacao">
                 {proposta.explicacao || 'Confira os dados abaixo antes de autorizar. Nenhuma alteração é feita no estúdio sem a sua confirmação.'}
@@ -1176,10 +1289,12 @@ export default function ConsultorModal({
 
               {tipoAcao === 'atualizar_aluno' && proposta.dados && (
                 <div className="consultor-resumo-card">
-                  <p><strong>Aluno:</strong> {proposta.dados.nome_atual}</p>
-                  {proposta.dados.novo_nome && <p><strong>Novo nome:</strong> {proposta.dados.novo_nome}</p>}
-                  {proposta.dados.novo_telefone && <p><strong>Novo telefone:</strong> {proposta.dados.novo_telefone}</p>}
-                  {proposta.dados.novo_email && <p><strong>Novo e-mail:</strong> {proposta.dados.novo_email}</p>}
+                  <Dados itens={[
+                    ['Aluno', proposta.dados.nome_atual],
+                    ['Novo nome', proposta.dados.novo_nome],
+                    ['Novo telefone', proposta.dados.novo_telefone],
+                    ['Novo e-mail', proposta.dados.novo_email],
+                  ]} />
                 </div>
               )}
 
@@ -1258,23 +1373,23 @@ export default function ConsultorModal({
 
               {tipoAcao === 'criar_turma' && proposta.dados && (
                 <div className="consultor-resumo-card">
-                  <p><strong>Nova turma:</strong> {proposta.dados.nome}</p>
-                  <p><strong>Horário:</strong> {proposta.dados.horario_inicio} às {proposta.dados.horario_fim}</p>
-                  {proposta.dados.dias_semana_nomes?.length > 0 && (
-                    <p><strong>Dias:</strong> {proposta.dados.dias_semana_nomes.join(', ')}</p>
-                  )}
+                  <Dados itens={[
+                    ['Nova turma', proposta.dados.nome],
+                    ['Horário', `${proposta.dados.horario_inicio} às ${proposta.dados.horario_fim}`],
+                    ['Dias', proposta.dados.dias_semana_nomes?.join(', ')],
+                  ]} />
                 </div>
               )}
 
               {tipoAcao === 'atualizar_turma' && proposta.dados && (
                 <div className="consultor-resumo-card">
-                  <p><strong>Turma:</strong> {proposta.dados.nome_atual} ({proposta.dados.horario_atual})</p>
-                  {proposta.dados.novo_nome && <p><strong>Novo nome:</strong> {proposta.dados.novo_nome}</p>}
-                  {proposta.dados.horario_inicio && <p><strong>Novo início:</strong> {proposta.dados.horario_inicio}</p>}
-                  {proposta.dados.horario_fim && <p><strong>Novo término:</strong> {proposta.dados.horario_fim}</p>}
-                  {proposta.dados.dias_semana_nomes?.length > 0 && (
-                    <p><strong>Novos dias:</strong> {proposta.dados.dias_semana_nomes.join(', ')}</p>
-                  )}
+                  <Dados itens={[
+                    ['Turma', `${proposta.dados.nome_atual} (${proposta.dados.horario_atual})`],
+                    ['Novo nome', proposta.dados.novo_nome],
+                    ['Novo início', proposta.dados.horario_inicio],
+                    ['Novo término', proposta.dados.horario_fim],
+                    ['Novos dias', proposta.dados.dias_semana_nomes?.join(', ')],
+                  ]} />
                 </div>
               )}
 
@@ -1322,24 +1437,31 @@ export default function ConsultorModal({
 
               {tipoAcao === 'vincular_plano' && proposta.dados && (
                 <div className="consultor-resumo-card">
-                  <p><strong>Aluno:</strong> {proposta.dados.aluno_nome}</p>
-                  <p><strong>Plano:</strong> {proposta.dados.plano_nome} ({proposta.dados.valor_ciclo})</p>
-                  <p><strong>Dia de vencimento:</strong> todo dia {proposta.dados.dia_vencimento}</p>
+                  <Dados itens={[
+                    ['Aluno', proposta.dados.aluno_nome],
+                    ['Plano', `${proposta.dados.plano_nome} (${proposta.dados.valor_ciclo})`],
+                    ['Dia de vencimento', `todo dia ${proposta.dados.dia_vencimento}`],
+                  ]} />
                 </div>
               )}
 
               {tipoAcao === 'registrar_pagamento' && proposta.dados && (
                 <div className="consultor-resumo-card">
-                  <p><strong>Aluno:</strong> {proposta.dados.aluno_nome}</p>
-                  <p><strong>Mensalidade:</strong> {proposta.dados.plano_nome} (venc. {proposta.dados.vencimento})</p>
-                  <p><strong>Valor:</strong> {proposta.dados.valor_formatado} ({String(proposta.dados.meio || 'pix').toUpperCase()})</p>
+                  <Dados itens={[
+                    ['Aluno', proposta.dados.aluno_nome],
+                    ['Mensalidade', `${proposta.dados.plano_nome} (venc. ${proposta.dados.vencimento})`],
+                    ['Valor', proposta.dados.valor_formatado],
+                    ['Meio', String(proposta.dados.meio || 'pix').toUpperCase()],
+                  ]} />
                 </div>
               )}
 
               {tipoAcao === 'gerar_relatorio' && proposta.dados && (
                 <div className="consultor-resumo-card">
-                  <p><strong>Relatório:</strong> {proposta.dados.titulo_relatorio || 'Relatório Geral do Estúdio'}</p>
-                  <p><strong>Período analisado:</strong> {proposta.dados.periodo_descricao || 'Mês atual'}</p>
+                  <Dados itens={[
+                    ['Relatório', proposta.dados.titulo_relatorio || 'Relatório Geral do Estúdio'],
+                    ['Período analisado', proposta.dados.periodo_descricao || 'Mês atual'],
+                  ]} />
                 </div>
               )}
 
@@ -1366,7 +1488,7 @@ export default function ConsultorModal({
         </div>
 
         <footer className="consultor-rodape">
-          {erro && <p className="form-error consultor-erro" role="alert">{erro}</p>}
+          {erro && <p className="form-error consultor-erro" role="alert"><Simbolo nome="alerta" /><span>{erro}</span></p>}
 
           {!proposta && (imagem || lendoImagem || gravandoAudio || transcrevendoAudio) && (
             <div className="consultor-barra-status">
@@ -1416,14 +1538,16 @@ export default function ConsultorModal({
             )}
 
             <textarea
+              ref={campoRef}
               aria-label="Sua mensagem para a FluirIA"
               placeholder={gravandoAudio ? 'Fale agora com a FluirIA…' : 'Escreva sua mensagem ou toque no microfone…'}
               value={rascunho}
               onChange={event => onRascunhoChange(event.target.value)}
               onKeyDown={event => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && podeEnviar) enviar(event);
+                // Enter sem Shift nunca quebra linha; com resposta pendente também não envia de novo.
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) enviar(event);
               }}
-              disabled={ocupado || !!proposta}
+              disabled={confirmando || lendoImagem || transcrevendoAudio || !!proposta}
               maxLength={LIMITE_MENSAGEM}
               rows={2}
             />

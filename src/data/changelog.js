@@ -4,6 +4,24 @@ const GESTAO = ['admin', 'dev'];
 
 export const CHANGELOG = [
   {
+    versao: '1.6.0',
+    data: '2026-12-03',
+    titulo: 'Fluire mais rápido, FluirIA renovada e visual refinado',
+    itens: [
+      { categoria: 'novidade', titulo: 'FluirIA renovada', descricao: 'Respostas formatadas, envio imediato sem travar o chat e botão "Tentar novamente" quando algo falha.' },
+      { categoria: 'novidade', titulo: 'Avisos vistos no sino', descricao: 'Toque em um aviso ou em "Marcar todas como vistas" para manter o contador limpo.' },
+      { categoria: 'novidade', titulo: 'Comparador Antes e Depois', descricao: 'Arraste a divisória para comparar as fotos das avaliações físicas.' },
+      { categoria: 'novidade', titulo: 'Progresso do plano na ficha', descricao: 'Um anel mostra quanto do plano do aluno já passou.', perfis: GESTAO },
+      { categoria: 'novidade', titulo: 'Aviso de nova atualização', descricao: 'Aparece no canto inferior direito no computador e numa barra no topo no celular, com animação ao atualizar.' },
+      { categoria: 'melhoria', titulo: 'Abertura mais leve', descricao: 'Carregamento inicial até 67% menor, e voltar a uma tela recente aproveita os dados já carregados.' },
+      { categoria: 'melhoria', titulo: 'Transições mais fluidas', descricao: 'Telas, esqueletos de carregamento e animações rápidas na Frequência e na Agenda.' },
+      { categoria: 'melhoria', titulo: 'Financeiro com mais resposta', descricao: 'Animações rápidas ao carregar e ao registrar pagamentos.', perfis: GESTAO },
+      { categoria: 'melhoria', titulo: 'Cores e telas pequenas', descricao: 'Melhor contraste nos modos Claro e Escuro e ajustes para celulares estreitos, a partir de 320px.' },
+      { categoria: 'correcao', titulo: 'Fotos das avaliações', descricao: 'As fotos Antes e Depois não ficam mais presas em "Carregando".' },
+      { categoria: 'correcao', titulo: 'Leitura no Modo Escuro', descricao: 'Horários disponíveis na Agenda e botões selecionados agora ficam nítidos.' },
+    ],
+  },
+  {
     versao: '1.5.0',
     data: '2026-12-01',
     itens: [

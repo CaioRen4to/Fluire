@@ -1,4 +1,4 @@
-import api, { extrairErro } from './api';
+import api, { extrairErro, getCacheado } from './api';
 import { formatarRecorrenciaTurma, normalizarDiasSemana } from '../utils/dataAula.js';
 
 function extrairLista(data) {
@@ -47,7 +47,7 @@ function normalizarMatriculaAluno(item, turmaIdFallback = null) {
 }
 
 export async function listar() {
-  const response = await api.get('/turmas-aluno');
+  const response = await getCacheado('/turmas-aluno');
   const list = extrairLista(response.data);
   return list.map((item) => normalizarMatriculaAluno(item)).filter(Boolean);
 }

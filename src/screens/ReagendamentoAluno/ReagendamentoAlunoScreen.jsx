@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import logoFluire from '../../assets/images/logo-fluire.png';
+import logoFluire from '../../assets/images/logo-fluire.webp';
 import BotaoPrimario, { BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
 import ConfirmacaoSucesso from '../../components/ConfirmacaoSucesso/ConfirmacaoSucesso';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';

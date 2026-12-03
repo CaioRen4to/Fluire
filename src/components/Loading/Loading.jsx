@@ -1,4 +1,4 @@
-import logoIcon from '../../assets/images/logo-icon.png';
+import logoIcon from '../../assets/images/logo-icon.webp';
 import './Loading.css';
 
 export default function Loading({ texto = 'Aguarde...', visivel = true }) {

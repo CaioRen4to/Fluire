@@ -61,10 +61,27 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
       },
     }),
   ],
+  build: {
+    // CSS continua num arquivo só: dividir por tela mudaria a ordem da cascata.
+    cssCodeSplit: false,
+    rolldownOptions: {
+      output: {
+        // Vendors em arquivos próprios, com cache longo; os gráficos só descem com o Financeiro.
+        // A prioridade impede que o React (também usado pelos gráficos) vá parar no chunk deles.
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', priority: 30, test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/ },
+            { name: 'vendor-http', priority: 20, test: /node_modules[\\/]axios[\\/]/ },
+            { name: 'vendor-charts', priority: 10, test: /node_modules[\\/](recharts|victory-vendor|d3-[a-z]+)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     host: true,

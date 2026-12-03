@@ -1,4 +1,4 @@
-import logoFluire from '../../assets/images/logo-fluire.png';
+import logoFluire from '../../assets/images/logo-fluire.webp';
 import './AuthLayout.css';
 
 export default function AuthLayout({ titulo, subtitulo, children, rodape }) {

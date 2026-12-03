@@ -82,7 +82,7 @@ export default function DetalheAlunoScreen() {
         alunosService.buscarPorId(id),
         aulaAlunoService.obterAulasDeUmAluno(alunoIdInt).catch(() => []),
         aulasService.listar().catch(() => []),
-        frequenciaService.listar().catch(() => []),
+        frequenciaService.listar({ alunoId: alunoIdInt }).catch(() => []),
         usuariosService.listar().catch(() => []),
         consultaFinanceira,
         // Complementa a ficha com parcelas futuras; se falhar, o restante continua.
@@ -345,7 +345,7 @@ export default function DetalheAlunoScreen() {
             <span className="detalhe-aluno__stat-label">Faltas</span>
           </div>
           <div className="detalhe-aluno__stat">
-            <span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-primary)' }}>{metricas.frequencia}%</span>
+            <span className="detalhe-aluno__stat-val" style={{ color: 'var(--color-accent-text)' }}>{metricas.frequencia}%</span>
             <span className="detalhe-aluno__stat-label">Frequência</span>
           </div>
           <div className="detalhe-aluno__stat">

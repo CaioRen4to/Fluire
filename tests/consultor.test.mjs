@@ -1,3 +1,6 @@
+import { formatarRespostaIA, textoSimples } from '../src/components/ConsultorIA/formatarRespostaIA.js';
+import { readFileSync } from 'node:fs';
+import { enviarOtimista, mensagensEnviadas, restaurarPendentes } from '../src/contexts/envioConsultor.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIMITE_FOTO_BYTES, TTL_SESSAO_24H_MS, contarItensLote, deveFinalizarPorSilencio, escolherRotaAudio, filtrarSessoes24h, formatarDuracaoAudio, gerarTituloSessao, normalizarAlunos, prepararHistorico, validarAlunos, validarFoto, validarProposta } from '../src/utils/consultor.js';
@@ -105,4 +108,94 @@ test('memória de sessões retém conversas das últimas 24 horas e descarta exp
   const filtradas = filtrarSessoes24h(sessoes, agora);
   assert.deepEqual(filtradas.map(s => s.id), ['recente-1', 'recente-2']);
   assert.equal(gerarTituloSessao(sessoes[0].mensagens), 'Gerar relatório de alunos');
+});
+
+// ---- envio otimista ----
+function tela() {
+  const estado = { mensagens: [{ id: 'a', autor: 'consultor', texto: 'Olá' }], rascunho: 'Quantos alunos?', limpezas: 0, pedidos: [] };
+  const comum = {
+    atualizar: (fn) => { estado.mensagens = fn(estado.mensagens); },
+    limparCompositor: () => { estado.rascunho = ''; estado.limpezas += 1; },
+    cancelado: () => false,
+  };
+  const bolha = { id: 'u1', autor: 'usuario', texto: 'Quantos alunos?' };
+  return { estado, comum, bolha };
+}
+
+test('envio otimista: a mensagem aparece e o campo limpa antes de a API responder', async () => {
+  const { estado, comum, bolha } = tela();
+  let responder;
+  const envio = enviarOtimista({
+    ...comum, bolha, texto: bolha.texto, foto: null, mensagens: estado.mensagens,
+    chamarApi: (pedido) => { estado.pedidos.push(pedido); return new Promise((r) => { responder = r; }); },
+  });
+  assert.deepEqual(estado.mensagens.at(-1), { ...bolha, pendente: true });
+  assert.equal(estado.rascunho, '');
+  assert.deepEqual(estado.pedidos[0].historico.map((m) => m.id), ['a']);
+  estado.rascunho = 'próxima pergunta';
+  responder({ mensagem: '4 alunos' });
+  assert.deepEqual(await envio, { resposta: { mensagem: '4 alunos' } });
+  assert.deepEqual(estado.mensagens.at(-1), bolha);
+  assert.equal(estado.rascunho, 'próxima pergunta');
+});
+
+test('falha mantém uma só bolha e a nova tentativa reenvia texto e foto sem duplicar', async () => {
+  const { estado, comum, bolha } = tela();
+  const foto = { nome: 'lista.png', dados: 'data:x' };
+  const falhou = await enviarOtimista({
+    ...comum, bolha, texto: bolha.texto, foto, mensagens: estado.mensagens,
+    chamarApi: async () => { throw new Error('429'); },
+  });
+  assert.equal(falhou.erro.message, '429');
+  assert.equal(estado.mensagens.at(-1).falhou, true);
+  assert.equal(estado.mensagens.at(-1).pendente, undefined);
+  assert.deepEqual(mensagensEnviadas(estado.mensagens).map((m) => m.id), ['a']);
+
+  const resultado = await enviarOtimista({
+    ...comum, novaTentativa: falhou.falha, mensagens: estado.mensagens,
+    chamarApi: async (pedido) => { estado.pedidos.push(pedido); return { mensagem: 'ok' }; },
+  });
+  assert.equal(resultado.resposta.mensagem, 'ok');
+  assert.deepEqual([estado.pedidos[0].mensagem, estado.pedidos[0].foto], [bolha.texto, foto]);
+  assert.deepEqual(estado.pedidos[0].historico.map((m) => m.id), ['a']);
+  assert.deepEqual(estado.mensagens, [{ id: 'a', autor: 'consultor', texto: 'Olá' }, bolha]);
+  assert.equal(estado.limpezas, 1, 'a nova tentativa não apaga o que a pessoa está digitando');
+});
+
+test('envio cancelado não mexe na conversa nova; sessão reaberta não fica pensando', async () => {
+  const { estado, comum, bolha } = tela();
+  let cancelado = false;
+  const envio = enviarOtimista({
+    ...comum, bolha, texto: bolha.texto, foto: null, mensagens: estado.mensagens, cancelado: () => cancelado,
+    chamarApi: async () => { estado.mensagens = []; cancelado = true; throw new Error('abort'); },
+  });
+  assert.deepEqual(await envio, { cancelado: true });
+  assert.deepEqual(estado.mensagens, []);
+  assert.deepEqual(restaurarPendentes([{ ...bolha, pendente: true }]), [{ ...bolha, falhou: true }]);
+});
+
+// ---- texto rico das respostas ----
+const texto = (valor) => ({ tipo: 'texto', texto: valor });
+
+test('resposta rica: títulos, negrito, código e parágrafos com quebra de linha', () => {
+  const blocos = formatarRespostaIA('## Resumo\n\nTotal: **4 alunos** em `09:00`.\nSegunda linha.\n\nOutro parágrafo');
+  assert.deepEqual(blocos.map((b) => b.tipo), ['titulo', 'paragrafo', 'paragrafo']);
+  assert.deepEqual(blocos[0].trechos, [texto('Resumo')]);
+  assert.deepEqual(blocos[1].linhas[0], [texto('Total: '), { tipo: 'negrito', filhos: [texto('4 alunos')] }, texto(' em '), { tipo: 'codigo', texto: '09:00' }, texto('.')]);
+  assert.equal(blocos[1].linhas.length, 2);
+});
+
+test('resposta rica: listas com marcadores, numeradas e subitens', () => {
+  const [marcadores, numerada] = formatarRespostaIA('- Ana\n* **Bia**\n  - sub\n\n3. Três\n4. Quatro');
+  assert.deepEqual([marcadores.tipo, marcadores.ordenada, marcadores.itens.length, marcadores.itens[2].sub], ['lista', false, 3, true]);
+  assert.deepEqual([numerada.ordenada, numerada.inicio, numerada.itens.length], [true, 3, 2]);
+  assert.equal(textoSimples('### Alunos\n1. **Ana**\n2. Bia'), 'Alunos\n\n1. Ana\n2. Bia');
+});
+
+test('resposta rica: HTML literal continua texto e ** sem par não aparece', () => {
+  const [bloco] = formatarRespostaIA('<script>alert(1)</script> **sobrou');
+  assert.deepEqual(bloco.linhas[0], [texto('<script>alert(1)</script> sobrou')]);
+  assert.deepEqual(formatarRespostaIA('2 * 3 * 4')[0].linhas[0], [texto('2 * 3 * 4')]);
+  const modal = readFileSync(new URL('../src/components/ConsultorIA/ConsultorModal.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(modal, /dangerouslySetInnerHTML|innerHTML/);
 });

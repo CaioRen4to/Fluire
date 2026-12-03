@@ -151,7 +151,7 @@
 
 .freq-meta-badge--time {
   background: rgba(236, 163, 29, 0.12);
-  color: #7a4e0a;
+  color: var(--color-status-amber-text);
   border-color: rgba(236, 163, 29, 0.28);
 }
 
@@ -161,13 +161,13 @@
 
 .freq-meta-badge--recorded {
   background: rgba(42, 145, 102, 0.12);
-  color: #1e6b4b;
+  color: var(--color-status-green-text);
   border-color: rgba(42, 145, 102, 0.28);
   font-weight: var(--fw-semibold);
 }
 
 .freq-meta-badge--recorded .material-icons {
-  color: #2a9166;
+  color: var(--color-status-green-text);
 }
 
 .freq-meta-badge--prof {
@@ -198,7 +198,7 @@
 
 .freq-aluno-self-header .material-icons {
   font-size: 28px;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .freq-aluno-self-title {
@@ -231,12 +231,12 @@
 }
 
 .freq-pill--presente {
-  background: #2a9166;
+  background: #1f7550;
   color: #ffffff;
 }
 
 .freq-pill--falta {
-  background: #cd534a;
+  background: #b23c33;
   color: #ffffff;
 }
 
@@ -319,7 +319,7 @@
   padding: 8px 14px;
   border-radius: var(--radius-lg);
   background: rgba(42, 145, 102, 0.12);
-  color: #1e6b4b;
+  color: var(--color-status-green-text);
   border: 1.5px solid rgba(42, 145, 102, 0.28);
   font-size: var(--fs-body-sm);
   font-weight: var(--fw-bold);
@@ -377,7 +377,7 @@
   gap: 4px;
   font-size: 11.5px;
   font-weight: var(--fw-semibold);
-  color: #1e6b4b;
+  color: var(--color-status-green-text);
 }
 
 .freq-completed-badge .material-icons {
@@ -489,7 +489,7 @@
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-size: 10.5px;
   font-weight: var(--fw-bold);
   flex-shrink: 0;
@@ -514,11 +514,11 @@
 }
 
 .freq-status-tag--presente {
-  color: #1e6b4b;
+  color: var(--color-status-green-text);
 }
 
 .freq-status-tag--falta {
-  color: #a83830;
+  color: var(--color-status-red-text);
 }
 
 .freq-status-tag--pendente {
@@ -566,7 +566,7 @@
 
 /* Estado Ativo: Presente */
 .freq-segment-btn--presente.freq-segment-btn--active {
-  background: #2a9166;
+  background: #1f7550;
   color: #ffffff;
   font-weight: var(--fw-bold);
   box-shadow: 0 2px 8px rgba(42, 145, 102, 0.38);
@@ -575,7 +575,7 @@
 
 /* Estado Ativo: Falta */
 .freq-segment-btn--falta.freq-segment-btn--active {
-  background: #cd534a;
+  background: #b23c33;
   color: #ffffff;
   font-weight: var(--fw-bold);
   box-shadow: 0 2px 8px rgba(205, 83, 74, 0.38);
@@ -651,7 +651,7 @@
   border-radius: 999px;
   background: rgba(236, 163, 29, 0.16);
   border: 1px solid rgba(236, 163, 29, 0.35);
-  color: #7a4e0a;
+  color: var(--color-status-amber-text);
   font-size: 11.5px;
   font-weight: var(--fw-semibold);
   white-space: nowrap;
@@ -671,14 +671,14 @@
   padding: 4px 8px;
   border-radius: 999px;
   background: rgba(42, 145, 102, 0.12);
-  color: #1e6b4b;
+  color: var(--color-status-green-text);
   font-size: 11.5px;
   font-weight: var(--fw-semibold);
 }
 
 .freq-synced-pill .material-icons {
   font-size: 15px;
-  color: #2a9166;
+  color: var(--color-status-green-text);
 }
 
 /* Botão Secundário: Resetar */
@@ -727,7 +727,7 @@
   padding: 0 20px;
   border-radius: var(--radius-xl);
   background: var(--gradient-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   border: none;
   font-size: var(--fs-body-md);
   font-weight: var(--fw-bold);

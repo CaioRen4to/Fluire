@@ -23,7 +23,7 @@
 }
 
 .detalhe-aula__voltar-btn:hover {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   background: rgba(236, 163, 29, 0.08);
 }
 
@@ -137,7 +137,7 @@
 }
 
 .detalhe-aula__row .material-icons-outlined {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   font-size: 20px;
   flex-shrink: 0;
   background: rgba(236, 163, 29, 0.1);

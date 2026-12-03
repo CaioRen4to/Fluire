@@ -4,7 +4,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useAtualizacoes } from '../../hooks/useAtualizacoes';
 import { temAcesso } from '../../services/authService';
-import logoFluire from '../../assets/images/logo-icon.png';
+import logoFluire from '../../assets/images/logo-icon.webp';
 import './SideMenu.css';
 
 const ITEMS = [

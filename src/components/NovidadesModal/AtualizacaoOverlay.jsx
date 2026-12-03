@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import logoFluire from '../../assets/images/logo-icon.png';
+import logoFluire from '../../assets/images/logo-icon.webp';
 import {
   DURACAO_ATUALIZACAO_MS,
   DURACAO_ATUALIZACAO_REDUZIDA_MS,

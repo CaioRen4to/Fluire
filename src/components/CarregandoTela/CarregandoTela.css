@@ -1,0 +1,5 @@
+.carregando-tela { min-height: 100dvh; padding: var(--sp-xl) var(--sp-lg); background: var(--gradient-bg); }
+.carregando-tela > * { max-width: 960px; margin-inline: auto; }
+/* Só aparece se o download demorar: evita piscar quando é instantâneo. */
+.carregando-tela > * { animation: carregandoSurge var(--dur-fast) linear var(--dur-base) backwards; }
+@keyframes carregandoSurge { from { opacity: 0; } }

@@ -179,7 +179,7 @@
 }
 
 .financeiro-btn-principal {
-  color: var(--color-text-primary);
+  color: var(--color-on-primary);
   background: var(--color-primary);
   box-shadow: 0 2px 8px rgba(236, 163, 29, 0.2);
 }
@@ -246,7 +246,7 @@
 
 .financeiro-saldo-chip {
   padding: 5px 8px;
-  color: #2f725b;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, 0.14);
   border-radius: var(--radius-sm);
   font-size: 11px;
@@ -257,7 +257,7 @@
 }
 
 .financeiro-saldo-chip--negativo {
-  color: #9d3030;
+  color: var(--color-status-red-text);
   background: rgba(232, 122, 122, 0.13);
 }
 
@@ -334,11 +334,11 @@
 }
 
 .financeiro-valor--entrada {
-  color: #2f725b !important;
+  color: var(--color-status-green-text);
 }
 
 .financeiro-valor--saida {
-  color: #9d3030 !important;
+  color: var(--color-status-red-text);
 }
 
 .financeiro-bloco__nota {
@@ -516,12 +516,12 @@
 }
 
 .financeiro-status--pago {
-  color: #2f725b;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, 0.16);
 }
 
 .financeiro-status--parcial {
-  color: #785911;
+  color: var(--color-status-amber-text);
   background: rgba(232, 197, 122, 0.28);
 }
 
@@ -531,7 +531,7 @@
 }
 
 .financeiro-status--vencido {
-  color: #9d3030;
+  color: var(--color-status-red-text);
   background: rgba(232, 122, 122, 0.14);
 }
 
@@ -555,7 +555,7 @@
 }
 
 .financeiro-acao-link--perigo {
-  color: #9d3030;
+  color: var(--color-status-red-text);
 }
 
 .financeiro-acao-link--perigo:hover {
@@ -577,7 +577,7 @@
 }
 
 .financeiro-item-card__acao--perigo {
-  color: #9d3030;
+  color: var(--color-status-red-text);
   background: rgba(232, 122, 122, 0.12);
 }
 
@@ -677,12 +677,12 @@
 }
 
 .financeiro-lancamento--entrada .financeiro-lancamento__icone {
-  color: #2f725b;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, 0.12);
 }
 
 .financeiro-lancamento--saida .financeiro-lancamento__icone {
-  color: #9d3030;
+  color: var(--color-status-red-text);
   background: rgba(232, 122, 122, 0.11);
 }
 
@@ -712,11 +712,11 @@
 }
 
 .financeiro-lancamento--entrada .financeiro-lancamento__valor strong {
-  color: #2f725b;
+  color: var(--color-status-green-text);
 }
 
 .financeiro-lancamento--saida .financeiro-lancamento__valor strong {
-  color: #9d3030;
+  color: var(--color-status-red-text);
 }
 
 .financeiro-planos-grid {
@@ -1432,13 +1432,13 @@
 }
 
 .fin-ov-kpi-card--entrada .fin-ov-kpi-card__icone {
-  color: #2f725b;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, 0.16);
 }
 
 .fin-ov-kpi-card--saida .fin-ov-kpi-card__icone,
 .fin-ov-kpi-card--negativo .fin-ov-kpi-card__icone {
-  color: #9d3030;
+  color: var(--color-status-red-text);
   background: rgba(232, 122, 122, 0.15);
 }
 
@@ -1452,12 +1452,12 @@
 }
 
 .fin-ov-kpi-card--entrada .fin-ov-kpi-card__valor {
-  color: #2f725b;
+  color: var(--color-status-green-text);
 }
 
 .fin-ov-kpi-card--saida .fin-ov-kpi-card__valor,
 .fin-ov-kpi-card--negativo .fin-ov-kpi-card__valor {
-  color: #9d3030;
+  color: var(--color-status-red-text);
 }
 
 .fin-ov-kpi-card__rodape {
@@ -1691,7 +1691,7 @@
 }
 
 .fin-ov-natureza--realizado {
-  color: #2f725b;
+  color: var(--color-status-green-text);
   background: rgba(109, 184, 154, 0.18);
 }
 
@@ -1701,7 +1701,7 @@
 }
 
 .fin-ov-natureza--misto {
-  color: #785911;
+  color: var(--color-status-amber-text);
   background: rgba(232, 197, 122, 0.28);
 }
 
@@ -2027,8 +2027,8 @@
 .fin-ov-barra__preenchimento {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  transition: width 0.3s ease;
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-fluir);
 }
 
 .fin-ov-barra__preenchimento--entrada {
@@ -2163,7 +2163,7 @@
   padding: 6px 14px;
   border-radius: var(--radius-md);
   background: var(--gradient-primary);
-  color: var(--color-text-primary);
+  color: var(--color-on-primary);
   font-size: 13px;
   font-weight: var(--fw-semibold);
 }
@@ -2382,4 +2382,9 @@
 @media (prefers-reduced-motion: reduce) {
   .financeiro-tabela tr.financeiro-linha--recem-paga,
   .financeiro-item-card.financeiro-linha--recem-paga { animation: none; box-shadow: inset 3px 0 0 var(--color-sucesso); }
+}
+
+/* Celulares estreitos: o rótulo não é espremido pelo valor longo. */
+@media (max-width: 360px) {
+  .financeiro-confirmacao dt { flex-shrink: 0; white-space: nowrap; }
 }

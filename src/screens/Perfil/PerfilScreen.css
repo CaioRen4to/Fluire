@@ -622,7 +622,7 @@
 }
 
 .perfil-modal-save {
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--gradient-primary);
   border-color: transparent;
   box-shadow: var(--shadow-button);

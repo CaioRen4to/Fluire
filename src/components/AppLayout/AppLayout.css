@@ -128,7 +128,7 @@
   z-index: 40;
 }
 
-.app-layout__fab .consultor-fab { position: relative; color: #fffaf0; }
+.app-layout__fab .consultor-fab { position: relative; color: var(--color-on-primary); }
 .consultor-fab__texto { display: none; }
 .consultor-fab__selo { position: absolute; right: -2px; top: -3px; padding: 2px 5px; border-radius: 6px; background: var(--color-card); border: 1px solid rgba(163, 115, 21, 0.2); color: var(--color-icon-active); font-size: 9px; font-weight: 700; }
 .app-layout--with-fab.app-layout--two-fabs .app-layout__content { padding-bottom: calc(228px + env(safe-area-inset-bottom, 0px)); }
@@ -145,7 +145,7 @@
   height: 56px;
   border-radius: 50%;
   background: var(--gradient-primary);
-  color: white;
+  color: var(--color-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,3 +244,9 @@
 
 /* Com o painel de notificações aberto, o cabeçalho fica acima dos botões flutuantes e da barra inferior. */
 .app-layout__header:has(.sino__painel) { z-index: 60; }
+
+/* Celulares estreitos (320–360px); tablet e desktop não mudam. */
+@media (max-width: 360px) {
+  .app-layout__title { font-size: 18px; line-height: 1.25; }
+  .app-layout__header { gap: var(--sp-sm); }
+}
