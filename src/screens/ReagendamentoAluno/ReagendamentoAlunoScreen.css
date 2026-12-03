@@ -149,3 +149,10 @@
   .reagendamento .page-enter { animation: none; }
   .reagendamento__dia, .reagendamento__aula { transition: none; }
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+/* Em celular, 7 colunas deixavam os dias com 37-42 px: 4 por linha dá toque confortável. */
+@media (max-width: 479px) {
+  .reagendamento__datas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .reagendamento__dia { min-height: 72px; padding: 8px 2px; gap: 4px; }
+}

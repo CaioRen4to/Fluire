@@ -105,3 +105,8 @@
   .diario-horario { flex-basis: 42px; }
   .diario-fluxo dd { font-size: 15px; }
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+@media (max-width: 1099px), (pointer: coarse) {
+  .diario-aula-nome { display: inline-flex; align-items: center; min-height: 44px; }
+}

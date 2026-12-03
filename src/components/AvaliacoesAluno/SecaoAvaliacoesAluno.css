@@ -335,3 +335,11 @@
   border-radius: var(--radius-sm);
   object-fit: cover;
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+@media (max-width: 1099px), (pointer: coarse) {
+  .form-ficha-avaliacao__campo input, .form-ficha-avaliacao__campo select, .form-ficha-avaliacao__checkboxes label { min-height: 44px; }
+}
+@media (max-width: 1099px), (pointer: coarse) {
+  .secao-avaliacoes__topo .botao-primario { min-height: 44px; }
+}

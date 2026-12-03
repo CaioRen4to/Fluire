@@ -127,3 +127,8 @@
 .botao-outline__icone {
   font-size: 20px;
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+@media (max-width: 1099px), (pointer: coarse) {
+  .botao-primario, .botao-outline, .botao-texto { min-height: 44px; }
+}

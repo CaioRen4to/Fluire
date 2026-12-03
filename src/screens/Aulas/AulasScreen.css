@@ -1094,3 +1094,24 @@
   color: var(--color-error, #b42318);
 }
 
+/* ===== Responsividade (Fase 1) ===== */
+/* Formulário de turma: o fieldset nativo tem min-width automático e borda, e empurrava os campos para fora do modal. */
+.aulas-form__fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 12px; }
+.aulas-form { min-width: 0; }
+@media (max-width: 599px) {
+  .aulas-turnos-mobile-nav { flex-wrap: wrap; overflow-x: visible; }
+  .aulas-turnos-mobile-nav .aulas-turno-mobile-pill { flex: 1 1 calc(50% - 6px); justify-content: center; }
+  .aulas-dia { width: 52px; min-width: 52px; }
+  .aulas-semana-container .aulas-dias { gap: 6px; scroll-snap-type: x proximity; }
+  .aulas-dia { scroll-snap-align: center; }
+  .aulas-dias-pills { gap: 2px; }
+}
+@media (max-width: 1099px), (pointer: coarse) {
+  .aulas-semana-nav-btn { width: 44px; height: 44px; min-width: 44px; }
+  .aulas-toolbar__search-input, .aulas-btn-nova-turma { height: 44px; }
+  .aulas-turno-mobile-pill, .aulas-dia-pill { min-height: 44px; }
+}
+/* Colunas por espaço disponível: com a barra lateral, 3 colunas só cabem em telas largas (1024 mostra 2). */
+@media (min-width: 860px) {
+  .aulas-pipelines { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+}

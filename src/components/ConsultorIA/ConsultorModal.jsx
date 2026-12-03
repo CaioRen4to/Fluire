@@ -5,6 +5,8 @@ import './ConsultorModal.css';
 import ConsultorIcon from './ConsultorIcon';
 import { LIMITE_MENSAGEM, contarItensLote, formatarDuracaoAudio, imprimirRelatorioConsultor } from '../../utils/consultor';
 import { validarEmail, validarTelefone } from '../../utils/validacoes';
+import { formatarMoeda } from '../../utils/financeiro';
+import { temPagamentoAnterior } from '../../utils/pagamentos';
 
 function formatarHoraSessao(timestamp) {
   if (!timestamp) return '';
@@ -509,11 +511,9 @@ function CardConsultaInterativo({ mensagemId, estrutura, ehRelatorio = false, on
                         {!paga && (
                           <div className="consultor-lote__grade-2">
                             <input
-                              aria-label="Valor do pagamento"
-                              placeholder="Valor (ex: 250.00)"
-                              disabled={salvando}
-                              value={rascunho.valor || ''}
-                              onChange={e => setRascunho(r => ({ ...r, valor: e.target.value }))}
+                              aria-label={temPagamentoAnterior(m) ? 'Saldo restante (quita a parcela)' : 'Valor do pagamento (saldo integral)'}
+                              readOnly
+                              value={`${temPagamentoAnterior(m) ? 'Saldo restante' : 'Valor integral'}: ${formatarMoeda(m.saldo ?? m.valor)}`}
                             />
                             <select
                               aria-label="Meio de pagamento"

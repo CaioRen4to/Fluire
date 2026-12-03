@@ -235,3 +235,12 @@
   color: inherit;
   cursor: pointer;
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+.app-layout__heading { min-width: 0; }
+@media (max-width: 1099px), (pointer: coarse) {
+  .app-layout__menu-btn { min-width: 44px; min-height: 44px; }
+}
+
+/* Com o painel de notificações aberto, o cabeçalho fica acima dos botões flutuantes e da barra inferior. */
+.app-layout__header:has(.sino__painel) { z-index: 60; }

@@ -322,3 +322,13 @@
   font-family: inherit;
   font-size: var(--fs-body-sm);
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+/* Nome e ações quebram de linha em vez de espremer o nome até uma letra por linha. */
+.matricula__item-linha { flex-wrap: wrap; }
+.matricula__item-info { flex: 1 1 180px; }
+.matricula__item-acoes { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 1099px), (pointer: coarse) {
+  .matricula__btn-secundario, .matricula__btn-adicionar, .matricula__btn-remover { min-height: 44px; }
+  .matricula__dia-chip { min-width: 44px; min-height: 44px; }
+}

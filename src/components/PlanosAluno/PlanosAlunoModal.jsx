@@ -13,6 +13,7 @@ import {
   rotuloMes,
 } from '../../utils/financeiro.js';
 import { montarPlano } from '../../utils/planoAluno.js';
+import { avisoInicioAjustado, mensagemErroRenovacao } from '../../utils/pagamentos';
 import './PlanosAlunoModal.css';
 
 const SITUACOES = { ativo: 'Ativo', cancelado: 'Cancelado', encerrado: 'Encerrado', futuro: 'Agendado' };
@@ -102,12 +103,13 @@ export default function PlanosAlunoModal({ alunoId, alunoNome, onFechar, onAtual
     setErro('');
     const dataInicio = `${form.mes}-01`;
     const payload = contrato?.plano;
+    let gravado = null;
     try {
       if (cancelar) await financeiroService.cancelarVinculo(alunoId, acao.vinculo.aluno_plano_id, dataInicio);
-      else if (trocar) await financeiroService.trocarPlanoAluno(alunoId, acao.vinculo.aluno_plano_id, payload);
-      else await financeiroService.vincularPlano(alunoId, payload);
+      else if (trocar) gravado = await financeiroService.trocarPlanoAluno(alunoId, acao.vinculo.aluno_plano_id, payload);
+      else gravado = await financeiroService.vincularPlano(alunoId, payload);
     } catch (e) {
-      setErro(e.message || 'Não foi possível salvar a alteração.');
+      setErro(e.codigo === 'USAR_RENOVACAO' ? mensagemErroRenovacao(e) : e.message || 'Não foi possível salvar a alteração.');
       emEnvio.current = false;
       setOcupado(false);
       onOcupado?.(false);
@@ -115,7 +117,7 @@ export default function PlanosAlunoModal({ alunoId, alunoNome, onFechar, onAtual
     }
 
     // A operação já foi salva. Falhas de consulta não devem manter o formulário para reenvio.
-    const mensagem = cancelar ? 'Vínculo cancelado.' : trocar ? 'Plano alterado.' : 'Plano vinculado.';
+    const mensagem = [cancelar ? 'Vínculo cancelado.' : trocar ? 'Plano alterado.' : 'Plano vinculado.', avisoInicioAjustado(gravado)].filter(Boolean).join(' ');
     setAcao(null);
     setEstado('carregando');
     setFeedback(mensagem);

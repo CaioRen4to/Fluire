@@ -2,8 +2,9 @@ import { createPortal } from 'react-dom';
 import useOverlay from '../../hooks/useOverlay';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { useAtualizacoes } from '../../hooks/useAtualizacoes';
 import { temAcesso } from '../../services/authService';
-import logoFluire from '../../assets/images/logo-fluire.png';
+import logoFluire from '../../assets/images/logo-icon.png';
 import './SideMenu.css';
 
 const ITEMS = [
@@ -21,6 +22,7 @@ export default function SideMenu({ open, onClose, permanente = false }) {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { versaoAtual, abrir, atualizacaoDisponivel, atualizando, atualizar } = useAtualizacoes();
   const itensVisiveis = ITEMS.filter((item) => temAcesso(usuario?.perfil, item.perfis));
 
   const ref = useOverlay(open && !permanente, onClose);
@@ -69,6 +71,23 @@ export default function SideMenu({ open, onClose, permanente = false }) {
         </nav>
         <div className="side-menu__spacer" />
         <div className="side-menu__divider" />
+        <div className="side-menu__versao">
+          <button
+            type="button"
+            className="side-menu__versao-btn"
+            aria-haspopup="dialog"
+            onClick={() => { handleNav(); abrir(); }}
+          >
+            <span>v{versaoAtual} · Novidades</span>
+            {atualizacaoDisponivel && <span className="side-menu__versao-ponto" aria-hidden="true" />}
+          </button>
+          {atualizacaoDisponivel && (
+            <button type="button" className="side-menu__atualizar" onClick={atualizar} disabled={atualizando}>
+              <span aria-hidden="true" className="material-icons-outlined">system_update</span>
+              {atualizando ? 'Atualizando…' : 'Atualizar'}
+            </button>
+          )}
+        </div>
         <button className="side-menu__item side-menu__logout" onClick={handleLogout}>
           <span aria-hidden="true" className="material-icons">logout</span>
           <span>Sair</span>

@@ -4,6 +4,8 @@ import { useConsultor } from '../../contexts/ConsultorContext';
 import ConsultorIcon from '../ConsultorIA/ConsultorIcon';
 import ConsultorModal from '../ConsultorIA/ConsultorModal';
 import BottomNav from '../BottomNav/BottomNav';
+import NotificacoesSino from '../NotificacoesSino/NotificacoesSino';
+import NovidadesModal from '../NovidadesModal/NovidadesModal';
 import SideMenu from '../SideMenu/SideMenu';
 import './AppLayout.css';
 
@@ -80,11 +82,10 @@ export default function AppLayout({
             <h1 className="app-layout__title">{titulo}</h1>
             {descricao && <p className="app-layout__subtitle">{descricao}</p>}
           </div>
-          {headerAcoes ? (
-            <div className="app-layout__header-acoes">{headerAcoes}</div>
-          ) : (
-            <div className="app-layout__header-spacer" />
-          )}
+          <div className="app-layout__header-acoes">
+            {headerAcoes}
+            <NotificacoesSino />
+          </div>
         </header>
 
         {/* Content */}
@@ -118,6 +119,7 @@ export default function AppLayout({
 
       {/* Bottom Nav mobile */}
       {mostrarBottomNav && <BottomNav />}
+      <NovidadesModal />
       {mostrarConsultor && <ConsultorModal {...consultor} aberto={consultorOpen} onFechar={() => setConsultorOpen(false)} onRascunhoChange={consultor.setRascunho} onEnviar={consultor.enviar} />}
     </div>
   );

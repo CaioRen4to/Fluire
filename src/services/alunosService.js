@@ -1,4 +1,4 @@
-import api, { extrairErro, getUserId } from './api';
+import api, { extrairErro, getUserId } from './api.js';
 import { montarCorpoNovoAluno } from '../utils/planoAluno.js';
 
 export async function listar() {
@@ -22,7 +22,8 @@ export async function criar(aluno) {
   try {
     const response = await api.post('/alunos', montarCorpoNovoAluno(aluno, getUserId()));
     const data = response.data;
-    return { ...aluno, id: data?.id?.toString() || aluno.id };
+    // `contrato` é o plano gravado pelo servidor (traz `inicio_ajustado`).
+    return { ...aluno, id: data?.id?.toString() || aluno.id, contrato: data?.plano || null };
   } catch (error) {
     throw new Error(extrairErro(error, 'Erro ao criar aluno'), { cause: error });
   }

@@ -951,3 +951,12 @@
   }
 }
 
+/* ===== Responsividade (Fase 1) ===== */
+/* No celular o controle Presente/Falta vai para a segunda linha e o nome do aluno aparece inteiro. */
+@media (max-width: 479px) {
+  .freq-card-main { flex-wrap: wrap; }
+  .freq-card-info { flex: 1 1 calc(100% - 60px); }
+  .freq-student-name { -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+  .freq-segmented-control { width: 100%; }
+  .freq-segmented-control > button { flex: 1; justify-content: center; min-height: 44px; }
+}

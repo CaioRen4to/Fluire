@@ -318,3 +318,20 @@
     padding: 6px 4px;
   }
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+/* O card decide o layout pela própria largura: nas 3 colunas do desktop ele fica estreito mesmo com tela larga. */
+.card-aula { container-type: inline-size; }
+@container (max-width: 380px) {
+  .card-aula__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-aula__actions .card-aula__btn { white-space: nowrap; }
+  .card-aula__actions .card-aula__btn:nth-child(odd) { border-left: 0; }
+  .card-aula__actions .card-aula__btn:nth-child(n + 3) { border-top: 1px solid var(--color-border); }
+  .card-aula__actions .card-aula__btn:only-child { grid-column: 1 / -1; }
+}
+@media (max-width: 1099px), (pointer: coarse) {
+  .card-aula__btn { min-height: 44px; }
+}
+@container (max-width: 340px) {
+  .card-aula__icon-wrap { display: none; }
+}

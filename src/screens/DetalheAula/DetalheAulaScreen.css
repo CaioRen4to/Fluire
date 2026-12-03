@@ -173,3 +173,8 @@
 }
 
 .detalhe-aula__row > div { min-width: 0; }
+
+/* ===== Responsividade (Fase 1) ===== */
+@media (max-width: 1099px), (pointer: coarse) {
+  .detalhe-aula__voltar-btn, .detalhe-aula__gerenciar-btn { min-height: 44px; }
+}

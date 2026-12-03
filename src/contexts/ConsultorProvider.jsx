@@ -5,6 +5,9 @@ import * as alunosService from '../services/alunosService';
 import * as aulasService from '../services/aulasService';
 import * as aulaAlunoService from '../services/aulaAlunoService';
 import * as financeiroService from '../services/financeiroService';
+import {
+  criarChavesIdempotencia, mensagemErroPagamento, montarPayloadPagamento, problemaNaRespostaDePagamento,
+} from '../utils/pagamentos';
 import { extrairErro } from '../services/api';
 import {
   LIMITE_AUDIO_BYTES,
@@ -79,6 +82,7 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
   const chunksAudioRef = useRef([]);
   const timerAudioRef = useRef(null);
   const inicioAudioRef = useRef(0);
+  const [chavesPagamento] = useState(() => criarChavesIdempotencia());
   const ultimoSomAudioRef = useRef(0);
   const rascunhoBaseAudioRef = useRef('');
   const transcricaoNativaRef = useRef('');
@@ -585,17 +589,24 @@ export default function ConsultorProvider({ children, usuarioId = 'visitante' })
 
       if (entidade === 'mensalidade') {
         if (metodo === 'POST') {
-          const valorNum = Number.parseFloat(String(item.valor ?? item.saldo ?? '0').replace('R$', '').replace(',', '.').trim());
-          if (!Number.isFinite(valorNum) || valorNum <= 0) {
-            throw new Error('Informe um valor válido para o pagamento.');
-          }
-          const valorStr = valorNum.toFixed(2);
-          await financeiroService.registrarPagamento(item.aluno_id, {
-            meio: item.meio || 'pix',
-            valor_informado: valorStr,
-            mensalidades: [{ mensalidade_id: Number(item.id), valor_alocado: valorStr }],
+          // Sempre o saldo em aberto (`saldo ?? valor`): não há pagamento parcial.
+          const payload = montarPayloadPagamento({
+            meio: item.meio,
+            mensalidades: [item],
             observacao: item.observacao || 'Registrado via card da FluirIA',
           });
+          const idCard = `${mensagemId}:${item.id}`;
+          let recibo;
+          try {
+            recibo = await financeiroService.registrarPagamento(item.aluno_id, payload, {
+              idempotencyKey: chavesPagamento.obter(idCard),
+            });
+          } catch (e) {
+            throw new Error(mensagemErroPagamento(e), { cause: e });
+          }
+          const problema = problemaNaRespostaDePagamento(recibo);
+          if (problema) throw new Error(problema);
+          chavesPagamento.liberar(idCard);
           atualizarEstruturaCardMensagem(mensagemId, ehRelatorio, est => ({
             ...est,
             mensalidades: (est.mensalidades || []).map(m => Number(m.id) === Number(item.id)

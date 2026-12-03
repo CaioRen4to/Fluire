@@ -2312,3 +2312,62 @@
     padding-left: 34px;
   }
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+/* Abas em 2x2 também nas telas estreitas (em coluna única elas ocupavam a tela inteira). */
+@media (max-width: 374px) {
+  .financeiro-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .financeiro-tab { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 12px; line-height: 1.2; }
+}
+.financeiro-aluno-selecionado { flex-wrap: wrap; }
+.financeiro-aluno-selecionado > span { flex: 0 0 auto; }
+.financeiro-aluno-selecionado > strong { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+/* Base para a Fase 2: valores e nomes longos nunca estouram cards; tabela larga rola dentro do próprio quadro. */
+.financeiro-page, .financeiro-item-card, .financeiro-form { min-width: 0; }
+.financeiro-item-card h3, .financeiro-item-card dd { overflow-wrap: anywhere; }
+.financeiro-tabela-wrap { overscroll-behavior-x: contain; }
+@media (max-width: 1099px), (pointer: coarse) {
+  .financeiro-acao-link, .fin-ov-link-aba, .fin-ov-toggle-btn { min-height: 44px; }
+  .financeiro-alocacao label { min-height: 44px; }
+}
+
+/* ===== Fase 2: atrasados, baixa integral e avisos ===== */
+.financeiro-situacao { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.financeiro-item-card header > .financeiro-situacao { align-items: flex-end; }
+.financeiro-badge-atraso { display: inline-block; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; color: var(--color-text-primary); font-size: 11px; font-weight: 700; line-height: 1.4; }
+.financeiro-linha--atraso > td:first-child { box-shadow: inset 4px 0 0 var(--color-primary); }
+.financeiro-tabela .financeiro-tabela-sub { display: block; margin-top: 2px; color: var(--color-text-secondary); font-size: 12px; }
+.financeiro-campo input[type="date"] { width: 100%; min-width: 0; min-height: 48px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-card); color: var(--color-text-primary); font: inherit; font-size: 16px; }
+.financeiro-alocacao__valor { display: flex; flex-direction: column; align-items: flex-end; margin-left: auto; color: var(--color-text-primary); white-space: nowrap; }
+.financeiro-alocacao__valor small { color: var(--color-text-secondary); font-size: 12px; }
+.financeiro-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 14px; border: 1px solid var(--color-primary); border-radius: 12px; color: var(--color-text-primary); }
+.financeiro-total strong { font-size: 18px; }
+.financeiro-aviso-contrato { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--color-primary); border-radius: 12px; background: var(--color-card); color: var(--color-text-primary); }
+.financeiro-aviso-contrato p { flex: 1 1 200px; min-width: 0; }
+/* Tabela de 5 colunas: cabe em 1024 e 1280 sem rolagem lateral. */
+@media (min-width: 900px) {
+  .financeiro-tabela { width: 100%; min-width: 0; }
+  .financeiro-tabela th, .financeiro-tabela td { padding-left: 10px; padding-right: 10px; white-space: normal; }
+  .financeiro-tabela-acoes { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 599px) {
+  .financeiro-toast { width: max-content; max-width: calc(100vw - 32px); }
+}
+
+/* ===== Mensalidades: um bloco separado por aluno ===== */
+.financeiro-lista-mobile { gap: 20px; }
+.financeiro-lista-mobile .financeiro-item-card { padding: 18px; box-shadow: 0 6px 18px rgba(94, 66, 12, 0.14); }
+.financeiro-lista-mobile .financeiro-item-card h3 { font-size: 17px; }
+@media (min-width: 900px) {
+  .financeiro-tabela-wrap.financeiro-somente-desktop { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+  .financeiro-tabela { border-collapse: separate; border-spacing: 0 14px; }
+  .financeiro-tabela thead th { border-top: 1px solid var(--color-border); }
+  .financeiro-tabela thead th:first-child { border-left: 1px solid var(--color-border); border-radius: 12px 0 0 12px; }
+  .financeiro-tabela thead th:last-child { border-right: 1px solid var(--color-border); border-radius: 0 12px 12px 0; }
+  .financeiro-tabela tbody td { padding-top: 20px; padding-bottom: 20px; background: var(--color-card); border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+  .financeiro-tabela tbody td:first-child { padding-left: 18px; border-left: 1px solid var(--color-border); border-radius: 14px 0 0 14px; }
+  .financeiro-tabela tbody td:last-child { padding-right: 14px; border-right: 1px solid var(--color-border); border-radius: 0 14px 14px 0; }
+  .financeiro-tabela tbody tr:hover td { background: var(--color-primary-light); }
+  .financeiro-tabela tbody td:first-child strong { font-size: 15px; line-height: 1.35; }
+  .financeiro-tabela tbody td:first-child span { margin-top: 6px; font-size: 12.5px; }
+}

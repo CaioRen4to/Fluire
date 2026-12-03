@@ -493,3 +493,14 @@
   .professores-page { animation: none; }
   .professores-page * { transition: none; }
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+/* As ações não encolhiam e espremiam o título até uma letra por linha: agora quebram para baixo. */
+.professores-cabecalho { flex-wrap: wrap; }
+.professores-apresentacao { flex: 1 1 220px; }
+.professores-cabecalho-acoes { flex: 0 1 auto; }
+@media (max-width: 599px) {
+  .professores-cabecalho-acoes { width: 100%; }
+  .professores-cabecalho-acoes > button { flex: 1 1 130px; justify-content: center; min-height: 44px; }
+  .professores-cabecalho-acoes .professores-cabecalho-icone { display: none; }
+}

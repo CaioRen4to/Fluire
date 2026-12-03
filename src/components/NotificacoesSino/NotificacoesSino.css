@@ -1,0 +1,95 @@
+/* Cores do painel: os mesmos tokens de cards e modais (index.css), que já trocam no tema escuro.
+   As cores de categoria são misturadas ao texto principal para manter o contraste AA nos dois temas. */
+.sino {
+  --sino-superficie: var(--gradient-card);
+  --sino-topo: var(--color-shell);
+  --sino-faixa: var(--color-surface-muted);
+  --sino-item-hover: var(--color-surface-muted);
+  --sino-borda: var(--color-border);
+  --sino-atrasos: color-mix(in srgb, var(--color-finance-overdue) 66%, var(--color-text-primary));
+  --sino-atrasos-fundo: color-mix(in srgb, var(--color-finance-overdue) 14%, transparent);
+  --sino-planos: var(--color-accent-text);
+  --sino-planos-fundo: var(--gradient-primary-soft);
+  --sino-aulas: color-mix(in srgb, var(--color-finance-ok) 70%, var(--color-text-primary));
+  --sino-aulas-fundo: color-mix(in srgb, var(--color-finance-ok) 14%, transparent);
+  flex-shrink: 0;
+}
+.sino__botao { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--color-card); color: var(--color-text-primary); box-shadow: var(--shadow-card-sm); cursor: pointer; }
+.sino__botao:hover, .sino__botao[aria-expanded="true"] { background: var(--color-primary-light); }
+.sino__selo { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #8f2f22; color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+
+/* No celular o painel se ancora no cabeçalho (largura da tela); a partir de 640px, no próprio sino. */
+.sino__painel { position: absolute; top: calc(100% + 8px); left: 8px; right: 8px; display: flex; flex-direction: column; max-height: calc(100vh - 108px); max-height: calc(100dvh - 108px); overflow: hidden; border: 1px solid var(--sino-borda); border-radius: 18px; background: var(--sino-superficie); color: var(--color-text-primary); text-align: left; box-shadow: var(--shadow-card-sm), var(--shadow-elevated), var(--shadow-modal); }
+.sino__painel:focus { outline: none; }
+@media (min-width: 640px) {
+  .sino { position: relative; }
+  .sino__painel { left: auto; right: 0; width: 432px; max-height: min(640px, calc(100dvh - 108px)); }
+}
+
+.sino__topo { display: flex; flex-shrink: 0; align-items: center; gap: 4px; padding: 10px 8px 8px 16px; background: var(--sino-topo); }
+.sino__titulo { flex: 1; min-width: 0; }
+.sino__titulo h2 { font-size: 17px; line-height: 1.3; letter-spacing: -0.2px; color: var(--color-heading); }
+.sino__titulo p { font-size: 12.5px; color: var(--color-text-secondary); }
+.sino__icone { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; color: var(--color-text-secondary); cursor: pointer; }
+.sino__icone:hover { background: var(--color-card); color: var(--color-text-primary); }
+.sino__icone .material-icons { font-size: 20px; }
+.sino__icone--girando { cursor: progress; }
+.sino__icone--girando .material-icons { animation: sino-girar 0.9s linear infinite; }
+@keyframes sino-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sino__icone--girando .material-icons { animation: none; opacity: 0.5; } }
+
+.sino__abas { display: grid; flex-shrink: 0; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 0 10px 10px; border-bottom: 1px solid var(--sino-borda); background: var(--sino-topo); }
+.sino__aba { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 5px; min-width: 0; min-height: 44px; padding: 4px 2px; border: 1px solid transparent; border-radius: 999px; color: var(--color-text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; }
+.sino__aba:hover { background: var(--color-card); }
+.sino__aba[aria-selected="true"] { border-color: var(--color-primary); background: var(--color-primary-light); color: var(--color-text-primary); font-weight: 700; }
+.sino__aba[aria-selected="true"] .sino__contagem { background: var(--color-heading); color: var(--color-card); box-shadow: none; }
+.sino__contagem { min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--color-card); color: var(--color-heading); box-shadow: inset 0 0 0 1px var(--sino-borda); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Só a lista rola; cabeçalho, abas e rodapé ficam fixos. */
+.sino__lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 10px; }
+.sino__grupo { --cor: var(--sino-aulas); --fundo: var(--sino-aulas-fundo); }
+.sino__grupo--atrasos { --cor: var(--sino-atrasos); --fundo: var(--sino-atrasos-fundo); }
+.sino__grupo--planos { --cor: var(--sino-planos); --fundo: var(--sino-planos-fundo); }
+.sino__grupo + .sino__grupo { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--sino-borda); }
+.sino__grupo h3 { padding: 8px 8px 4px; color: var(--cor); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.sino__grupo ul { margin: 0; padding: 0; list-style: none; }
+.sino__grupo li + li { border-top: 1px solid color-mix(in srgb, var(--sino-borda) 55%, transparent); }
+.sino__item { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 9px 4px 9px 8px; border-radius: 12px; color: inherit; text-decoration: none; }
+.sino__item:hover, .sino__item:focus-visible { background: var(--sino-item-hover); }
+.sino__marca { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; background: var(--fundo); color: var(--cor); font-size: 18px; }
+.sino__texto { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.sino__linha { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sino__linha strong { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; }
+.sino__meta { flex-shrink: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sino__grupo--atrasos .sino__meta { color: var(--cor); }
+.sino__detalhe { overflow-wrap: anywhere; color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.4; }
+.sino__seta { flex-shrink: 0; color: var(--color-text-secondary); font-size: 18px; opacity: 0; transition: opacity 0.15s, transform 0.15s; }
+.sino__item:hover .sino__seta, .sino__item:focus-visible .sino__seta { opacity: 1; transform: translateX(2px); }
+/* Sem mouse não há hover: a seta fica sempre visível no toque. */
+@media (hover: none) { .sino__seta { opacity: 0.7; } }
+.sino__ver-todos { width: 100%; min-height: 44px; margin-top: 4px; border: 1px dashed var(--sino-borda); border-radius: 12px; color: var(--color-heading); font-size: 13px; font-weight: 700; cursor: pointer; }
+.sino__ver-todos:hover { background: var(--sino-item-hover); }
+
+.sino__carregando { padding: 20px 8px; color: var(--color-text-secondary); font-size: 14px; text-align: center; }
+.sino__vazio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+.sino__vazio .material-icons-outlined { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: var(--sino-aulas-fundo); color: var(--sino-aulas); font-size: 28px; }
+.sino__vazio p { color: var(--color-text-secondary); font-size: 13px; }
+.sino__falha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--color-erro); border-radius: 12px; font-size: 13px; }
+.sino__falha button { min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--color-heading); font-weight: 700; cursor: pointer; }
+
+.sino__rodape { flex-shrink: 0; padding: 8px 10px 10px; border-top: 1px solid var(--sino-borda); background: var(--sino-faixa); }
+.sino__rodape a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid var(--sino-borda); border-radius: 12px; background: var(--color-card); color: var(--color-heading); box-shadow: var(--shadow-button); font-size: 14px; font-weight: 700; text-decoration: none; }
+.sino__rodape a:hover { background: var(--gradient-card); border-color: var(--color-primary); }
+.sino__rodape .material-icons { font-size: 18px; }
+.sino :focus-visible { outline: 2px solid var(--color-icon-active); outline-offset: -2px; }
+/* O foco vai para o painel ao abrir; o contorno fica só nos controles. */
+.sino .sino__painel:focus { outline: none; }
+/* Telas estreitas: abas em uma linha (largura pelo texto) e mais espaço para o nome. */
+@media (max-width: 439px) {
+  .sino__abas { grid-auto-columns: auto; justify-content: space-between; gap: 2px; padding-left: 8px; padding-right: 8px; }
+  .sino__aba { flex-wrap: nowrap; column-gap: 4px; padding: 4px 7px; font-size: 12.5px; white-space: nowrap; }
+  .sino__item { gap: 8px; padding-left: 6px; padding-right: 6px; }
+  .sino__marca { width: 28px; height: 28px; font-size: 16px; }
+  .sino__seta { display: none; }
+  .sino__meta { font-size: 12.5px; }
+}

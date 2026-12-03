@@ -113,3 +113,31 @@ export function removerMensalidadesDuplicadas(respostas) {
   }
   return [...unicas.values()];
 }
+
+/**
+ * Para a ficha do aluno, a partir de GET .../mensalidades/abertas:
+ * `proxima` = parcela futura quando o mês atual não tem cobrança em aberto;
+ * `planoFuturo` = plano a mostrar quando não há mensalidade no mês atual.
+ */
+export function proximaParcelaEPlanoFuturo(mensalidadesRecentes, resposta, alunoId, hojeISO) {
+  const atual = planoAtualDoAluno(mensalidadesRecentes, alunoId, hojeISO);
+  const futuras = (Array.isArray(resposta?.mensalidades) ? resposta.mensalidades : [])
+    .filter((item) => item?.futura === true && valorEmCentavos(item.saldo) > 0)
+    .sort((a, b) => String(a.vencimento || '').localeCompare(String(b.vencimento || '')));
+  const proxima = (!atual || atual.statusPagamento === 'pago') ? futuras[0] || null : null;
+
+  let planoFuturo = null;
+  if (!atual) {
+    const vinculo = resposta?.ultimo_vinculo;
+    const vigente = Boolean(vinculo)
+      && !['cancelado', 'encerrado'].includes(vinculo.situacao)
+      && (!vinculo.fim_em || String(vinculo.fim_em).slice(0, 10) >= String(hojeISO));
+    if (futuras[0] || vigente) {
+      planoFuturo = {
+        nome: futuras[0]?.plano_nome || vinculo?.plano_nome || 'Plano contratado',
+        inicio: futuras[0]?.competencia || vinculo?.inicio_em || null,
+      };
+    }
+  }
+  return { proxima, planoFuturo };
+}

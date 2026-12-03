@@ -6,6 +6,7 @@ import AppLayout from '../../components/AppLayout/AppLayout';
 import { EstadoCarregando, EstadoErro } from '../../components/EstadoVisual/EstadoVisual';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
 import PlanosAlunoModal from '../../components/PlanosAluno/PlanosAlunoModal';
+import PagamentoModal from '../../components/PagamentoModal/PagamentoModal';
 import SecaoAvaliacoesAluno from '../../components/AvaliacoesAluno/SecaoAvaliacoesAluno';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import BotaoPrimario, { BotaoOutline, BotaoTexto } from '../../components/BotaoPrimario/BotaoPrimario';
@@ -15,10 +16,13 @@ import * as aulasService from '../../services/aulasService';
 import * as frequenciaService from '../../services/frequenciaService';
 import * as usuariosService from '../../services/usuariosService';
 import * as financeiroService from '../../services/financeiroService';
+import AlertasPlanos from '../../components/AlertasPlanos/AlertasPlanos';
 import { inicial, frequenciaPercentual, formatarDataSimples, hojeISO } from '../../utils';
 import {
   iniciosJanelasFinanceiras,
   planoAtualDoAluno,
+  valorEmCentavos,
+  proximaParcelaEPlanoFuturo,
   removerMensalidadesDuplicadas,
   situacaoFinanceiraDoAluno,
 } from '../../utils/situacaoFinanceira.js';
@@ -56,6 +60,10 @@ export default function DetalheAlunoScreen() {
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
   const [planoOcupado, setPlanoOcupado] = useState(false);
+  const [versaoAlertas, setVersaoAlertas] = useState(0);
+  const [adiantamento, setAdiantamento] = useState({ proxima: null, planoFuturo: null });
+  const [pagamentoOpen, setPagamentoOpen] = useState(false);
+  const [avisoPagamento, setAvisoPagamento] = useState('');
 
   const carregar = useCallback(async (isCurrent = () => true) => {
     try {
@@ -69,13 +77,15 @@ export default function DetalheAlunoScreen() {
             )),
           ).then(removerMensalidadesDuplicadas).catch(() => null);
 
-      const [alunoData, aulasAluno, todasAulas, todasFreqs, listaUsuarios, mensalidades] = await Promise.all([
+      const [alunoData, aulasAluno, todasAulas, todasFreqs, listaUsuarios, mensalidades, abertas] = await Promise.all([
         alunosService.buscarPorId(id),
         aulaAlunoService.obterAulasDeUmAluno(alunoIdInt).catch(() => []),
         aulasService.listar().catch(() => []),
         frequenciaService.listar().catch(() => []),
         usuariosService.listar().catch(() => []),
         consultaFinanceira,
+        // Complementa a ficha com parcelas futuras; se falhar, o restante continua.
+        podeFinanceiro ? financeiroService.listarMensalidadesAbertasAluno(alunoIdInt).catch(() => null) : null,
       ]);
 
       if (!isCurrent()) return;
@@ -85,6 +95,7 @@ export default function DetalheAlunoScreen() {
         return;
       }
 
+      setAdiantamento(proximaParcelaEPlanoFuturo(mensalidades, abertas, alunoIdInt, referencia));
       setAluno(alunoData);
       setNome(alunoData.nome || '');
       setEmail(alunoData.email || '');
@@ -243,15 +254,22 @@ export default function DetalheAlunoScreen() {
   const recarregar = () => { setEstado('carregando'); carregar(); };
   useInitialLoad(carregar);
 
+  // Alterações de plano feitas pelo modal também atualizam o alerta de vencimento.
+  const aoAlterarPlano = () => { setVersaoAlertas((versao) => versao + 1); return recarregarFinanceiro(); };
+
   const recarregarFinanceiro = async () => {
     if (!podeFinanceiro) return true;
     const alunoIdInt = Number(id);
     const referencia = hojeISO();
     try {
-      const respostas = await Promise.all(iniciosJanelasFinanceiras(referencia).map((inicio) => (
-        financeiroService.listarMensalidades({ inicio, meses: 4, alunoId: alunoIdInt })
-      )));
+      const [respostas, abertas] = await Promise.all([
+        Promise.all(iniciosJanelasFinanceiras(referencia).map((inicio) => (
+          financeiroService.listarMensalidades({ inicio, meses: 4, alunoId: alunoIdInt })
+        ))),
+        financeiroService.listarMensalidadesAbertasAluno(alunoIdInt).catch(() => null),
+      ]);
       const mensalidades = removerMensalidadesDuplicadas(respostas);
+      setAdiantamento(proximaParcelaEPlanoFuturo(mensalidades, abertas, alunoIdInt, referencia));
       setFinanceiro({
         disponivel: true,
         plano: planoAtualDoAluno(mensalidades, alunoIdInt, referencia),
@@ -347,6 +365,8 @@ export default function DetalheAlunoScreen() {
           </div>
         </div>
 
+        {podeFinanceiro && <AlertasPlanos alunoId={id} versao={versaoAlertas} onRenovado={recarregarFinanceiro} />}
+
         {/* Plano financeiro vigente */}
         {podeFinanceiro && (
           <section className={`detalhe-aluno__plano fade-slide-up${financeiro.plano ? '' : ' detalhe-aluno__plano--vazio'}`} style={{ animationDelay: '150ms' }} aria-label="Plano atual do aluno">
@@ -354,13 +374,15 @@ export default function DetalheAlunoScreen() {
               <span aria-hidden="true" className="material-icons-outlined detalhe-aluno__plano-icone">loyalty</span>
               <div className="detalhe-aluno__plano-titulo">
                 <small>Plano atual</small>
-                <h3>{!financeiro.disponivel ? 'Consulta indisponível' : financeiro.plano?.nome || 'Nenhum plano ativo'}</h3>
+                <h3>{!financeiro.disponivel ? 'Consulta indisponível' : financeiro.plano?.nome || adiantamento.planoFuturo?.nome || 'Nenhum plano ativo'}</h3>
                 <p>
                   {!financeiro.disponivel
                     ? 'Não foi possível consultar o financeiro agora.'
                     : financeiro.plano
                       ? 'Vínculo referente ao mês atual.'
-                      : 'Este aluno não possui mensalidade para o mês atual.'}
+                      : adiantamento.planoFuturo
+                        ? `Sem cobrança neste mês.${adiantamento.planoFuturo.inicio ? ` Plano a partir de ${formatarDataSimples(adiantamento.planoFuturo.inicio)}.` : ''}`
+                        : 'Este aluno não possui mensalidade para o mês atual.'}
                 </p>
               </div>
               {financeiro.situacao && financeiro.plano && (
@@ -382,7 +404,21 @@ export default function DetalheAlunoScreen() {
                 </div>
               </div>
             )}
+            {financeiro.disponivel && adiantamento.proxima && (
+              <div className="detalhe-aluno__plano-meta detalhe-aluno__proxima" aria-label="Próxima parcela">
+                <div>
+                  <small>Próxima parcela</small>
+                  <strong>{formatadorMoeda.format((valorEmCentavos(adiantamento.proxima.saldo)) / 100)}</strong>
+                </div>
+                <div>
+                  <small>Vence em</small>
+                  <strong>{formatarDataSimples(adiantamento.proxima.vencimento)}</strong>
+                </div>
+              </div>
+            )}
+            {avisoPagamento && <p className="detalhe-aluno__aviso-pagamento" role="status">{avisoPagamento}</p>}
             <div className="detalhe-aluno__plano-acoes">
+              <BotaoPrimario texto="Registrar pagamento" icone="payments" onClick={() => { setAvisoPagamento(''); setPagamentoOpen(true); }} />
               <BotaoOutline texto="Gerenciar plano" icone="tune" onClick={() => setPlanosOpen(true)} />
               <Link to={`/financeiro?alunoId=${encodeURIComponent(id)}&aba=mensalidades`}>Ver mensalidades<span aria-hidden="true" className="material-icons-outlined">arrow_forward</span></Link>
             </div>
@@ -465,7 +501,19 @@ export default function DetalheAlunoScreen() {
         </div>
       </div>
 
-      {podeFinanceiro && planosOpen && <PlanosAlunoModal alunoId={id} alunoNome={aluno.nome} onFechar={() => setPlanosOpen(false)} onAtualizado={recarregarFinanceiro} />}
+      {podeFinanceiro && pagamentoOpen && (
+        <PagamentoModal
+          alunoId={id}
+          alunoNome={aluno.nome}
+          onFechar={() => setPagamentoOpen(false)}
+          onConcluido={async ({ mensagem, aviso }) => {
+            setAvisoPagamento([mensagem, aviso].filter(Boolean).join(' '));
+            await aoAlterarPlano();
+          }}
+          onDesatualizado={aoAlterarPlano}
+        />
+      )}
+      {podeFinanceiro && planosOpen && <PlanosAlunoModal alunoId={id} alunoNome={aluno.nome} onFechar={() => setPlanosOpen(false)} onAtualizado={aoAlterarPlano} />}
 
       <ModalFormulario
         titulo="Editar Aluno"
@@ -487,7 +535,7 @@ export default function DetalheAlunoScreen() {
           <section className="plano-secao" aria-labelledby="editar-aluno-plano-titulo">
             <h3 id="editar-aluno-plano-titulo" className="plano-secao__titulo">Plano do aluno</h3>
             <fieldset disabled={salvando} className="form-fields">
-              <PlanosAlunoModal embutido alunoId={id} alunoNome={aluno.nome} onAtualizado={recarregarFinanceiro} onOcupado={setPlanoOcupado} />
+              <PlanosAlunoModal embutido alunoId={id} alunoNome={aluno.nome} onAtualizado={aoAlterarPlano} onOcupado={setPlanoOcupado} />
             </fieldset>
           </section>
         )}

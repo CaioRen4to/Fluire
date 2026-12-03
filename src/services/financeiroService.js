@@ -1,11 +1,15 @@
-import api, { extrairErro } from './api';
+import api, { extrairErro } from './api.js';
 
 async function executar(requisicao, mensagemErro) {
   try {
     const response = await requisicao();
     return response.data;
   } catch (error) {
-    throw new Error(extrairErro(error, mensagemErro), { cause: error });
+    const falha = new Error(extrairErro(error, mensagemErro), { cause: error });
+    // `codigo` é o identificador estável da API; a tela escolhe a mensagem por ele.
+    falha.codigo = error?.response?.data?.codigo;
+    falha.status = error?.response?.status;
+    throw falha;
   }
 }
 
@@ -17,12 +21,13 @@ export async function buscarResumo(inicio) {
   );
 }
 
-export async function listarMensalidades({ inicio, meses = 4, alunoId, status } = {}) {
+export async function listarMensalidades({ inicio, meses = 4, alunoId, status, incluirAtrasados = false } = {}) {
   const params = { meses };
 
   if (inicio) params.inicio = inicio;
   if (alunoId != null) params.aluno_id = alunoId;
   if (status) params.status = status;
+  if (incluirAtrasados) params.incluir_atrasados = true;
 
   return executar(
     () => api.get('/financeiro/mensalidades', { params }),
@@ -37,11 +42,43 @@ export async function excluirMensalidade(id) {
   );
 }
 
-export async function registrarPagamento(alunoId, payload) {
+// Resposta com `replay: true` quando o servidor reconheceu um reenvio da mesma chave.
+async function enviarComChave(url, payload, idempotencyKey, mensagemErro) {
   return executar(
-    () => api.post(`/financeiro/alunos/${alunoId}/pagamentos`, payload),
-    'Erro ao registrar o pagamento',
+    async () => {
+      const response = await api.post(
+        url,
+        payload,
+        idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+      );
+      const replay = response.status === 200 || String(response.headers?.['idempotent-replayed']) === 'true';
+      return { data: { ...response.data, replay } };
+    },
+    mensagemErro,
   );
+}
+
+export async function registrarPagamento(alunoId, payload, { idempotencyKey } = {}) {
+  return enviarComChave(`/financeiro/alunos/${alunoId}/pagamentos`, payload, idempotencyKey, 'Erro ao registrar o pagamento');
+}
+
+export async function listarMensalidadesAbertasAluno(alunoId) {
+  return executar(
+    () => api.get(`/financeiro/alunos/${alunoId}/mensalidades/abertas`),
+    'Erro ao carregar as mensalidades em aberto do aluno',
+  );
+}
+
+export async function listarAlertasPlanos(dias = 30) {
+  return executar(
+    () => api.get('/financeiro/planos/alertas', { params: { dias } }),
+    'Erro ao carregar os alertas de planos',
+  );
+}
+
+/** Sem `pagamento` no corpo, só renova; com ele, renova e quita (`quitar`: "primeira" | "todas"). */
+export async function renovarPlanoAluno(alunoId, vinculoId, payload = {}, { idempotencyKey } = {}) {
+  return enviarComChave(`/financeiro/alunos/${alunoId}/planos/${vinculoId}/renovar`, payload, idempotencyKey, 'Erro ao renovar o plano');
 }
 
 export async function listarLancamentos({ inicio, fim, tipo } = {}) {

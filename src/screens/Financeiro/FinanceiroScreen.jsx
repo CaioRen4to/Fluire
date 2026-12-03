@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import AlertasPlanos from '../../components/AlertasPlanos/AlertasPlanos';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import BotaoPrimario, { BotaoOutline } from '../../components/BotaoPrimario/BotaoPrimario';
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../components/EstadoVisual/EstadoVisual';
 import InputPadrao from '../../components/InputPadrao/InputPadrao';
 import ModalFormulario from '../../components/ModalFormulario/ModalFormulario';
+import PagamentoModal from '../../components/PagamentoModal/PagamentoModal';
+import SelectFinanceiro from '../../components/PagamentoModal/SelectFinanceiro';
 import PlanosAlunoModal from '../../components/PlanosAluno/PlanosAlunoModal';
 import * as alunosService from '../../services/alunosService';
 import * as financeiroService from '../../services/financeiroService';
@@ -14,6 +17,7 @@ import {
   valorParaApi, valorParaCampo,
 } from '../../utils/financeiro';
 import { isoToMaskedDate, maskedDateToISO } from '../../utils/inputMasks';
+import { avisoInicioAjustado, pagaAdiantada, temPagamentoAnterior } from '../../utils/pagamentos';
 import VisaoGeralFinanceiro from './VisaoGeralFinanceiro';
 import './FinanceiroScreen.css';
 
@@ -31,36 +35,21 @@ const STATUS_PAGAMENTO = {
   vencido: 'Vencido',
 };
 
-const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-});
-
-function SelectFinanceiro({ label, icone, value, onChange, children, disabled = false }) {
-  return (
-    <label className="financeiro-campo">
-      <span className="financeiro-campo__label">{label}</span>
-      <span className="select-wrapper">
-        <span aria-hidden="true" className="material-icons-outlined select-wrapper__icon">{icone}</span>
-        <select className="select-wrapper__select" value={value} onChange={onChange} disabled={disabled}>
-          {children}
-        </select>
-        <span aria-hidden="true" className="material-icons select-wrapper__arrow">expand_more</span>
-      </span>
-    </label>
-  );
-}
-
 function StatusPagamento({ status }) {
   const normalizado = STATUS_PAGAMENTO[status] ? status : 'pendente';
   return <span className={`financeiro-status financeiro-status--${normalizado}`}>{STATUS_PAGAMENTO[normalizado]}</span>;
+}
+
+function BadgeAtraso({ item }) {
+  if (pagaAdiantada(item)) return <span className="financeiro-badge-atraso financeiro-badge-futura">Adiantado</span>;
+  if (item.atraso_anterior !== true) return null;
+  return <span className="financeiro-badge-atraso">Atrasado de {rotuloMes(mesDaDataCivil(item.competencia))}</span>;
 }
 
 export default function FinanceiroScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
   const alunoFiltro = searchParams.get('alunoId') || '';
   const feedbackTimerRef = useRef(null);
-  const envioPagamentoRef = useRef(false);
   const envioPlanoRef = useRef(false);
   const consultaPlanoRef = useRef(0);
   const [aba, setAba] = useState(() => ABAS.some((item) => item.id === searchParams.get('aba')) ? searchParams.get('aba') : 'resumo');
@@ -86,9 +75,6 @@ export default function FinanceiroScreen() {
   const [feedback, setFeedback] = useState('');
 
   const [pagamento, setPagamento] = useState(null);
-  const [etapaPagamento, setEtapaPagamento] = useState('formulario');
-  const [erroPagamento, setErroPagamento] = useState('');
-  const [salvandoPagamento, setSalvandoPagamento] = useState(false);
 
   const [modalLancamento, setModalLancamento] = useState(false);
   const [lancamentoEmEdicao, setLancamentoEmEdicao] = useState(null);
@@ -117,6 +103,8 @@ export default function FinanceiroScreen() {
   const [modalVinculo, setModalVinculo] = useState(false);
   const [formVinculo, setFormVinculo] = useState({ alunoId: '', planoId: '', inicioMes: mesAtualEmSaoPaulo(), diaVencimento: '10' });
   const [erroVinculo, setErroVinculo] = useState('');
+  const [avisoContrato, setAvisoContrato] = useState('');
+  const [versaoAlertas, setVersaoAlertas] = useState(0);
   const [salvandoVinculo, setSalvandoVinculo] = useState(false);
 
   const carregarResumo = useCallback(async (isCurrent = () => true) => {
@@ -139,7 +127,7 @@ export default function FinanceiroScreen() {
     setEstadoMensalidades('carregando');
     setErroMensalidades('');
     try {
-      const mensalidadesData = await financeiroService.listarMensalidades({ inicio, meses: 4 });
+      const mensalidadesData = await financeiroService.listarMensalidades({ inicio, meses: 4, incluirAtrasados: true });
       if (!isCurrent()) return;
       setMensalidades(Array.isArray(mensalidadesData?.mensalidades) ? mensalidadesData.mensalidades : []);
       setEstadoMensalidades('sucesso');
@@ -218,7 +206,7 @@ export default function FinanceiroScreen() {
   const atualizarResumoEMensalidades = async () => {
     const [resumoData, mensalidadesData] = await Promise.all([
       financeiroService.buscarResumo(inicio),
-      financeiroService.listarMensalidades({ inicio, meses: 4 }),
+      financeiroService.listarMensalidades({ inicio, meses: 4, incluirAtrasados: true }),
     ]);
     setResumo(Array.isArray(resumoData?.meses) ? resumoData.meses : []);
     setResumoMeta(resumoData || null);
@@ -227,6 +215,8 @@ export default function FinanceiroScreen() {
     setMensalidades(Array.isArray(mensalidadesData?.mensalidades) ? mensalidadesData.mensalidades : []);
     setEstadoMensalidades('sucesso');
     setErroMensalidades('');
+    // Pagamento, cancelamento ou renovação mudam os avisos do sino.
+    window.dispatchEvent(new CustomEvent('fluire:avisos-desatualizados'));
   };
 
   const atualizarResumoELancamentos = async () => {
@@ -259,7 +249,8 @@ export default function FinanceiroScreen() {
     return mensalidades.filter((mensalidade) => {
       const combinaAluno = !alunoFiltro || String(mensalidade.aluno_id) === alunoFiltro;
       const combinaBusca = !termo || String(mensalidade.aluno_nome || '').toLocaleLowerCase('pt-BR').includes(termo);
-      const combinaMes = mesMensalidade === 'todos' || mesDaDataCivil(mensalidade.competencia) === mesMensalidade;
+      // Atrasados de meses anteriores continuam visíveis mesmo filtrando uma competência.
+      const combinaMes = mesMensalidade === 'todos' || mensalidade.atraso_anterior === true || mesDaDataCivil(mensalidade.competencia) === mesMensalidade;
       const combinaStatus = statusMensalidade === 'todos' || mensalidade.status_pagamento === statusMensalidade;
       return combinaAluno && combinaBusca && combinaMes && combinaStatus;
     });
@@ -304,124 +295,19 @@ export default function FinanceiroScreen() {
     setAlunoDosVinculos({ id: alunoGestaoId, nome: nomeAlunoGestao });
   };
 
-  const mensalidadesDoPagamento = useMemo(() => {
-    if (!pagamento) return [];
-    return mensalidades.filter((mensalidade) => (
-      String(mensalidade.aluno_id) === String(pagamento.alunoId)
-      && mensalidade.status_pagamento !== 'pago'
-      && (centavosDe(mensalidade.saldo) ?? 0) > 0
-    ));
-  }, [mensalidades, pagamento]);
+  // `alunoId: null` abre o modal com a escolha do aluno (inclusive quem não tem linha no período).
+  const abrirPagamento = (mensalidade) => setPagamento(mensalidade
+    ? { alunoId: mensalidade.aluno_id, alunoNome: mensalidade.aluno_nome, mensalidadeId: mensalidade.status_pagamento === 'pago' ? null : mensalidade.id }
+    : { alunoId: alunoFiltro || null, alunoNome: nomeAlunoFiltro, mensalidadeId: null });
 
-  const abrirPagamento = (mensalidade) => {
-    const saldo = valorParaCampo(mensalidade.saldo);
-    setPagamento({
-      alunoId: mensalidade.aluno_id,
-      alunoNome: mensalidade.aluno_nome,
-      meio: 'pix',
-      valorTotal: saldo,
-      observacao: '',
-      alocacoes: { [mensalidade.id]: saldo },
-    });
-    setEtapaPagamento('formulario');
-    setErroPagamento('');
-  };
-
-  const fecharPagamento = () => {
-    if (salvandoPagamento) return;
-    setPagamento(null);
-    setEtapaPagamento('formulario');
-    setErroPagamento('');
-  };
-
-  const alternarMensalidadePagamento = (mensalidade) => {
-    setPagamento((atual) => {
-      const alocacoes = { ...atual.alocacoes };
-      if (Object.prototype.hasOwnProperty.call(alocacoes, mensalidade.id)) delete alocacoes[mensalidade.id];
-      else alocacoes[mensalidade.id] = valorParaCampo(mensalidade.saldo);
-      return { ...atual, alocacoes };
-    });
-  };
-
-  const atualizarAlocacao = (mensalidadeId, valor) => {
-    setPagamento((atual) => ({ ...atual, alocacoes: { ...atual.alocacoes, [mensalidadeId]: valor } }));
-  };
-
-  const validarPagamento = () => {
-    if (!pagamento) return 'Selecione uma mensalidade.';
-    const total = centavosDe(pagamento.valorTotal);
-    if (total == null || total <= 0) return 'Informe um valor total positivo com até duas casas decimais.';
-
-    const selecionadas = mensalidadesDoPagamento.filter((item) => Object.prototype.hasOwnProperty.call(pagamento.alocacoes, item.id));
-    if (!selecionadas.length) return 'Selecione ao menos uma mensalidade.';
-
-    let soma = 0;
-    for (const mensalidade of selecionadas) {
-      const alocado = centavosDe(pagamento.alocacoes[mensalidade.id]);
-      const saldo = centavosDe(mensalidade.saldo) ?? 0;
-      if (alocado == null || alocado <= 0) return 'Cada valor alocado deve ser positivo.';
-      if (alocado > saldo) return `O valor alocado para ${rotuloMes(mesDaDataCivil(mensalidade.competencia))} supera o saldo.`;
-      soma += alocado;
-    }
-
-    if (soma !== total) return `A soma das alocações (${formatadorMoeda.format(soma / 100)}) deve ser igual ao valor total.`;
-    return '';
-  };
-
-  const revisarPagamento = (evento) => {
-    evento.preventDefault();
-    const mensagem = validarPagamento();
-    if (mensagem) {
-      setErroPagamento(mensagem);
-      return;
-    }
-    setErroPagamento('');
-    setEtapaPagamento('confirmacao');
-  };
-
-  const confirmarPagamento = async () => {
-    if (envioPagamentoRef.current || salvandoPagamento) return;
-    const mensagem = validarPagamento();
-    if (mensagem) {
-      setErroPagamento(mensagem);
-      setEtapaPagamento('formulario');
-      return;
-    }
-
-    const itens = mensalidadesDoPagamento
-      .filter((item) => Object.prototype.hasOwnProperty.call(pagamento.alocacoes, item.id))
-      .map((item) => ({
-        mensalidade_id: Number(item.id),
-        valor_alocado: valorParaApi(pagamento.alocacoes[item.id]),
-      }));
-
-    envioPagamentoRef.current = true;
-    setSalvandoPagamento(true);
-    setErroPagamento('');
-    try {
-      await financeiroService.registrarPagamento(pagamento.alunoId, {
-        meio: pagamento.meio,
-        valor_informado: valorParaApi(pagamento.valorTotal),
-        mensalidades: itens,
-        observacao: pagamento.observacao.trim() || null,
-      });
-    } catch (e) {
-      setErroPagamento(e.message || 'Não foi possível registrar o pagamento.');
-      envioPagamentoRef.current = false;
-      setSalvandoPagamento(false);
-      return;
-    }
-
-    setPagamento(null);
-    setEtapaPagamento('formulario');
+  const concluirPagamento = async ({ mensagem, aviso }) => {
+    setAvisoContrato(aviso);
+    setVersaoAlertas((versao) => versao + 1);
     try {
       await atualizarResumoEMensalidades();
-      mostrarFeedback('Pagamento registrado e dados financeiros atualizados.');
+      mostrarFeedback(`${mensagem} Dados financeiros atualizados.`);
     } catch {
-      mostrarFeedback('Pagamento registrado. Recarregue a página para atualizar os valores.');
-    } finally {
-      envioPagamentoRef.current = false;
-      setSalvandoPagamento(false);
+      mostrarFeedback(`${mensagem} Recarregue a página para atualizar os valores.`);
     }
   };
 
@@ -594,6 +480,7 @@ export default function FinanceiroScreen() {
       atualizarResumoEMensalidades(),
     ]);
     setPlanos(Array.isArray(planosData) ? planosData : []);
+    setVersaoAlertas((versao) => versao + 1);
   };
 
   const salvarPlano = async (evento) => {
@@ -691,12 +578,15 @@ export default function FinanceiroScreen() {
 
     setSalvandoVinculo(true);
     setErroVinculo('');
+    setAvisoContrato('');
     try {
-      await financeiroService.vincularPlano(formVinculo.alunoId, {
+      const contrato = await financeiroService.vincularPlano(formVinculo.alunoId, {
         plano_id: Number(formVinculo.planoId),
         inicio_em: `${formVinculo.inicioMes}-01`,
         dia_vencimento: Number(formVinculo.diaVencimento),
       });
+      setAvisoContrato(avisoInicioAjustado(contrato));
+      setVersaoAlertas((versao) => versao + 1);
     } catch (e) {
       setErroVinculo(e.message || 'Não foi possível vincular o plano.');
       setSalvandoVinculo(false);
@@ -741,12 +631,13 @@ export default function FinanceiroScreen() {
 
   const renderMensalidades = () => (
     <section className="financeiro-painel" role="tabpanel" id="painel-mensalidades" aria-labelledby="aba-mensalidades">
-      <div className="financeiro-section-heading">
+      <div className="financeiro-section-heading financeiro-section-heading--actions">
         <div>
           <span className="financeiro-section-heading__eyebrow">Cobranças por competência</span>
           <h2>Mensalidades</h2>
           <p>Filtre as cobranças e registre a baixa somente após conferir o comprovante.</p>
         </div>
+        <button type="button" className="financeiro-btn-principal" onClick={() => abrirPagamento(null)}><span aria-hidden="true" className="material-icons">payments</span>Registrar pagamento</button>
       </div>
 
       {alunoFiltro && (
@@ -782,21 +673,24 @@ export default function FinanceiroScreen() {
         <>
           <div className="financeiro-tabela-wrap financeiro-somente-desktop">
             <table className="financeiro-tabela">
-              <thead><tr><th>Aluno e plano</th><th>Competência</th><th>Vencimento</th><th>Valor</th><th>Pago</th><th>Saldo</th><th>Situação</th><th><span className="sr-only">Ação</span></th></tr></thead>
+              <thead><tr><th>Aluno e plano</th><th>Competência e vencimento</th><th>Saldo</th><th>Situação</th><th><span className="sr-only">Ação</span></th></tr></thead>
               <tbody>
                 {mensalidadesFiltradas.map((item) => (
-                  <tr key={item.id}>
+                  <tr key={item.id} className={item.atraso_anterior ? 'financeiro-linha--atraso' : undefined}>
                     <td><strong>{item.aluno_nome}</strong><span>{item.plano_nome}</span></td>
-                    <td>{rotuloMes(mesDaDataCivil(item.competencia))}</td>
-                    <td>{formatarDataCivil(item.vencimento)}</td>
-                    <td>{formatarMoeda(item.valor)}</td>
-                    <td>{formatarMoeda(item.valor_pago)}</td>
-                    <td><strong>{formatarMoeda(item.saldo)}</strong></td>
-                    <td><StatusPagamento status={item.status_pagamento} /></td>
+                    <td>{rotuloMes(mesDaDataCivil(item.competencia))}<span className="financeiro-tabela-sub">Vence {formatarDataCivil(item.vencimento)}</span></td>
+                    <td>
+                      <strong>{formatarMoeda(item.saldo)}</strong>
+                      <span className="financeiro-tabela-sub">{temPagamentoAnterior(item) ? 'Saldo restante · ' : ''}pago {formatarMoeda(item.valor_pago)} de {formatarMoeda(item.valor)}</span>
+                    </td>
+                    <td><div className="financeiro-situacao"><StatusPagamento status={item.status_pagamento} /><BadgeAtraso item={item} /></div></td>
                     <td>
                       <div className="financeiro-tabela-acoes">
                         {item.status_pagamento !== 'pago' && (centavosDe(item.saldo) ?? 0) > 0 && (
                           <button type="button" className="financeiro-acao-link" onClick={() => abrirPagamento(item)}>Registrar pagamento</button>
+                        )}
+                        {item.status_pagamento === 'pago' && (
+                          <button type="button" className="financeiro-acao-link" aria-label={`Adiantar pagamento de ${item.aluno_nome}`} onClick={() => abrirPagamento(item)}>Adiantar</button>
                         )}
                         {item.status_pagamento !== 'pago' && (
                           <button type="button" className="financeiro-acao-link financeiro-acao-link--perigo" onClick={() => abrirExclusaoMensalidade(item)}>Cancelar cobrança</button>
@@ -812,16 +706,19 @@ export default function FinanceiroScreen() {
           <div className="financeiro-lista-mobile">
             {mensalidadesFiltradas.map((item) => (
               <article className="financeiro-item-card" key={item.id}>
-                <header><div><h3>{item.aluno_nome}</h3><p>{item.plano_nome} · {rotuloMes(mesDaDataCivil(item.competencia))}</p></div><StatusPagamento status={item.status_pagamento} /></header>
+                <header><div><h3>{item.aluno_nome}</h3><p>{item.plano_nome} · {rotuloMes(mesDaDataCivil(item.competencia))}</p></div><div className="financeiro-situacao"><StatusPagamento status={item.status_pagamento} /><BadgeAtraso item={item} /></div></header>
                 <dl className="financeiro-item-card__grid">
                   <div><dt>Vencimento</dt><dd>{formatarDataCivil(item.vencimento)}</dd></div>
                   <div><dt>Valor</dt><dd>{formatarMoeda(item.valor)}</dd></div>
                   <div><dt>Pago</dt><dd>{formatarMoeda(item.valor_pago)}</dd></div>
-                  <div><dt>Saldo</dt><dd><strong>{formatarMoeda(item.saldo)}</strong></dd></div>
+                  <div><dt>{temPagamentoAnterior(item) ? 'Saldo restante' : 'Saldo'}</dt><dd><strong>{formatarMoeda(item.saldo)}</strong></dd></div>
                 </dl>
                 <div className="financeiro-item-card__acoes-wrap">
                   {item.status_pagamento !== 'pago' && (centavosDe(item.saldo) ?? 0) > 0 && (
                     <button type="button" className="financeiro-item-card__acao" onClick={() => abrirPagamento(item)}>Registrar pagamento</button>
+                  )}
+                  {item.status_pagamento === 'pago' && (
+                    <button type="button" className="financeiro-item-card__acao" aria-label={`Adiantar pagamento de ${item.aluno_nome}`} onClick={() => abrirPagamento(item)}>Adiantar</button>
                   )}
                   {item.status_pagamento !== 'pago' && (
                     <button type="button" className="financeiro-item-card__acao financeiro-item-card__acao--perigo" onClick={() => abrirExclusaoMensalidade(item)}>Cancelar cobrança</button>
@@ -934,7 +831,6 @@ export default function FinanceiroScreen() {
     </section>
   );
 
-  const mensalidadesSelecionadas = pagamento ? mensalidadesDoPagamento.filter((item) => Object.prototype.hasOwnProperty.call(pagamento.alocacoes, item.id)) : [];
 
   return (
     <AppLayout titulo="Gestão Financeira">
@@ -954,61 +850,30 @@ export default function FinanceiroScreen() {
           ))}
         </nav>
 
+        {avisoContrato && (
+          <div className="financeiro-aviso-contrato" role="status">
+            <p>{avisoContrato}</p>
+            <button type="button" className="financeiro-acao-link" onClick={() => setAvisoContrato('')}>Entendi</button>
+          </div>
+        )}
+        {aba === 'mensalidades' && <AlertasPlanos versao={versaoAlertas} onRenovado={atualizarResumoEMensalidades} />}
         {aba === 'resumo' && renderResumo()}
         {aba === 'mensalidades' && renderMensalidades()}
         {aba === 'lancamentos' && renderLancamentos()}
         {aba === 'planos' && renderPlanos()}
       </div>
 
-      <ModalFormulario
-        titulo={etapaPagamento === 'confirmacao' ? 'Confirmar pagamento' : 'Registrar pagamento'}
-        aberto={Boolean(pagamento)}
-        ocupado={salvandoPagamento}
-        onFechar={fecharPagamento}
-        rodape={etapaPagamento === 'confirmacao' ? (
-          <div className="financeiro-modal-actions"><BotaoOutline texto="Voltar" disabled={salvandoPagamento} onClick={() => setEtapaPagamento('formulario')} /><BotaoPrimario texto="Confirmar baixa" icone="check" carregando={salvandoPagamento} onClick={confirmarPagamento} /></div>
-        ) : <BotaoPrimario texto="Revisar pagamento" tipo="submit" form="form-pagamento" icone="arrow_forward" />}
-      >
-        {pagamento && etapaPagamento === 'formulario' && (
-          <form id="form-pagamento" className="financeiro-form" onSubmit={revisarPagamento}>
-            <fieldset disabled={salvandoPagamento} className="form-fields">
-              <div className="financeiro-info-box"><span aria-hidden="true" className="material-icons-outlined">verified_user</span><p>Confira o comprovante recebido pelo WhatsApp antes de continuar. Esta tela apenas registra a baixa; ela não processa o pagamento.</p></div>
-              {erroPagamento && <p className="form-error" role="alert">{erroPagamento}</p>}
-              <div className="financeiro-aluno-selecionado"><span>Aluno</span><strong>{pagamento.alunoNome}</strong></div>
-              <SelectFinanceiro label="Meio de pagamento" icone="payments" value={pagamento.meio} onChange={(evento) => setPagamento((atual) => ({ ...atual, meio: evento.target.value }))}>
-                <option value="pix">PIX</option><option value="boleto">Boleto</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option><option value="outro">Outro</option>
-              </SelectFinanceiro>
-              <InputPadrao label="Valor total" type="text" inputMode="decimal" required value={pagamento.valorTotal} onChange={(evento) => setPagamento((atual) => ({ ...atual, valorTotal: evento.target.value }))} icone="attach_money" hint="0,00" />
-              <div className="financeiro-alocacoes">
-                <div><h3>Distribuição do valor</h3><p>Selecione apenas mensalidades deste aluno.</p></div>
-                {mensalidadesDoPagamento.map((item) => {
-                  const selecionada = Object.prototype.hasOwnProperty.call(pagamento.alocacoes, item.id);
-                  return (
-                    <div className={`financeiro-alocacao ${selecionada ? 'financeiro-alocacao--selecionada' : ''}`} key={item.id}>
-                      <label><input type="checkbox" checked={selecionada} onChange={() => alternarMensalidadePagamento(item)} /><span><strong>{rotuloMes(mesDaDataCivil(item.competencia))}</strong><small>Saldo {formatarMoeda(item.saldo)}</small></span></label>
-                      <input aria-label={`Valor alocado em ${rotuloMes(mesDaDataCivil(item.competencia))}`} type="text" inputMode="decimal" disabled={!selecionada} value={selecionada ? pagamento.alocacoes[item.id] : ''} onChange={(evento) => atualizarAlocacao(item.id, evento.target.value)} />
-                    </div>
-                  );
-                })}
-              </div>
-              <label className="financeiro-campo"><span className="financeiro-campo__label">Observação (opcional)</span><textarea rows="3" maxLength="500" value={pagamento.observacao} onChange={(evento) => setPagamento((atual) => ({ ...atual, observacao: evento.target.value }))} placeholder="Informações para conferência interna" /></label>
-            </fieldset>
-          </form>
-        )}
-
-        {pagamento && etapaPagamento === 'confirmacao' && (
-          <div className="financeiro-confirmacao">
-            {erroPagamento && <p className="form-error" role="alert">{erroPagamento}</p>}
-            <div className="financeiro-confirmacao__icone"><span aria-hidden="true" className="material-icons-outlined">fact_check</span></div>
-            <h3>Revise antes de registrar</h3>
-            <p>A API registrará este pagamento imediatamente como confirmado.</p>
-            <dl><div><dt>Aluno</dt><dd>{pagamento.alunoNome}</dd></div><div><dt>Meio</dt><dd>{pagamento.meio.toUpperCase()}</dd></div><div><dt>Valor total</dt><dd>{formatarMoeda(pagamento.valorTotal)}</dd></div></dl>
-            <div className="financeiro-confirmacao__itens">
-              {mensalidadesSelecionadas.map((item) => <div key={item.id}><span>{rotuloMes(mesDaDataCivil(item.competencia))}</span><strong>{formatarMoeda(pagamento.alocacoes[item.id])}</strong></div>)}
-            </div>
-          </div>
-        )}
-      </ModalFormulario>
+      {pagamento && (
+        <PagamentoModal
+          alunoId={pagamento.alunoId}
+          alunoNome={pagamento.alunoNome}
+          alunos={alunos}
+          mensalidadeInicialId={pagamento.mensalidadeId}
+          onFechar={() => setPagamento(null)}
+          onConcluido={concluirPagamento}
+          onDesatualizado={atualizarResumoEMensalidades}
+        />
+      )}
 
       <ModalFormulario
         titulo={lancamentoEmEdicao != null ? 'Editar lançamento' : 'Novo lançamento previsto'}

@@ -1,0 +1,10 @@
+.pagamento-modal { min-width: 0; }
+.pagamento-modal__ciclo { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--color-primary); border-radius: 14px; color: var(--color-text-primary); font-size: 14px; }
+.pagamento-modal__ciclo dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.pagamento-modal__ciclo dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.pagamento-modal__ciclo dt, .pagamento-modal__nota { color: var(--color-text-secondary); }
+.pagamento-modal__ciclo dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-weight: 700; }
+.pagamento-modal__nota { font-size: 13px; }
+.financeiro-badge-futura { border-style: dashed; }
+.financeiro-alocacao .financeiro-badge-atraso { align-self: flex-start; width: fit-content; }
+.financeiro-tabela-acoes .financeiro-acao-link { min-height: 44px; }

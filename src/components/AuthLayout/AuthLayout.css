@@ -101,3 +101,8 @@
 .auth-layout { padding-top: max(var(--sp-lg), env(safe-area-inset-top, 0px)); padding-bottom: max(var(--sp-lg), env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 374px) { .auth-layout { padding-left: var(--sp-md); padding-right: var(--sp-md); } }
 @media (max-height: 500px) { .auth-layout { align-items: flex-start; } }
+
+/* ===== Responsividade (Fase 1) ===== */
+@media (max-width: 1099px), (pointer: coarse) {
+  .auth-layout__link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+}

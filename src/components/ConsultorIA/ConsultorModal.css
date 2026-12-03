@@ -287,3 +287,19 @@
   .consultor-rodape { padding-top: 8px; }
   .consultor-conteudo { padding-top: 16px; }
 }
+
+/* ===== Responsividade (Fase 1) ===== */
+/* Celular: o texto de exemplo cabe em duas linhas sem criar barra de rolagem na caixa de mensagem. */
+@media (max-width: 599px) {
+  .consultor-compositor textarea { min-height: 68px; }
+  .consultor-compositor textarea::placeholder { font-size: 13px; }
+}
+.consultor-conteudo { min-width: 0; overflow-wrap: anywhere; }
+.consultor-relatorio__tabela { overflow-wrap: normal; }
+@media (max-width: 399px) {
+  .consultor-lote__grade-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 1099px), (pointer: coarse) {
+  .consultor-modal button, .consultor-modal select, .consultor-modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { min-height: 44px; }
+  .consultor-modal button { min-width: 44px; }
+}

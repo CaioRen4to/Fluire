@@ -21,6 +21,7 @@ import { validarEmail, validarTelefone } from '../../utils/validacoes.js';
 import SecaoPlanoAluno from '../../components/PlanosAluno/SecaoPlanoAluno';
 import { mesAtualEmSaoPaulo } from '../../utils/financeiro.js';
 import { PLANO_VAZIO, montarPlano, podeGerirPlanos } from '../../utils/planoAluno.js';
+import { avisoInicioAjustado } from '../../utils/pagamentos';
 import './AlunosScreen.css';
 
 const FINANCEIRO_INDISPONIVEL = {
@@ -47,6 +48,7 @@ export default function AlunosScreen() {
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
   const [plano, setPlano] = useState(PLANO_VAZIO);
+  const [avisoContrato, setAvisoContrato] = useState('');
   const [erroPlano, setErroPlano] = useState('');
   const [catalogo, setCatalogo] = useState({ estado: 'inicial', planos: [], erro: '' });
   const consultaCatalogo = useRef(0); // descarta a resposta de um modal já fechado
@@ -179,7 +181,8 @@ export default function AlunosScreen() {
     setErroPlano('');
     setSalvando(true);
     try {
-      await alunosService.criar({ nome, email, telefone, plano: contrato.plano });
+      const criado = await alunosService.criar({ nome, email, telefone, plano: contrato.plano });
+      setAvisoContrato(avisoInicioAjustado(criado?.contrato));
       fecharModal();
       setNome(''); setEmail(''); setTelefone('');
       carregar();
@@ -229,6 +232,13 @@ export default function AlunosScreen() {
           <span aria-hidden="true" className="material-icons-outlined">cloud_off</span>
           <div><strong>Situação financeira indisponível</strong><span>Os dados de frequência continuam atualizados. Tente recarregar em alguns instantes.</span></div>
           <button type="button" onClick={recarregar}>Tentar novamente</button>
+        </div>
+      )}
+      {avisoContrato && (
+        <div className="alunos-alerta" role="status">
+          <span aria-hidden="true" className="material-icons-outlined">event</span>
+          <div><strong>Aluno cadastrado com plano</strong><span>{avisoContrato}</span></div>
+          <button type="button" onClick={() => setAvisoContrato('')}>Entendi</button>
         </div>
       )}
       {conteudo()}
