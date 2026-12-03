@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -121,4 +122,12 @@ test('normaliza perfil de usuário na listagem e preserva compatibilidade com ti
   assert.equal(normalizarPerfilUsuario(null, 2), 'professor');
   assert.equal(normalizarPerfilUsuario(null, '2'), 'professor');
   assert.equal(normalizarPerfilUsuario(null, 1), 'admin');
+});
+
+test('auditoria é só de admin e dev na rota, no menu lateral e na barra inferior', () => {
+  for (const arquivo of ['navigation/AppNavigator.jsx', 'components/SideMenu/SideMenu.jsx', 'components/BottomNav/BottomNav.jsx']) {
+    const linha = readFileSync(new URL(`../src/${arquivo}`, import.meta.url), 'utf8').split('\n').find((l) => l.includes("path: '/historico'"));
+    const perfis = [...(linha.match(/perfis: \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
+    assert.deepEqual(['professor', null, 'admin', 'dev'].map((perfil) => temAcesso(perfil, perfis)), [false, false, true, true], arquivo);
+  }
 });

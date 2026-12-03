@@ -8,7 +8,7 @@ const ITEMS = [
   { path: '/dashboard', icon: 'dashboard', iconActive: 'dashboard', label: 'Inicial' },
   { path: '/aulas', icon: 'event_note', iconActive: 'event_note', label: 'Aulas' },
   { path: '/alunos', icon: 'people_outline', iconActive: 'people', label: 'Alunos' },
-  { path: '/historico', icon: 'history', iconActive: 'history', label: 'Auditoria' },
+  { path: '/historico', icon: 'history', iconActive: 'history', label: 'Auditoria', perfis: ['admin', 'dev'] },
   { path: '/financeiro', icon: 'account_balance_wallet', iconActive: 'account_balance_wallet', label: 'Financeiro', perfis: ['admin', 'dev'] },
 ];
 

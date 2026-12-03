@@ -11,7 +11,7 @@ const ITEMS = [
   { path: '/dashboard', icon: 'dashboard', label: 'Inicial' },
   { path: '/alunos', icon: 'people_outline', label: 'Alunos' },
   { path: '/aulas', icon: 'event_note', label: 'Aulas' },
-  { path: '/historico', icon: 'history', label: 'Auditoria' },
+  { path: '/historico', icon: 'history', label: 'Auditoria', perfis: ['admin', 'dev'] },
   { path: '/professores', icon: 'school', label: 'Professores', perfis: ['admin', 'dev'] },
   { path: '/financeiro', icon: 'account_balance_wallet', label: 'Financeiro', perfis: ['admin', 'dev'] },
   { path: '/cadastro', icon: 'person_add', label: 'Novo administrador', perfis: ['dev'] },

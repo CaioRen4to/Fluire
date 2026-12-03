@@ -20,7 +20,7 @@ export const appRoutes = [
   { path: '/aulas/:id', Screen: DetalheAulaScreen },
   { path: '/frequencia', Screen: FrequenciaScreen },
   { path: '/frequencia/:aulaId', Screen: FrequenciaScreen },
-  { path: '/historico', Screen: HistoricoScreen },
+  { path: '/historico', Screen: HistoricoScreen, perfis: ['admin', 'dev'] },
   { path: '/perfil', Screen: PerfilScreen },
   { path: '/professores', Screen: ProfessoresScreen, perfis: ['admin', 'dev'] },
   { path: '/financeiro', Screen: FinanceiroScreen, perfis: ['admin', 'dev'] },
