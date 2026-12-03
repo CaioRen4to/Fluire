@@ -59,12 +59,10 @@ export function ehRotaPublica(pathname) {
   return ROTAS_PUBLICAS.some((rota) => (rota.endsWith('/') ? caminho.startsWith(rota) : caminho === rota || caminho.startsWith(`${rota}/`)));
 }
 
-// Abre sozinho uma vez: logado, rota privada, versão nova e algo a mostrar para o perfil.
-export function deveAbrirNovidadesAutomaticamente({ autenticado, pathname, versaoAtual, versaoVista, releaseVisivel }) {
-  if (!autenticado || ehRotaPublica(pathname)) return false;
-  if (!releaseVisivel || releaseVisivel.itens.length === 0) return false;
-  if (!versaoValida(versaoAtual)) return false;
-  return !versaoValida(versaoVista) || compararVersoes(versaoAtual, versaoVista) > 0;
+// Versão nova detectada ao carregar não basta: só abre sozinho logo depois de "Atualizar" (`posUpdate`).
+export function deveAbrirNovidadesAutomaticamente({ autenticado, pathname, releaseVisivel, posUpdate }) {
+  if (posUpdate !== true || !autenticado || ehRotaPublica(pathname)) return false;
+  return Boolean(releaseVisivel && releaseVisivel.itens.length > 0);
 }
 
 export function chaveVersaoVista(base, usuarioId) {
@@ -130,6 +128,5 @@ export function consumirFlagPosAtualizacao(storage) {
 // Rota pública ou sem login não consome a flag; perfil sem itens visíveis não abre.
 export function deveAbrirAposAtualizacao({ autenticado, pathname, releaseVisivel, storage }) {
   if (!autenticado || ehRotaPublica(pathname)) return false;
-  if (!consumirFlagPosAtualizacao(storage)) return false;
-  return Boolean(releaseVisivel && releaseVisivel.itens.length > 0);
+  return deveAbrirNovidadesAutomaticamente({ autenticado, pathname, releaseVisivel, posUpdate: consumirFlagPosAtualizacao(storage) });
 }

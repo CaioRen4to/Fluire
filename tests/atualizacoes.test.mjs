@@ -44,18 +44,19 @@ test('agrupa por categoria na ordem novidades, melhorias, correções e omite va
   assert.deepEqual(grupos.map((g) => g.id), ['novidade', 'correcao']);
 });
 
-test('abre automaticamente só logado, em rota privada, versão nova e com itens visíveis', () => {
-  const base = {
-    autenticado: true, pathname: '/dashboard', versaoAtual: '1.5.0', versaoVista: '1.4.0', releaseVisivel: release([aberto]),
-  };
-  assert.equal(deveAbrirNovidadesAutomaticamente(base), true);
-  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, versaoVista: null }), true);
-  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, versaoVista: '1.5.0' }), false);
-  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, autenticado: false }), false);
-  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, pathname: '/login' }), false);
-  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, pathname: '/reagendar/abc' }), false);
-  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, releaseVisivel: release([]) }), false);
-  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, releaseVisivel: null }), false);
+test('não abre sozinho só por versão nova: exige ter acabado de atualizar', () => {
+  const base = { autenticado: true, pathname: '/dashboard', releaseVisivel: release([aberto]) };
+  // primeira visita ou versão vista antiga, sem clicar em "Atualizar"
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, versaoAtual: '1.6.0', versaoVista: null }), false);
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, versaoAtual: '1.6.0', versaoVista: '1.5.0' }), false);
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...base, posUpdate: false }), false);
+  const depois = { ...base, posUpdate: true };
+  assert.equal(deveAbrirNovidadesAutomaticamente(depois), true);
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...depois, autenticado: false }), false);
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...depois, pathname: '/login' }), false);
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...depois, pathname: '/reagendar/abc' }), false);
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...depois, releaseVisivel: release([]) }), false);
+  assert.equal(deveAbrirNovidadesAutomaticamente({ ...depois, releaseVisivel: null }), false);
 });
 
 test('rotas públicas', () => {
